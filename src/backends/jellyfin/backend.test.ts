@@ -108,6 +108,12 @@ describe('Jellyfin backend: user data, music, images', () => {
     expect(requests.map((r) => `${r.method} ${r.path}`)).toEqual(['POST /UserPlayedItems/m1', 'DELETE /UserPlayedItems/m1']);
   });
 
+  it('adds and removes a favorite', async () => {
+    await backend().userData.setFavorite?.('t1', true);
+    await backend().userData.setFavorite?.('t1', false);
+    expect(requests.map((r) => `${r.method} ${r.path}`)).toEqual(['POST /UserFavoriteItems/t1', 'DELETE /UserFavoriteItems/t1']);
+  });
+
   it('builds the universal audio URL', () => {
     const url = new URL(backend().music.streamUrl('t1', {
       maxBitrate: 140_000_000, directContainers: ['mp3', 'flac'], transcode: { container: 'mp3', codec: 'mp3', protocol: 'http' },

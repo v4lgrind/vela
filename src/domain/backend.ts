@@ -70,6 +70,8 @@ export interface OfflineProgress {
 
 export interface UserDataPort {
   setPlayed(id: ItemId, played: boolean): Promise<void>;
+  /** Only on servers with `capabilities.favorites`. */
+  setFavorite?(id: ItemId, favorite: boolean): Promise<void>;
   /**
    * Pushes progress saved offline unless the server recorded a newer playback
    * ('kept': the server's is more recent and stays).

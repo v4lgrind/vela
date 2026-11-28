@@ -61,6 +61,8 @@ class AudioPlayerService implements AudioController {
   private reporter: PlaybackReporter | null = null;
   private reportedTrackId = '';
   private reportedToServer = false;
+  /** Favorite set on the reported track during its playback (see `noteFavorite`). */
+  private favoriteSet: boolean | null = null;
   private lastPosition = 0;
   /** Tracks that failed in a row: past MAX_SKIPPED_ERRORS the queue stops instead of racing through. */
   private failedInARow = 0;
@@ -465,8 +467,23 @@ class AudioPlayerService implements AudioController {
 
   // --- Playback reporting ---
 
+  /**
+   * Jellyfin (seen on 10.11.3) writes back the favorite flag it had when the
+   * track started on every progress and stopped report, undoing a like made
+   * meanwhile. The choice is sent again after each of those reports.
+   */
+  noteFavorite(trackId: string, favorite: boolean) {
+    if (trackId === this.reportedTrackId && this.reportedToServer) this.favoriteSet = favorite;
+  }
+
+  private reapplyFavorite(trackId: string, favorite: boolean | null) {
+    if (favorite === null) return Promise.resolve();
+    return this.backend()?.userData.setFavorite?.(trackId, favorite) ?? Promise.resolve();
+  }
+
   private onTrackChanged(trackId: string) {
     this.endReporting();
+    this.favoriteSet = null;
     this.reportedTrackId = trackId;
     this.reportedToServer = !this.offlineStore.isItemDownloaded(trackId);
     if (this.reportedToServer) this.reportPlaybackStart(trackId);
@@ -523,11 +540,20 @@ class AudioPlayerService implements AudioController {
   }
 
   private reportPlaybackProgress() {
-    this.report('progress', (r) => r.progress(this.progress(this.lastPosition)));
+    const id = this.reportedTrackId;
+    this.report('progress', async (r) => {
+      await r.progress(this.progress(this.lastPosition));
+      if (this.reportedTrackId === id) await this.reapplyFavorite(id, this.favoriteSet);
+    });
   }
 
-  private reportPlaybackStopped(_itemId: string, positionSeconds: number) {
-    this.report('stopped', (r) => r.stop(this.progress(positionSeconds)));
+  private reportPlaybackStopped(itemId: string, positionSeconds: number) {
+    const favorite = this.favoriteSet;
+    this.favoriteSet = null;
+    this.report('stopped', async (r) => {
+      await r.stop(this.progress(positionSeconds));
+      await this.reapplyFavorite(itemId, favorite);
+    });
   }
 }
 

@@ -133,6 +133,13 @@
         @click="toggleLyrics">
         <MicVocal class="size-6" />
       </Button>
+      <Button v-if="favorite !== null" variant="ghost" size="icon"
+        class="size-11 rounded-full hover:bg-white/10"
+        :class="favorite ? 'text-accent-purple' : 'text-text-primary'"
+        :aria-label="favorite ? t('audio.favoriteRemove') : t('audio.favoriteAdd')" :aria-pressed="favorite"
+        @click="toggleFavorite">
+        <Heart class="size-6" :fill="favorite ? 'currentColor' : 'none'" />
+      </Button>
       <Button v-if="audioStore.airplaySupported && !audioStore.castDevice" variant="ghost" size="icon" title="AirPlay"
         class="size-11 rounded-full hover:bg-white/10"
         :class="audioStore.airplayDevice ? 'text-accent-purple' : 'text-text-primary'"
@@ -159,6 +166,7 @@
 import { useI18n } from 'vue-i18n';
 import { ref, computed, watch } from 'vue';
 import { useRetryWhileFailed } from '@/composables/useRetryWhileFailed';
+import { useTrackFavorite } from '@/composables/useTrackFavorite';
 import { useAudioPlayerStore } from '@/store/audio-player-store';
 import { useImageUrl } from '@/composables/useBackend';
 import { useSessionStore } from '@/store/session-store';
@@ -173,7 +181,7 @@ import SleepTimerSheet from '@/components/music/SleepTimerSheet.vue';
 import { sleepRemaining } from '@/utils/sleepTimer';
 import { useNow } from '@vueuse/core';
 import type { Lyrics } from '@/domain';
-import { Airplay, Cast, ChevronDown, Moon, GripVertical, ListMusic, MicVocal, SkipBack, SkipForward, Play, Pause, Repeat, Repeat1, Shuffle, Volume2, Volume1, VolumeX, X } from 'lucide-vue-next';
+import { Airplay, Cast, ChevronDown, Heart, Moon, GripVertical, ListMusic, MicVocal, SkipBack, SkipForward, Play, Pause, Repeat, Repeat1, Shuffle, Volume2, Volume1, VolumeX, X } from 'lucide-vue-next';
 
 const { t } = useI18n();
 const audioStore = useAudioPlayerStore();
@@ -195,6 +203,7 @@ const sleepLeft = computed(() => {
 const showAirPlay = ref(false);
 
 const currentTrack = computed(() => audioStore.currentTrack);
+const { favorite, toggle: toggleFavorite } = useTrackFavorite(computed(() => currentTrack.value?.id));
 
 const albumArtUrl = computed(() => {
   const track = currentTrack.value;

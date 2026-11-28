@@ -49,6 +49,10 @@ export interface MusicPort {
   albumTracks(albumId: ItemId): Promise<Track[]>;
   playlistTracks(playlistId: ItemId): Promise<Track[]>;
   randomTracks(libraryId: string, limit: number): Promise<Track[]>;
+  /** Played tracks of a library, most played first. */
+  mostPlayed(libraryId: string, limit: number): Promise<Track[]>;
+  /** Tracks close to a track, album or artist; empty when the server can't (see Capabilities.radio). */
+  radio(seedId: ItemId, limit: number): Promise<Track[]>;
   /** `streamRef`: the track version's file locator, when known (direct file instead of a conversion). */
   streamUrl(trackId: ItemId, request: AudioStreamRequest, streamRef?: string): string;
   lyrics(trackId: ItemId): Promise<Lyrics | null>;
@@ -66,6 +70,8 @@ export interface OfflineProgress {
 
 export interface UserDataPort {
   setPlayed(id: ItemId, played: boolean): Promise<void>;
+  /** Only on servers with `capabilities.favorites`. */
+  setFavorite?(id: ItemId, favorite: boolean): Promise<void>;
   /**
    * Pushes progress saved offline unless the server recorded a newer playback
    * ('kept': the server's is more recent and stays).

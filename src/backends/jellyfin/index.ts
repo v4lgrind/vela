@@ -23,6 +23,7 @@ const CAPABILITIES: Capabilities = {
   serverStreamInfo: true,
   cast: true,
   androidAuto: true,
+  radio: true,
 };
 
 export function createJellyfinBackend(connection: ServerConnection, token: string, identity: ClientIdentity): MediaBackend {
@@ -39,6 +40,7 @@ export function createJellyfinBackend(connection: ServerConnection, token: strin
     music: createJellyfinMusic(client),
     userData: {
       setPlayed: (id, played) => client.send(played ? 'POST' : 'DELETE', `/UserPlayedItems/${id}`, { userId: client.userId }),
+      setFavorite: (id, favorite) => client.send(favorite ? 'POST' : 'DELETE', `/UserFavoriteItems/${id}`, { userId: client.userId }),
       pushOfflineProgress: (progress) => pushOfflineProgress(client, progress),
     },
     playback: {

@@ -1,0 +1,15 @@
+appId: cloud.valgrind.vela
+name: Changement de serveur
+---
+- runFlow: ../_subflows/login.yaml
+- tapOn: "Settings"
+- tapOn: "Switch server"
+- extendedWaitUntil:
+    visible: ".*Add new server"
+    timeout: 15000
+- assertVisible: "Select an account to continue"
+# Revenir sur le compte enregistré.
+- tapOn: ".* · Jellyfin"
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 30000

@@ -1,2 +1,5 @@
 # Shard 1 : connexion, navigation, réglages
 auth/password-login.yaml
+auth/quick-connect.yaml
+auth/sign-out.yaml
+auth/switch-server.yaml

@@ -1,0 +1,16 @@
+appId: cloud.valgrind.vela
+name: Musique — lecture en arrière-plan
+---
+- runFlow: ../_subflows/play-album.yaml
+# L'app passe en arrière-plan : la lecture doit continuer (service natif).
+- pressKey: Home
+- runFlow:
+    file: ../_subflows/assert-playing.yaml
+    env:
+      EXPECT_ITEM: "First Track"
+- launchApp:
+    clearState: false
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Close player"
+    timeout: 10000

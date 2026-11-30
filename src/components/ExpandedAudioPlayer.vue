@@ -72,14 +72,14 @@
           @click="audioStore.toggleShuffle()">
           <Shuffle class="size-6" />
         </Button>
-        <Button variant="ghost" size="icon" class="size-14 rounded-full text-text-primary hover:bg-white/10 disabled:opacity-30" :disabled="!audioStore.hasPrevious && audioStore.currentTime <= 3" @click="audioStore.previous()">
+        <Button variant="ghost" size="icon" class="size-14 rounded-full text-text-primary hover:bg-white/10 disabled:opacity-30" :disabled="!audioStore.hasPrevious && audioStore.currentTime <= 3" :aria-label="t('audio.previous')" @click="audioStore.previous()">
           <SkipBack class="size-8 fill-current" />
         </Button>
-        <Button size="icon" class="size-16 rounded-full bg-text-heading text-background hover:bg-text-heading/90" @click="audioStore.togglePlayPause()">
+        <Button size="icon" class="size-16 rounded-full bg-text-heading text-background hover:bg-text-heading/90" :aria-label="t('player.playPause')" @click="audioStore.togglePlayPause()">
           <Play v-if="!audioStore.isPlaying" class="size-9 fill-current stroke-none" />
           <Pause v-else class="size-9 fill-current stroke-none" />
         </Button>
-        <Button variant="ghost" size="icon" class="size-14 rounded-full text-text-primary hover:bg-white/10 disabled:opacity-30" :disabled="!audioStore.hasNext && audioStore.repeatMode !== 'all'" @click="audioStore.next()">
+        <Button variant="ghost" size="icon" class="size-14 rounded-full text-text-primary hover:bg-white/10 disabled:opacity-30" :disabled="!audioStore.hasNext && audioStore.repeatMode !== 'all'" :aria-label="t('audio.next')" @click="audioStore.next()">
           <SkipForward class="size-8 fill-current" />
         </Button>
         <Button variant="ghost" size="icon" :title="`Repeat: ${audioStore.repeatMode}`"

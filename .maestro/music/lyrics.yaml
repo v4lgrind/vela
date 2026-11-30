@@ -1,0 +1,12 @@
+appId: cloud.valgrind.vela
+name: Musique — paroles synchronisées
+---
+- runFlow: ../_subflows/play-album.yaml
+- runFlow:
+    file: ../_subflows/expand-player.yaml
+    env:
+      TRACK: "First Track"
+- tapOn: "Lyrics"
+- extendedWaitUntil:
+    visible: "E2E lyric line .*"
+    timeout: 10000

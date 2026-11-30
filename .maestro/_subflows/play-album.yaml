@@ -1,0 +1,16 @@
+# Connexion, ouverture de « E2E Album » et lecture depuis la 1re piste.
+appId: cloud.valgrind.vela
+---
+- runFlow: login.yaml
+- runFlow:
+    file: open-item.yaml
+    env:
+      ITEM: "E2E Album"
+- extendedWaitUntil:
+    visible: "First Track"
+    timeout: 15000
+- tapOn: "Play album"
+- runFlow:
+    file: assert-playing.yaml
+    env:
+      EXPECT_ITEM: "First Track"

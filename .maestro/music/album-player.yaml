@@ -1,0 +1,16 @@
+appId: cloud.valgrind.vela
+name: Musique — album, mini-lecteur et lecteur plein écran
+---
+- runFlow: ../_subflows/play-album.yaml
+- assertVisible:
+    text: "First Track"
+    below: "Third Track"
+- runFlow:
+    file: ../_subflows/expand-player.yaml
+    env:
+      TRACK: "First Track"
+- tapOn: "Next"
+- runFlow:
+    file: ../_subflows/assert-playing.yaml
+    env:
+      EXPECT_ITEM: "Second Track"

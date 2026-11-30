@@ -79,8 +79,8 @@ episode_nfo "$show/Season 01/E2E Show S01E02.nfo" "E2E Second Episode" 2
 album="$OUT/music/E2E Artist/E2E Album"
 n=1
 for title in "First Track" "Second Track" "Third Track"; do
-  "${FF[@]}" -f lavfi -i "sine=frequency=$((300 + n * 100)):duration=10" \
-    -c:a libmp3lame -b:a 64k -id3v2_version 3 \
+  "${FF[@]}" -f lavfi -i "sine=frequency=$((300 + n * 100)):duration=90" \
+    -c:a libmp3lame -b:a 32k -id3v2_version 3 \
     -metadata title="$title" -metadata artist="E2E Artist" \
     -metadata album_artist="E2E Artist" -metadata album="E2E Album" \
     -metadata track="$n/3" -metadata date=2024 \

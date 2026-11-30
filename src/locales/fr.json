@@ -113,7 +113,9 @@
     "removeDownload": "Supprimer le téléchargement",
     "cancelDownload": "Annuler le téléchargement",
     "offlineNoNext": "Pas de connexion, et aucun titre téléchargé à lire ensuite",
-    "tracksFailing": "Plusieurs morceaux d’affilée n’ont pas pu être lus. Lecture arrêtée."
+    "tracksFailing": "Plusieurs morceaux d’affilée n’ont pas pu être lus. Lecture arrêtée.",
+    "previous": "Précédent",
+    "next": "Suivant"
   },
   "detail": {
     "episodes": "{n} épisode | {n} épisodes",

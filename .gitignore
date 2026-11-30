@@ -47,3 +47,6 @@ release/
 # Local agent config
 .codex/
 AGENTS.md
+
+# Android E2E (scripts/e2e) : médias, Jellyfin de test, sorties
+.e2e/

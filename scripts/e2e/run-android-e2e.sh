@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Lance un shard de la suite E2E Maestro sur l'appareil adb connecté.
+# Usage : scripts/e2e/run-android-e2e.sh <shard> [apk]
+#
+# Prérequis : un émulateur démarré (adb), Jellyfin seedé (scripts/e2e/seed-jellyfin.sh).
+# Un shard (.maestro/shards/<n>.txt) liste les flows à lancer dans l'ordre, plus
+# des directives :
+#   !reverse-off      coupe l'accès au serveur (adb reverse --remove tcp:8096)
+#   !reverse-on       rétablit l'accès au serveur
+#   !locale <tag>     change la langue de l'appareil (ex. fr-FR) et arrête l'app
+# Un shard en échec est rejoué une fois depuis le début.
+set -uo pipefail
+cd "$(dirname "$0")/../.."
+. scripts/e2e/lib.sh
+
+SHARD=${1:?usage: run-android-e2e.sh <shard> [apk]}
+APK=${2:-${APK:-android/app/build/outputs/apk/release/vela.apk}}
+APP_ID=cloud.valgrind.vela
+SHARD_FILE=.maestro/shards/$SHARD.txt
+OUT=$E2E_DIR/out
+MAESTRO=${MAESTRO:-$(command -v maestro || echo "$HOME/.maestro/bin/maestro")}
+export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
+
+[ -f "$SHARD_FILE" ] || { echo "no shard file: $SHARD_FILE" >&2; exit 2; }
+[ -f "$APK" ] || { echo "no APK: $APK" >&2; exit 2; }
+[ -f "$E2E_DIR/env" ] || { echo "no $E2E_DIR/env: run scripts/e2e/seed-jellyfin.sh first" >&2; exit 2; }
+. "$E2E_DIR/env"
+mkdir -p "$OUT"
+
+reverse_on() { adb reverse "tcp:$JF_PORT" "tcp:$JF_PORT" >/dev/null; }
+
+set_locale() { # <tag> ex. fr-FR
+  adb root >/dev/null && adb wait-for-device
+  adb shell setprop persist.sys.locale "$1"
+  adb shell setprop ctl.restart zygote # applique la langue à tout le système
+  adb wait-for-device
+  until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 1; done
+  reverse_on
+}
+
+prepare_device() {
+  adb wait-for-device
+  for s in window_animation_scale transition_animation_scale animator_duration_scale; do
+    adb shell settings put global "$s" 0
+  done
+  # Pas de dialogue « … ne répond pas » sur un émulateur lent : il masque l'app.
+  adb shell settings put global hide_error_dialogs 1
+  reverse_on
+}
+
+# run_shard <attempt> : 0 si tous les flows passent.
+run_shard() {
+  local attempt=$1 n=0 line
+  local dir="$OUT/shard-$SHARD-try-$attempt"
+  rm -rf "$dir" && mkdir -p "$dir"
+  reverse_on
+  while IFS= read -r line || [ -n "$line" ]; do
+    line=${line%%#*}
+    line=$(echo "$line" | xargs)
+    [ -z "$line" ] && continue
+    case $line in
+      '!reverse-off') echo "== server cut (adb reverse removed)"; adb reverse --remove "tcp:$JF_PORT" ;;
+      '!reverse-on') echo "== server restored"; reverse_on ;;
+      '!locale '*) echo "== locale ${line#!locale }"; set_locale "${line#!locale }" ;;
+      '!'*) echo "unknown directive: $line" >&2; return 1 ;;
+      *)
+        n=$((n + 1))
+        echo "== [$SHARD.$n] $line"
+        local start=$SECONDS
+        if ! "$MAESTRO" test ".maestro/$line" \
+          -e "JF_URL=$JF_URL" -e "JF_TOKEN=$JF_TOKEN" -e "JF_USER_ID=$JF_USER_ID" \
+          --format junit --output "$dir/junit-$n.xml" \
+          --debug-output "$dir/debug-$n" </dev/null; then
+          echo "== FAILED [$SHARD.$n] $line ($((SECONDS - start))s)"
+          return 1
+        fi
+        echo "== passed [$SHARD.$n] $line ($((SECONDS - start))s)"
+        ;;
+    esac
+  done < "$SHARD_FILE"
+}
+
+prepare_device
+# Désinstaller d'abord : une release déjà installée a un versionCode plus haut.
+adb uninstall "$APP_ID" >/dev/null 2>&1 || true
+adb install "$APK" >/dev/null || { echo "adb install failed" >&2; exit 1; }
+adb logcat -c
+adb logcat -v time > "$OUT/logcat-$SHARD.txt" 2>&1 &
+LOGCAT_PID=$!
+trap 'kill $LOGCAT_PID 2>/dev/null; reverse_on 2>/dev/null' EXIT
+
+started=$SECONDS
+if run_shard 1; then status=0; else
+  echo "== retrying shard $SHARD"
+  if run_shard 2; then status=0; else status=1; fi
+fi
+echo "== shard $SHARD: $([ $status = 0 ] && echo passed || echo FAILED) in $((SECONDS - started))s"
+exit $status

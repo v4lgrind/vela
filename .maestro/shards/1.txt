@@ -1,0 +1,2 @@
+# Shard 1 : connexion, navigation, réglages
+auth/password-login.yaml

@@ -1,0 +1,32 @@
+# Démarre l'app vierge et se connecte au Jellyfin de test (vela / vela).
+# waitToSettleTimeoutMs : le curseur qui clignote empêche l'écran de « se
+# stabiliser », Maestro attendrait sinon ~13 s après chaque tap.
+appId: cloud.valgrind.vela
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Sign in"
+    timeout: 30000
+- runFlow: dismiss-update.yaml
+- assertVisible: "Vela"
+- tapOn:
+    id: "serverUrl"
+    waitToSettleTimeoutMs: 500
+- inputText: ${JF_URL}
+- tapOn:
+    id: "username"
+    waitToSettleTimeoutMs: 500
+- inputText: "vela"
+- tapOn:
+    id: "password"
+    waitToSettleTimeoutMs: 500
+- inputText: "vela"
+- hideKeyboard
+- tapOn:
+    text: "Sign in"
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 30000
+- runFlow: dismiss-update.yaml

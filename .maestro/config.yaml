@@ -1,0 +1,4 @@
+# Suite E2E Android de Vela. Les flows sont lancés un par un par
+# scripts/e2e/run-android-e2e.sh, dans l'ordre de shards/<n>.txt.
+flows:
+  - "auth/*"

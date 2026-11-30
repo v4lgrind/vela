@@ -23,6 +23,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(CastAudioPlugin.class);
         registerPlugin(AirPlayPlugin.class);
         registerPlugin(AppUpdatePlugin.class);
+        registerPlugin(AppLocalePlugin.class);
         super.onCreate(savedInstanceState);
     }
 

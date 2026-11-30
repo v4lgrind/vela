@@ -1,0 +1,24 @@
+appId: cloud.valgrind.vela
+name: Langue de l'app seule en français (Android 13+)
+---
+# Lancé après la directive « !app-locale fr-FR » du shard : l'appareil reste
+# en anglais, seule Vela passe en français. Sans clearState : vider les données
+# de l'app (pm clear) efface aussi sa langue. L'app peut être connectée
+# (accueil) ou non (connexion) selon le scénario précédent.
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Accueil|Se connecter"
+    timeout: 20000
+    optional: true
+# Premier lancement après un changement de configuration : la WebView n'est
+# parfois pas encore exposée à l'accessibilité (voir launch-clean.yaml).
+- runFlow:
+    when:
+      notVisible: "Accueil|Se connecter"
+    commands:
+      - launchApp:
+          stopApp: true
+      - extendedWaitUntil:
+          visible: "Accueil|Se connecter"
+          timeout: 30000

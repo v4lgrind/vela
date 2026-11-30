@@ -2,7 +2,6 @@
 # remise à zéro entre les flows offline/*)
 music/album-player.yaml
 music/queue.yaml
-music/lyrics.yaml
 music/background.yaml
 offline/01-download.yaml
 !offline

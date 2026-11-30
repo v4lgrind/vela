@@ -8,6 +8,8 @@ nav/libraries-alpha.yaml
 nav/person.yaml
 nav/theme.yaml
 nav/logs.yaml
+# Déplacé du shard 3 pour équilibrer les durées.
+music/lyrics.yaml
 !locale fr-FR
 nav/language-fr.yaml
 !locale en-US

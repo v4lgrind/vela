@@ -1,0 +1,111 @@
+name: Android E2E (Maestro)
+
+# Workflow réutilisable : installe l'APK donné sur un émulateur Android et
+# joue les parcours Maestro (.maestro/) contre un Jellyfin de test, répartis
+# sur 3 émulateurs en parallèle. Appelé par android-build.yml et release.yml
+# avant toute publication. N'utilise aucun secret (PR de forks comprises).
+#
+# Lancer en local : docs/testing-android-e2e.md
+on:
+  workflow_call:
+    inputs:
+      apk-artifact:
+        description: Nom de l'artefact qui contient l'APK
+        required: true
+        type: string
+      apk-file:
+        description: Nom du fichier APK dans l'artefact
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  MAESTRO_VERSION: 2.13.0
+  # Dernière stable sur Docker Hub (majeure épinglée).
+  JF_IMAGE: jellyfin/jellyfin:12
+  API_LEVEL: 36
+  MAESTRO_CLI_NO_ANALYTICS: "1"
+  MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true"
+
+jobs:
+  e2e:
+    name: e2e (shard ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.apk-artifact }}
+          path: ${{ runner.temp }}/apk
+
+      - name: Install ffmpeg and Maestro
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Start the test Jellyfin
+        run: scripts/e2e/seed-jellyfin.sh
+
+      - name: Cache the AVD
+        uses: actions/cache@v4
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ env.API_LEVEL }}-google_apis-x86_64-pixel_6
+
+      - name: Create the AVD snapshot
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: echo "AVD snapshot created for the cache."
+
+      - name: Run Maestro shard ${{ matrix.shard }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: scripts/e2e/run-android-e2e.sh ${{ matrix.shard }} "${{ runner.temp }}/apk/${{ inputs.apk-file }}"
+
+      - name: Collect Jellyfin logs
+        if: failure()
+        run: docker logs vela-e2e-jf > .e2e/out/jellyfin.log 2>&1 || true
+
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-shard-${{ matrix.shard }}
+          path: .e2e/out/
+          retention-days: 7
+          if-no-files-found: ignore

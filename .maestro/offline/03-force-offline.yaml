@@ -1,0 +1,28 @@
+appId: cloud.valgrind.vela
+name: Hors ligne 3 — réglage « Forcer le mode hors ligne »
+---
+# De nouveau en ligne (« !online »), téléchargements conservés.
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 60000
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Force offline mode"
+- tapOn:
+    text: "Force offline mode"
+# Le bandeau s'affiche sur l'accueil.
+- tapOn: "Home"
+- extendedWaitUntil:
+    visible: "Offline · only your downloads are shown"
+    timeout: 20000
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Force offline mode"
+- tapOn:
+    text: "Force offline mode"
+- tapOn: "Home"
+- extendedWaitUntil:
+    visible: "Recently added · Movies"
+    timeout: 30000

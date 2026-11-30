@@ -1,0 +1,23 @@
+appId: cloud.valgrind.vela
+name: Hors ligne 4 — suppression d'un téléchargement
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 60000
+- runFlow:
+    file: ../_subflows/open-item.yaml
+    env:
+      ITEM: "E2E Movie"
+- tapOn: "Downloaded — tap to delete"
+# Confirmation native (window.confirm) : bouton « OK ».
+- tapOn: "OK"
+- extendedWaitUntil:
+    visible: "Download"
+    timeout: 15000
+- tapOn: "Downloads"
+- extendedWaitUntil:
+    visible: "E2E Album"
+    timeout: 15000
+- assertNotVisible: "E2E Movie"

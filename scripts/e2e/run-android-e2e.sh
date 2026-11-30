@@ -5,8 +5,10 @@
 # Prérequis : un émulateur démarré (adb), Jellyfin seedé (scripts/e2e/seed-jellyfin.sh).
 # Un shard (.maestro/shards/<n>.txt) liste les flows à lancer dans l'ordre, plus
 # des directives :
-#   !reverse-off      coupe l'accès au serveur (adb reverse --remove tcp:8096)
-#   !reverse-on       rétablit l'accès au serveur
+#   !offline          appareil hors ligne : mode avion + accès au serveur coupé
+#                     (l'app ne passe hors ligne que sans réseau, elle ne
+#                     sonde pas le serveur)
+#   !online           réseau et accès au serveur rétablis
 #   !locale <tag>     change la langue de l'appareil (ex. fr-FR) et arrête l'app
 # Un shard en échec est rejoué une fois depuis le début.
 set -uo pipefail
@@ -29,6 +31,16 @@ mkdir -p "$OUT"
 
 reverse_on() { adb reverse "tcp:$JF_PORT" "tcp:$JF_PORT" >/dev/null; }
 
+set_offline() {
+  adb shell cmd connectivity airplane-mode enable
+  adb reverse --remove "tcp:$JF_PORT"
+}
+
+set_online() {
+  adb shell cmd connectivity airplane-mode disable
+  reverse_on
+}
+
 set_locale() { # <tag> ex. fr-FR
   adb root >/dev/null && adb wait-for-device
   adb shell setprop persist.sys.locale "$1"
@@ -40,6 +52,7 @@ set_locale() { # <tag> ex. fr-FR
 
 prepare_device() {
   adb wait-for-device
+  adb shell cmd connectivity airplane-mode disable # au cas où un shard précédent l'aurait laissé
   for s in window_animation_scale transition_animation_scale animator_duration_scale; do
     adb shell settings put global "$s" 0
   done
@@ -61,13 +74,15 @@ run_shard() {
   local dir="$OUT/shard-$SHARD-try-$attempt"
   rm -rf "$dir" && mkdir -p "$dir"
   reverse_on
-  while IFS= read -r line || [ -n "$line" ]; do
+  # Fichier lu sur le descripteur 3 : adb shell lit l'entrée standard et
+  # avalerait sinon la suite du shard.
+  while IFS= read -r line <&3 || [ -n "$line" ]; do
     line=${line%%#*}
     line=$(echo "$line" | xargs)
     [ -z "$line" ] && continue
     case $line in
-      '!reverse-off') echo "== server cut (adb reverse removed)"; adb reverse --remove "tcp:$JF_PORT" ;;
-      '!reverse-on') echo "== server restored"; reverse_on ;;
+      '!offline') echo "== device offline (airplane mode, server cut)"; set_offline ;;
+      '!online') echo "== device online"; set_online ;;
       '!locale '*) echo "== locale ${line#!locale }"; set_locale "${line#!locale }" ;;
       '!'*) echo "unknown directive: $line" >&2; return 1 ;;
       *)
@@ -84,7 +99,7 @@ run_shard() {
         echo "== passed [$SHARD.$n] $line ($((SECONDS - start))s)"
         ;;
     esac
-  done < "$SHARD_FILE"
+  done 3< "$SHARD_FILE"
 }
 
 prepare_device
@@ -94,7 +109,7 @@ adb install "$APK" >/dev/null || { echo "adb install failed" >&2; exit 1; }
 adb logcat -c
 adb logcat -v time > "$OUT/logcat-$SHARD.txt" 2>&1 &
 LOGCAT_PID=$!
-trap 'kill $LOGCAT_PID 2>/dev/null; reverse_on 2>/dev/null' EXIT
+trap 'kill $LOGCAT_PID 2>/dev/null; set_online 2>/dev/null' EXIT
 
 started=$SECONDS
 if run_shard 1; then status=0; else

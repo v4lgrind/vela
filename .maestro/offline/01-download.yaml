@@ -1,0 +1,44 @@
+appId: cloud.valgrind.vela
+name: Hors ligne 1 — téléchargement d'un film et d'un album
+---
+- runFlow: ../_subflows/login.yaml
+- runFlow:
+    file: ../_subflows/open-item.yaml
+    env:
+      ITEM: "E2E Movie"
+- tapOn: "Download"
+- runFlow:
+    when:
+      visible: "Download options"
+    commands:
+      - tapOn:
+          text: "Download"
+          below: "Download options"
+- extendedWaitUntil:
+    visible: "Downloaded — tap to delete"
+    timeout: 120000
+- runFlow:
+    file: ../_subflows/open-item.yaml
+    env:
+      ITEM: "E2E Album"
+- extendedWaitUntil:
+    visible: "First Track"
+    timeout: 15000
+- tapOn:
+    text: "Download"
+    index: 0
+- runFlow:
+    when:
+      visible: "Download options"
+    commands:
+      - tapOn:
+          text: "Download"
+          below: "Download options"
+- extendedWaitUntil:
+    visible: "Downloaded — tap to delete"
+    timeout: 120000
+- tapOn: "Downloads"
+- extendedWaitUntil:
+    visible: "E2E Movie"
+    timeout: 15000
+- assertVisible: "E2E Album"

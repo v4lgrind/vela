@@ -4,11 +4,7 @@
 appId: cloud.valgrind.vela
 ---
 - runScript: ../scripts/resetUserData.js
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible: "Sign in"
-    timeout: 30000
+- runFlow: launch-clean.yaml
 - runFlow: dismiss-update.yaml
 - assertVisible: "Vela"
 - tapOn:

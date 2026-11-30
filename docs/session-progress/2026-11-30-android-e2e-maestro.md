@@ -29,8 +29,8 @@ Mode d'emploi : `docs/testing-android-e2e.md`
 
 ## Résultats locaux (VM, émulateur API 36)
 
-- Shard 1 : 10/10 (15 min) — Shard 2 : 5/5 (16 min) — Shard 3 : 8/8 (21 min).
-- Après équilibrage (paroles → shard 1) : ~17–18 min par shard.
+- Après relecture et équilibrage : shard 1 11/11 (19 min), shard 2 5/5
+  (17,5 min), shard 3 7/7 (18,5 min), tous du premier coup.
 - `npm test` 426/426, `vue-tsc` OK, `actionlint` OK.
 
 ## Constats sur l'app (non corrigés)
@@ -42,6 +42,16 @@ Mode d'emploi : `docs/testing-android-e2e.md`
   `offlineDetection.ts`).
 - Accessibilité : page d'album lisible derrière le lecteur musique plein
   écran ; thème actif non exposé.
+- La langue par application d'Android 13+ est sans effet (l'interface suit
+  `navigator.language` de la WebView, donc la langue du système).
+
+## Relecture indépendante
+
+0 critique, 4 importants corrigés (relance qui remet l'appareil en état,
+preuve de lecture liée à une session, délais CI et diagnostics même en cas
+d'annulation, logs Jellyfin si le seed échoue). Changement de langue désormais
+à chaud (le redémarrage de zygote avait fait planter l'émulateur). 8 points
+mineurs reportés (voir le message de fin de session).
 
 ## Reste à faire
 

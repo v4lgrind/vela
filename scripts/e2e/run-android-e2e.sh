@@ -41,17 +41,33 @@ set_online() {
   reverse_on
 }
 
+# Langue de l'appareil, à chaud : via le récepteur de l'app pilote de Maestro
+# (fournie dans son jar, version épinglée), comme `maestro start-device
+# --device-locale`. Sans root ni redémarrage d'Android (un redémarrage de
+# zygote a déjà fait planter l'émulateur).
 set_locale() { # <tag> ex. fr-FR
-  adb root >/dev/null && adb wait-for-device
-  adb shell setprop persist.sys.locale "$1"
-  adb shell setprop ctl.restart zygote # applique la langue à tout le système
-  adb wait-for-device
-  # sys.boot_completed reste à 1 après un redémarrage de zygote : on attend que
-  # le gestionnaire de paquets et l'écran d'accueil répondent de nouveau.
-  sleep 5
-  until adb shell pm path android </dev/null 2>/dev/null | grep -q '^package:'; do sleep 2; done
-  until adb shell dumpsys activity activities </dev/null 2>/dev/null | grep -q 'topResumedActivity'; do sleep 2; done
-  sleep 5
+  local tag=$1 lang=${1%-*} country=${1#*-}
+  local jar apk="$E2E_DIR/maestro-app.apk"
+  jar="$(dirname "$(dirname "$(readlink -f "$MAESTRO")")")/lib/maestro-client.jar"
+  [ -f "$apk" ] || python3 -I -c 'import sys, zipfile; open(sys.argv[2], "wb").write(zipfile.ZipFile(sys.argv[1]).read("maestro-app.apk"))' "$jar" "$apk" || return 1
+  adb install -r -g "$apk" </dev/null >/dev/null || return 1
+  adb shell pm grant dev.mobile.maestro android.permission.CHANGE_CONFIGURATION </dev/null || return 1
+  adb shell am broadcast -a dev.mobile.maestro.locale -n dev.mobile.maestro/.receivers.LocaleSettingReceiver \
+    --es lang "$lang" --es country "$country" </dev/null | grep -q "data=\"${lang}_${country}\"" || return 1
+  wait_for 30 sh -c "[ \"\$(adb shell getprop persist.sys.locale </dev/null | tr -d '\\r')\" = $tag ]" || return 1
+  # Maestro installe sa propre copie du pilote au lancement suivant.
+  adb uninstall dev.mobile.maestro </dev/null >/dev/null 2>&1
+  adb shell am force-stop "$APP_ID" </dev/null
+}
+
+# État de départ d'une tentative : réseau et accès au serveur rétablis, langue
+# en-US. Une tentative qui échoue entre « !offline » et « !online », ou après
+# « !locale », ne doit pas fausser la suivante.
+reset_device_state() {
+  if [ "$(adb shell getprop persist.sys.locale </dev/null | tr -d '\r')" != en-US ]; then
+    echo "== reset locale en-US"
+    set_locale en-US
+  fi
   prepare_device
 }
 
@@ -69,7 +85,7 @@ prepare_device() {
   # Barre d'état sans icônes réseau / horloge / batterie : le signal mobile
   # simulé change sans arrêt, l'écran n'est alors jamais « stable » et Maestro
   # attend ~11 s après chaque tap. Ne touche pas à la connectivité.
-  adb shell settings put secure icon_blacklist mobile,clock,wifi,battery
+  adb shell settings put secure icon_blacklist mobile,clock,wifi,battery,location,alarm_clock,volume,zen,bluetooth,cast,hotspot
   reverse_on
 }
 
@@ -78,7 +94,7 @@ run_shard() {
   local attempt=$1 n=0 line
   local dir="$OUT/shard-$SHARD-try-$attempt"
   rm -rf "$dir" && mkdir -p "$dir"
-  reverse_on
+  reset_device_state
   # Fichier lu sur le descripteur 3 : adb shell lit l'entrée standard et
   # avalerait sinon la suite du shard.
   while IFS= read -r line <&3 || [ -n "$line" ]; do
@@ -88,7 +104,7 @@ run_shard() {
     case $line in
       '!offline') echo "== device offline (airplane mode, server cut)"; set_offline ;;
       '!online') echo "== device online"; set_online ;;
-      '!locale '*) echo "== locale ${line#!locale }"; set_locale "${line#!locale }" ;;
+      '!locale '*) echo "== locale ${line#!locale }"; set_locale "${line#!locale }" || { echo "== locale change failed"; return 1; } ;;
       '!'*) echo "unknown directive: $line" >&2; return 1 ;;
       *)
         n=$((n + 1))
@@ -114,7 +130,7 @@ adb install "$APK" >/dev/null || { echo "adb install failed" >&2; exit 1; }
 adb logcat -c
 adb logcat -v time > "$OUT/logcat-$SHARD.txt" 2>&1 &
 LOGCAT_PID=$!
-trap 'kill $LOGCAT_PID 2>/dev/null; set_online 2>/dev/null' EXIT
+trap 'kill $LOGCAT_PID 2>/dev/null; reset_device_state >/dev/null 2>&1' EXIT
 
 started=$SECONDS
 if run_shard 1; then status=0; else

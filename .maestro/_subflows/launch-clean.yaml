@@ -1,0 +1,21 @@
+# Lance l'app vierge et attend l'écran de connexion (texte EXPECT, défaut
+# « Sign in »). Au premier lancement après une installation ou un redémarrage
+# d'Android, la WebView n'est parfois pas encore exposée à l'accessibilité :
+# on relance alors l'app une fois.
+appId: cloud.valgrind.vela
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "${typeof EXPECT === 'undefined' ? 'Sign in' : EXPECT}"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      notVisible: "${typeof EXPECT === 'undefined' ? 'Sign in' : EXPECT}"
+    commands:
+      - launchApp:
+          stopApp: true
+      - extendedWaitUntil:
+          visible: "${typeof EXPECT === 'undefined' ? 'Sign in' : EXPECT}"
+          timeout: 30000

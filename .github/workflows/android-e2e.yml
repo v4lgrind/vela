@@ -33,7 +33,8 @@ jobs:
   e2e:
     name: e2e (shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # Un shard dure ~18 min ; sa relance éventuelle double ce temps.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -86,6 +87,9 @@ jobs:
           script: echo "AVD snapshot created for the cache."
 
       - name: Run Maestro shard ${{ matrix.shard }}
+        # Sous la limite du job : un blocage devient un échec et les
+        # diagnostics ci-dessous sont envoyés.
+        timeout-minutes: 50
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ env.API_LEVEL }}
@@ -97,12 +101,17 @@ jobs:
           disable-animations: true
           script: scripts/e2e/run-android-e2e.sh ${{ matrix.shard }} "${{ runner.temp }}/apk/${{ inputs.apk-file }}"
 
+      # Aussi quand l'échec survient avant le lanceur (seed Jellyfin, boot de
+      # l'émulateur) ou quand le job est annulé.
       - name: Collect Jellyfin logs
-        if: failure()
-        run: docker logs vela-e2e-jf > .e2e/out/jellyfin.log 2>&1 || true
+        if: failure() || cancelled()
+        run: |
+          mkdir -p .e2e/out
+          docker logs vela-e2e-jf > .e2e/out/jellyfin.log 2>&1 || true
+          cp -r .e2e/jf/config/log .e2e/out/jellyfin-config-log 2>/dev/null || true
 
       - name: Upload failure artifacts
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
           name: e2e-shard-${{ matrix.shard }}

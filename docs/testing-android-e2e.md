@@ -44,15 +44,21 @@ Sorties dans `.e2e/out/` : JUnit, captures et logs Maestro par scénario
 |---|---|
 | `!offline` | mode avion + accès au serveur coupé (`adb reverse --remove`) |
 | `!online` | réseau et accès au serveur rétablis |
-| `!locale <tag>` | langue de l'appareil (ex. `fr-FR`), redémarre l'interface Android |
+| `!locale <tag>` | langue de l'appareil (ex. `fr-FR`), à chaud, via l'app pilote de Maestro |
 
-Un shard en échec est rejoué une fois depuis le début.
+Un shard en échec est rejoué une fois depuis le début, après remise de
+l'appareil en ligne, en en-US et avec l'accès au serveur.
 
 | Shard | Contenu | Durée locale |
 |---|---|---|
 | 1 | connexion, navigation, réglages, paroles | ~18 min |
 | 2 | lecteur vidéo natif | ~17 min |
 | 3 | musique, téléchargement et hors ligne | ~18 min |
+
+## Tests des scripts
+
+`node --test scripts/e2e/test/waitPlaying.test.mjs` : logique de
+`waitPlaying.js` (preuve de lecture côté Jellyfin) hors émulateur.
 
 ## Lire un échec en CI
 
@@ -83,6 +89,14 @@ Maestro de chaque étape, logcat de l'appareil, logs du conteneur Jellyfin.
   d'accessibilité « Délai pour réagir » (`accessibility_interactive_ui_timeout_ms`).
 - **« Device server died »** en local après avoir tué Maestro : désinstaller
   `dev.mobile.maestro` et `dev.mobile.maestro.test` (`adb uninstall`).
+- **Premier lancement après installation ou changement de langue** : la
+  WebView n'est parfois pas encore exposée à l'accessibilité (l'écran affiche
+  « Sign in », Maestro ne le voit pas). `_subflows/launch-clean.yaml` relance
+  alors l'app une fois.
+- **Réglages laissés sur l'AVD local** par le lanceur : délai d'accessibilité
+  2 min, icônes de barre d'état masquées, animations à 0. Pour revenir à la
+  normale : `adb shell settings delete secure accessibility_interactive_ui_timeout_ms`,
+  `adb shell settings delete secure icon_blacklist`.
 - **Hors ligne** : l'app ne passe hors ligne que si l'appareil n'a plus de
   réseau ; un serveur injoignable avec le réseau actif affiche une erreur.
 
@@ -94,3 +108,6 @@ Maestro de chaque étape, logcat de l'appareil, logs du conteneur Jellyfin.
 - Derrière le lecteur musique plein écran, la page de l'album reste lisible par
   l'accessibilité : le contenu de la file n'est pas compté.
 - Le thème actif n'est pas exposé à l'accessibilité Android.
+- La langue par application d'Android 13+ (Réglages > Applis > Vela > Langue)
+  n'a pas d'effet : l'interface suit `navigator.language` de la WebView, qui
+  reste sur la langue du système.

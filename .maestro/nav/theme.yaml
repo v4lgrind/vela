@@ -1,0 +1,14 @@
+appId: cloud.valgrind.vela
+name: Réglages — thème
+---
+# Le thème actif n'est pas exposé à l'accessibilité Android (ni « checked »
+# ni « selected ») : on vérifie que chaque thème s'applique sans plantage.
+- runFlow: ../_subflows/login.yaml
+- tapOn: "Settings"
+- tapOn: "Dark"
+- assertVisible: "Theme"
+- tapOn: "Light"
+- assertVisible: "Theme"
+- tapOn: "Auto"
+- tapOn: "Home"
+- assertVisible: "Recently added · Movies"

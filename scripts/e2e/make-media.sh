@@ -68,6 +68,17 @@ movie_nfo "$OUT/movies/Alpha Test (2020)/Alpha Test (2020).nfo" "Alpha Test" 202
 video "$OUT/movies/Zulu Test (2021)/Zulu Test (2021).mp4" 5 350
 movie_nfo "$OUT/movies/Zulu Test (2021)/Zulu Test (2021).nfo" "Zulu Test" 2021
 
+# 28 films de remplissage (1 s, un seul fichier copié) : l'index alphabétique
+# de la bibliothèque n'apparaît qu'à partir de 30 éléments.
+video "$OUT/filler.mp4" 1 200
+for i in $(seq -w 1 28); do
+  dir="$OUT/movies/Filler $i (2000)"
+  mkdir -p "$dir"
+  cp "$OUT/filler.mp4" "$dir/Filler $i (2000).mp4"
+  movie_nfo "$dir/Filler $i (2000).nfo" "Filler $i" 2000
+done
+rm "$OUT/filler.mp4"
+
 show="$OUT/shows/E2E Show"
 printf '<?xml version="1.0" encoding="UTF-8"?>\n<tvshow><title>E2E Show</title><year>2024</year></tvshow>\n' >"$show/tvshow.nfo"
 video "$show/Season 01/E2E Show S01E01.mp4" 45 500

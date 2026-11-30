@@ -46,8 +46,13 @@ set_locale() { # <tag> ex. fr-FR
   adb shell setprop persist.sys.locale "$1"
   adb shell setprop ctl.restart zygote # applique la langue à tout le système
   adb wait-for-device
-  until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 1; done
-  reverse_on
+  # sys.boot_completed reste à 1 après un redémarrage de zygote : on attend que
+  # le gestionnaire de paquets et l'écran d'accueil répondent de nouveau.
+  sleep 5
+  until adb shell pm path android </dev/null 2>/dev/null | grep -q '^package:'; do sleep 2; done
+  until adb shell dumpsys activity activities </dev/null 2>/dev/null | grep -q 'topResumedActivity'; do sleep 2; done
+  sleep 5
+  prepare_device
 }
 
 prepare_device() {

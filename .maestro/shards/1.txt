@@ -3,3 +3,11 @@ auth/password-login.yaml
 auth/quick-connect.yaml
 auth/sign-out.yaml
 auth/switch-server.yaml
+nav/search.yaml
+nav/libraries-alpha.yaml
+nav/person.yaml
+nav/theme.yaml
+nav/logs.yaml
+!locale fr-FR
+nav/language-fr.yaml
+!locale en-US

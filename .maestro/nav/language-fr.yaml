@@ -1,0 +1,9 @@
+appId: cloud.valgrind.vela
+name: Langue de l'appareil en français
+---
+# Lancé après la directive « !locale fr-FR » du shard.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Se connecter"
+    timeout: 30000

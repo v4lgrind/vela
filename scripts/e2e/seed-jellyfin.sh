@@ -10,9 +10,9 @@ cd "$(dirname "$0")/../.."
 unset JF_TOKEN
 
 JF_IMAGE=${JF_IMAGE:-jellyfin/jellyfin:12}
-EXPECTED_ITEMS=8 # 3 films + 2 épisodes + 3 pistes
+EXPECTED_ITEMS=36 # 3 films + 28 films de remplissage + 2 épisodes + 3 pistes
 # Titres attendus une fois les NFO / tags lus (le scan nomme d'abord d'après les fichiers).
-EXPECTED_NAMES="Alpha Test|E2E Movie|E2E Pilot|E2E Second Episode|First Track|Second Track|Third Track|Zulu Test"
+EXPECTED_NAMES="Alpha Test|E2E Movie|E2E Pilot|E2E Second Episode|$(seq -f 'Filler %02g' -s '|' 1 28)|First Track|Second Track|Third Track|Zulu Test"
 
 mkdir -p "$E2E_DIR"
 E2E_ABS=$(cd "$E2E_DIR" && pwd)

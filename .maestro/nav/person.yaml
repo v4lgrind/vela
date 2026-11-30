@@ -8,6 +8,8 @@ name: Fiche d'une personne
       ITEM: "E2E Movie"
 - scrollUntilVisible:
     element: "Ada Example"
+    # Centré : en bas d'écran, la barre de navigation flottante le couvre.
+    centerElement: true
 - tapOn:
     text: "Ada Example"
     index: 0

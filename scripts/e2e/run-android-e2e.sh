@@ -9,7 +9,11 @@
 #                     (l'app ne passe hors ligne que sans réseau, elle ne
 #                     sonde pas le serveur)
 #   !online           réseau et accès au serveur rétablis
+#   !server-down      serveur injoignable, réseau de l'appareil actif
+#   !server-up        accès au serveur rétabli
 #   !locale <tag>     change la langue de l'appareil (ex. fr-FR) et arrête l'app
+#   !app-locale <tag> langue de l'app seule (Android 13+, Réglages > Applis >
+#                     Vela > Langue) ; « none » revient à celle de l'appareil
 # Un shard en échec est rejoué une fois depuis le début.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
@@ -60,6 +64,13 @@ set_locale() { # <tag> ex. fr-FR
   adb shell am force-stop "$APP_ID" </dev/null
 }
 
+set_app_locale() { # <tag> ou none
+  local tag=$1
+  [ "$tag" = none ] && tag=""
+  adb shell cmd locale set-app-locales "$APP_ID" --locales "$tag" </dev/null
+  adb shell am force-stop "$APP_ID" </dev/null
+}
+
 # État de départ d'une tentative : réseau et accès au serveur rétablis, langue
 # en-US. Une tentative qui échoue entre « !offline » et « !online », ou après
 # « !locale », ne doit pas fausser la suivante.
@@ -68,6 +79,7 @@ reset_device_state() {
     echo "== reset locale en-US"
     set_locale en-US
   fi
+  adb shell cmd locale set-app-locales "$APP_ID" </dev/null >/dev/null 2>&1
   prepare_device
 }
 
@@ -104,6 +116,9 @@ run_shard() {
     case $line in
       '!offline') echo "== device offline (airplane mode, server cut)"; set_offline ;;
       '!online') echo "== device online"; set_online ;;
+      '!server-down') echo "== server unreachable (network up)"; adb reverse --remove "tcp:$JF_PORT" ;;
+      '!server-up') echo "== server reachable"; reverse_on ;;
+      '!app-locale '*) echo "== app locale ${line#!app-locale }"; set_app_locale "${line#!app-locale }" ;;
       '!locale '*) echo "== locale ${line#!locale }"; set_locale "${line#!locale }" || { echo "== locale change failed"; return 1; } ;;
       '!'*) echo "unknown directive: $line" >&2; return 1 ;;
       *)

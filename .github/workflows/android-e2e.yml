@@ -118,3 +118,5 @@ jobs:
           path: .e2e/out/
           retention-days: 7
           if-no-files-found: ignore
+          # Captures et logs Maestro sont sous debug-<i>/.maestro/
+          include-hidden-files: true

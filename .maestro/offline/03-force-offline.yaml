@@ -10,6 +10,8 @@ name: Hors ligne 3 — réglage « Forcer le mode hors ligne »
 - tapOn: "Settings"
 - scrollUntilVisible:
     element: "Force offline mode"
+    # Centré : en bas d'écran, la barre de navigation flottante le couvre.
+    centerElement: true
 - tapOn:
     text: "Force offline mode"
 # Le bandeau s'affiche sur l'accueil.
@@ -20,6 +22,8 @@ name: Hors ligne 3 — réglage « Forcer le mode hors ligne »
 - tapOn: "Settings"
 - scrollUntilVisible:
     element: "Force offline mode"
+    # Centré : en bas d'écran, la barre de navigation flottante le couvre.
+    centerElement: true
 - tapOn:
     text: "Force offline mode"
 - tapOn: "Home"

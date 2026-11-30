@@ -2,6 +2,15 @@
 // pour que chaque scénario parte du même état côté serveur.
 // Env : JF_URL, JF_TOKEN, JF_USER_ID.
 const headers = { Authorization: 'MediaBrowser Token="' + JF_TOKEN + '"' };
+// D'abord, fermer les sessions de l'app laissées par les scénarios précédents
+// (une app désinstallée ou vidée en pleine lecture garde sa session côté
+// serveur, qui réécrit une position de reprise en expirant). Supprimer
+// l'appareil révoque son jeton et termine sa session ; celui du harnais reste.
+const devices = json(http.get(JF_URL + '/Devices', { headers: headers }).body).Items;
+devices.filter(function (d) { return d.AppName !== 'vela-e2e'; }).forEach(function (d) {
+  const res = http.delete(JF_URL + '/Devices?id=' + encodeURIComponent(d.Id), { headers: headers });
+  if (!res.ok) throw new Error('delete device ' + d.Id + ': HTTP ' + res.status);
+});
 const items = json(http.get(
   JF_URL + '/Items?Recursive=true&IncludeItemTypes=Movie,Series,Episode,Audio,MusicAlbum&userId=' + JF_USER_ID,
   { headers: headers },
@@ -13,4 +22,4 @@ items.forEach(function (item) {
   });
   if (!res.ok) throw new Error('reset ' + item.Name + ': HTTP ' + res.status);
 });
-console.log('resetUserData: ' + items.length + ' items');
+console.log('resetUserData: ' + items.length + ' items, ' + (devices.length - 1) + ' app devices removed');

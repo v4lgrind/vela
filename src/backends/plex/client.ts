@@ -1,7 +1,8 @@
 import type { BackendEvents, ClientIdentity, ServerConnection } from '@/domain';
+import { reportAnswered, reportNoAnswer } from '@/domain';
 
 import { raceConnections, savedConnections } from './connect';
-import { PlexUnreachableError, plexHeaders, plexJson, plexSend, plexText, withParams } from './http';
+import { PlexHttpError, PlexUnreachableError, plexHeaders, plexJson, plexSend, plexText, withParams } from './http';
 import type { PlexContainer, PlexMetadata } from './types';
 
 export type Params = Record<string, string | number | boolean | undefined>;
@@ -85,7 +86,20 @@ export class PlexClient {
     return `${this.baseUrl}${withParams(path, { ...params, 'X-Plex-Token': this.token })}`;
   }
 
+  /** Reports whether the server answered once every address was tried (see domain/reachability). */
   private async withFailover<T>(request: (baseUrl: string, signal?: AbortSignal) => Promise<T>): Promise<T> {
+    try {
+      const result = await this.tryAddresses(request);
+      reportAnswered();
+      return result;
+    } catch (error) {
+      if (error instanceof PlexUnreachableError) reportNoAnswer(this.baseUrl);
+      else if (error instanceof PlexHttpError) reportAnswered();
+      throw error;
+    }
+  }
+
+  private async tryAddresses<T>(request: (baseUrl: string, signal?: AbortSignal) => Promise<T>): Promise<T> {
     const tried = this.baseUrl;
     const controller = new AbortController();
     let movedTo: string | null = null;

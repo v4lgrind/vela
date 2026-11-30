@@ -8,4 +8,7 @@ offline/01-download.yaml
 offline/02-offline-playback.yaml
 !online
 offline/03-force-offline.yaml
-offline/04-delete.yaml
+!server-down
+offline/04-server-down.yaml
+!server-up
+offline/05-delete.yaml

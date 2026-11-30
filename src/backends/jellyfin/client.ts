@@ -1,5 +1,7 @@
 import type { ClientIdentity, ServerConnection } from '@/domain';
 
+import { watchedFetch } from '@/domain';
+
 import { jellyfinAuthHeader, jellyfinJson } from './http';
 
 export type QueryValue = string | number | boolean | string[] | undefined | null;
@@ -42,12 +44,12 @@ export class JellyfinClient {
   }
 
   get<T>(path: string, query: Query = {}): Promise<T> {
-    return jellyfinJson<T>({ serverUrl: this.serverUrl, path: path + toQueryString(query), authorization: this.authorization });
+    return jellyfinJson<T>({ serverUrl: this.serverUrl, path: path + toQueryString(query), authorization: this.authorization, watch: true });
   }
 
   post<T>(path: string, query: Query, body: unknown): Promise<T> {
     return jellyfinJson<T>({
-      serverUrl: this.serverUrl, path: path + toQueryString(query), authorization: this.authorization, method: 'POST', body,
+      serverUrl: this.serverUrl, path: path + toQueryString(query), authorization: this.authorization, method: 'POST', body, watch: true,
     });
   }
 
@@ -55,7 +57,7 @@ export class JellyfinClient {
     method: 'POST' | 'DELETE', path: string, query: Query = {}, body?: unknown,
     init: Pick<RequestInit, 'signal' | 'keepalive'> = {},
   ): Promise<void> {
-    const response = await fetch(this.serverUrl + path + toQueryString(query), {
+    const response = await watchedFetch(this.serverUrl, this.serverUrl + path + toQueryString(query), {
       ...init,
       method,
       headers: {

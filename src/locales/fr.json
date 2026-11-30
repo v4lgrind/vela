@@ -406,6 +406,7 @@
   },
   "offline": {
     "banner": "Hors ligne · seuls vos téléchargements sont affichés",
+    "serverUnreachable": "Serveur injoignable · seuls vos téléchargements sont affichés",
     "noDownloads": "Aucun téléchargement"
   },
   "update": {

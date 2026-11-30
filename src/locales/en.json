@@ -406,6 +406,7 @@
   },
   "offline": {
     "banner": "Offline · only your downloads are shown",
+    "serverUnreachable": "Server unreachable · only your downloads are shown",
     "noDownloads": "No downloads"
   },
   "update": {

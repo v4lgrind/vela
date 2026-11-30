@@ -1,6 +1,8 @@
 <template>
   <!-- --shell-bottom: space the nav bar and mini player take, for fixed page parts (A–Z index). -->
-  <div :style="{ marginLeft: shellStyle.marginLeft, '--shell-bottom': shellStyle.paddingBottom ?? '0px' }">
+  <!-- inert behind the full-screen music player: out of reach of taps, focus and TalkBack. -->
+  <div :style="{ marginLeft: shellStyle.marginLeft, '--shell-bottom': shellStyle.paddingBottom ?? '0px' }"
+    :inert="(isAuthenticated && audioStore.isExpanded) || undefined">
     <!-- Library lists stay alive while an item opened from them is shown, so
          going back keeps their loaded pages and scroll position. -->
     <router-view v-slot="{ Component }">

@@ -28,7 +28,13 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
 </script>
 
 <template>
-  <ToggleGroupRoot v-slot="slotProps" v-bind="forwarded" :class="cn('flex items-center justify-center gap-1', props.class)">
+  <ToggleGroupRoot v-if="props.type === 'single'" v-slot="slotProps" v-bind="forwarded" as-child>
+    <!-- Single choice: a radio group (see ToggleGroupItem). -->
+    <div role="radiogroup" :class="cn('flex items-center justify-center gap-1', props.class)">
+      <slot v-bind="slotProps" />
+    </div>
+  </ToggleGroupRoot>
+  <ToggleGroupRoot v-else v-slot="slotProps" v-bind="forwarded" :class="cn('flex items-center justify-center gap-1', props.class)">
     <slot v-bind="slotProps" />
   </ToggleGroupRoot>
 </template>

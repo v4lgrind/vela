@@ -1,8 +1,11 @@
 appId: cloud.valgrind.vela
 name: Réglages — thème
 ---
-# Le thème actif n'est pas exposé à l'accessibilité Android (ni « checked »
-# ni « selected ») : on vérifie que chaque thème s'applique sans plantage.
+# Les thèmes sont des boutons radio (role="radio" + aria-checked, vérifié par
+# src/components/ui/toggle-group/ToggleGroup.test.ts). Sur Android 16 (API 36),
+# uiautomator — donc Maestro — ne remonte pas l'état coché des contrôles de la
+# WebView (les onglets remontent bien « selected ») : on vérifie ici que chaque
+# thème s'applique sans plantage.
 - runFlow: ../_subflows/login.yaml
 - tapOn: "Settings"
 - tapOn: "Dark"

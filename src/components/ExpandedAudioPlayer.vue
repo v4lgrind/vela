@@ -1,5 +1,5 @@
 <template>
-  <div ref="sheet" class="fixed inset-0 z-200 audio-player-bg text-text-primary flex flex-col overflow-y-auto"
+  <div ref="sheet" role="dialog" aria-modal="true" :aria-label="t('audio.nowPlaying')" class="fixed inset-0 z-200 audio-player-bg text-text-primary flex flex-col overflow-y-auto"
     :class="swipeStartY === null && 'transition-transform duration-200'"
     :style="{ padding: 'var(--sat, env(safe-area-inset-top, 12px)) 16px calc(16px + var(--sab, env(safe-area-inset-bottom, 0px)))', transform: `translateY(${sheetOffset}px)` }"
     @touchstart.passive="onSwipeStart" @touchmove.passive="onSwipeMove" @touchend="onSwipeEnd" @touchcancel="onSwipeEnd">

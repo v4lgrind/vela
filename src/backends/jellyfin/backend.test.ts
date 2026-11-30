@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { LibraryQuery, ServerConnection } from '@/domain';
+import type { LibraryQuery, PlaybackPlan, ServerConnection } from '@/domain';
 
 import movieDetail from './__fixtures__/movie-detail.json';
 import resume from './__fixtures__/resume.json';
@@ -15,7 +15,7 @@ const connection: ServerConnection = {
   baseUrl: SERVER, candidateUrls: [], tokenKey: 'jellyfin:srv:u1', deviceId: 'dev-1',
 };
 
-let requests: { method: string; path: string; params: URLSearchParams }[] = [];
+let requests: { method: string; path: string; params: URLSearchParams; body?: unknown }[] = [];
 let responses: Record<string, { status?: number; body?: unknown }> = {};
 
 beforeEach(() => {
@@ -23,7 +23,8 @@ beforeEach(() => {
   responses = {};
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const parsed = new URL(url);
-    requests.push({ method: init?.method ?? 'GET', path: parsed.pathname, params: parsed.searchParams });
+    const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+    requests.push({ method: init?.method ?? 'GET', path: parsed.pathname, params: parsed.searchParams, body });
     const response = responses[parsed.pathname] ?? { body: { Items: [], TotalRecordCount: 0 } };
     return new Response(response.body === undefined ? null : JSON.stringify(response.body), { status: response.status ?? 200 });
   }));
@@ -123,6 +124,20 @@ describe('Jellyfin backend: user data, music, images', () => {
     await reporter.start({ positionMs: 0, isPaused: false, volume: 80 });
     await reporter.stop({ positionMs: 90_500, isPaused: true });
     expect(requests.map((r) => `${r.method} ${r.path}`)).toEqual(['POST /Sessions/Playing', 'POST /Sessions/Playing/Stopped']);
+  });
+
+  it('reports the audio and subtitle streams the video player is on', async () => {
+    const plan: PlaybackPlan = {
+      method: 'direct-play', url: '', headers: {}, mediaElementUrl: '', startOffsetMs: 0, externalSubtitles: [],
+      sessionId: 'ps1', transcodeReasons: [], version: { id: 'v1', video: [], audio: [], subtitles: [] },
+    };
+    const reporter = backend().playback.reporter(plan, 'm1');
+    await reporter.progress({ positionMs: 1000, isPaused: false, audioStreamId: '2', subtitleStreamId: '4' });
+    await reporter.progress({ positionMs: 2000, isPaused: false, audioStreamId: '1', subtitleStreamId: null });
+    expect(requests.map((r) => r.body)).toMatchObject([
+      { AudioStreamIndex: 2, SubtitleStreamIndex: 4 },
+      { AudioStreamIndex: 1, SubtitleStreamIndex: -1 },
+    ]);
   });
 
   it('returns null lyrics on 404', async () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { DeviceCapabilities } from '@/domain';
 
-import { nativeAudioGroupFor, pickPreferredAudioStream } from './audioTrackSelection';
+import { nativeAudioGroupFor, pickPreferredAudioStream, serverAudioStreamFor } from './audioTrackSelection';
 
 const capabilities: DeviceCapabilities = {
   hardwareVideoCodecs: ['video/avc'],
@@ -86,5 +86,19 @@ describe('nativeAudioGroupFor', () => {
     expect(nativeAudioGroupFor(dune, nativeGroups.slice(1), '3')).toBeUndefined();
     expect(nativeAudioGroupFor(dune, nativeGroups, '9')).toBeUndefined();
     expect(nativeAudioGroupFor(dune, nativeGroups, undefined)).toBeUndefined();
+  });
+});
+
+describe('serverAudioStreamFor', () => {
+  const nativeGroups = [{ groupIndex: 1 }, { groupIndex: 2 }, { groupIndex: 3 }];
+
+  it('maps an ExoPlayer audio group to the server stream at the same position', () => {
+    expect(serverAudioStreamFor(dune, nativeGroups, 2)).toBe('2');
+    expect(serverAudioStreamFor(dune, [{ groupIndex: 4 }, { groupIndex: 5 }, { groupIndex: 6 }], 6)).toBe('3');
+  });
+
+  it('refuses to guess when the track lists differ or the group is unknown', () => {
+    expect(serverAudioStreamFor(dune, nativeGroups.slice(1), 2)).toBeUndefined();
+    expect(serverAudioStreamFor(dune, nativeGroups, 9)).toBeUndefined();
   });
 });

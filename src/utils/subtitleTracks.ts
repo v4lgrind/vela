@@ -39,3 +39,26 @@ export function parseSavedBurnInSubtitleIndex(value: string | null): number | nu
   const streamIndex = Number.parseInt(value.slice('burn-in:'.length), 10);
   return Number.isNaN(streamIndex) ? null : streamIndex;
 }
+
+/**
+ * Server subtitle stream for an ExoPlayer text group. Sidecars are found by the
+ * label they were given; embedded tracks by their position among the file's
+ * embedded streams (both list them in container order). Undefined rather than
+ * a guess when the lists differ.
+ */
+export function serverSubtitleIndexFor(
+  tracks: SubtitleTrack[],
+  nativeTracks: Array<{ groupIndex: number; label: string }>,
+  groupIndex: number,
+  sidecarLabels: string[],
+): number | undefined {
+  const native = nativeTracks.find((t) => t.groupIndex === groupIndex);
+  if (!native) return undefined;
+  if (sidecarLabels.includes(native.label)) {
+    return tracks.find((t) => t.playbackMode === 'external' && t.label === native.label)?.index;
+  }
+  const embeddedNative = nativeTracks.filter((t) => !sidecarLabels.includes(t.label));
+  const embeddedServer = tracks.filter((t) => !t.isExternalFile);
+  if (embeddedNative.length !== embeddedServer.length) return undefined;
+  return embeddedServer[embeddedNative.indexOf(native)]?.index;
+}

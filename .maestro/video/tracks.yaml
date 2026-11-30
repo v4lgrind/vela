@@ -45,5 +45,6 @@ name: Choix de la piste audio et des sous-titres dans le lecteur natif
     file: ../_subflows/assert-playing.yaml
     env:
       EXPECT_ITEM: "E2E Movie"
-# Connu : le lecteur natif ne signale pas encore à Jellyfin la piste choisie
-# (la session reste sur la piste par défaut) — voir docs/testing-android-e2e.md.
+# Jellyfin voit les pistes choisies (index des flux du serveur).
+- assertTrue: ${output.session.audioIndex == output.item.audio.eng}
+- assertTrue: ${output.session.subtitleIndex == output.item.subtitle.fra}

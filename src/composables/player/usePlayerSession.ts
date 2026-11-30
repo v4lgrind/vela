@@ -124,6 +124,7 @@ export function usePlayerSession(videoEl: Ref<HTMLVideoElement | null>) {
             positionMs: Math.floor(positionSec * 1000),
             isPaused: !isPlaying.value,
             audioStreamId: selectedAudioIndex.value === null ? undefined : String(selectedAudioIndex.value),
+            subtitleStreamId: selectedSubtitleIndex.value === null ? null : String(selectedSubtitleIndex.value),
             isMuted: video?.muted ?? false,
             volume: Math.floor((video?.volume ?? 1) * 100),
         };

@@ -48,11 +48,11 @@ JF_TOKEN=$(json_get 'd["AccessToken"]' <<<"$auth")
 JF_USER_ID=$(json_get 'd["User"]["Id"]' <<<"$auth")
 export JF_TOKEN
 
-# Quick Connect doit être disponible pour le scénario dédié.
-if [ "$(jf_api GET /QuickConnect/Enabled)" != "true" ]; then
-  conf=$(jf_api GET /System/Configuration | json_get 'json.dumps({**d, "QuickConnectAvailable": True})')
-  jf_api POST /System/Configuration "$conf" >/dev/null
-fi
+# Quick Connect disponible, et reprise possible sur des médias de quelques
+# secondes (par défaut Jellyfin ne propose la reprise qu'au-delà de 5 min).
+conf=$(jf_api GET /System/Configuration |
+  json_get 'json.dumps({**d, "QuickConnectAvailable": True, "MinResumeDurationSeconds": 0, "MinResumePct": 1})')
+jf_api POST /System/Configuration "$conf" >/dev/null
 
 # Aucune source internet : les titres viennent des NFO / tags locaux, sinon
 # Jellyfin renomme les médias de test d'après de vrais films ou séries.

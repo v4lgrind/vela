@@ -45,6 +45,13 @@ prepare_device() {
   done
   # Pas de dialogue « … ne répond pas » sur un émulateur lent : il masque l'app.
   adb shell settings put global hide_error_dialogs 1
+  # Réglage d'accessibilité « Délai pour réagir » : les contrôles du lecteur
+  # natif restent affichés 2 min au lieu de 3 s (Maestro lit l'écran en > 3 s).
+  adb shell settings put secure accessibility_interactive_ui_timeout_ms 120000
+  # Barre d'état sans icônes réseau / horloge / batterie : le signal mobile
+  # simulé change sans arrêt, l'écran n'est alors jamais « stable » et Maestro
+  # attend ~11 s après chaque tap. Ne touche pas à la connectivité.
+  adb shell settings put secure icon_blacklist mobile,clock,wifi,battery
   reverse_on
 }
 

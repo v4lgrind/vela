@@ -1,0 +1,49 @@
+appId: cloud.valgrind.vela
+name: Choix de la piste audio et des sous-titres dans le lecteur natif
+---
+- runFlow: ../_subflows/login.yaml
+- runScript:
+    file: ../scripts/itemInfo.js
+    env:
+      ITEM: "E2E Movie"
+- runFlow:
+    file: ../_subflows/open-item.yaml
+    env:
+      ITEM: "E2E Movie"
+- tapOn: "Play"
+- runFlow:
+    file: ../_subflows/assert-playing.yaml
+    env:
+      EXPECT_ITEM: "E2E Movie"
+# La piste par défaut est la française : on passe à l'anglaise. Lecture en
+# pause pendant les choix (sinon le film avance beaucoup pendant les taps).
+- pressKey: "Remote Media Play Pause"
+- runFlow: ../_subflows/player-controls.yaml
+- tapOn: "Audio track"
+- assertVisible:
+    text: "fr \\(.*"
+    selected: true
+- tapOn: "en \\(.*"
+- runFlow: ../_subflows/player-controls.yaml
+- tapOn: "Subtitles"
+- tapOn: "(?i).*fr.*"
+# Les choix sont bien retenus par le lecteur.
+- runFlow: ../_subflows/player-controls.yaml
+- tapOn: "Audio track"
+- assertVisible:
+    text: "en \\(.*"
+    selected: true
+- back
+- runFlow: ../_subflows/player-controls.yaml
+- tapOn: "Subtitles"
+- assertVisible:
+    text: "(?i).*fr.*"
+    selected: true
+- back
+- pressKey: "Remote Media Play Pause"
+- runFlow:
+    file: ../_subflows/assert-playing.yaml
+    env:
+      EXPECT_ITEM: "E2E Movie"
+# Connu : le lecteur natif ne signale pas encore à Jellyfin la piste choisie
+# (la session reste sur la piste par défaut) — voir docs/testing-android-e2e.md.

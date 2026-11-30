@@ -1,8 +1,9 @@
 # Démarre l'app vierge et se connecte au Jellyfin de test (vela / vela).
-# waitToSettleTimeoutMs : le curseur qui clignote empêche l'écran de « se
-# stabiliser », Maestro attendrait sinon ~13 s après chaque tap.
+# Saisie au clavier (Tab / Entrée) : chaque tap Maestro coûte ~11 s sur
+# l'émulateur, une touche ~1,5 s.
 appId: cloud.valgrind.vela
 ---
+- runScript: ../scripts/resetUserData.js
 - launchApp:
     clearState: true
 - extendedWaitUntil:
@@ -12,20 +13,12 @@ appId: cloud.valgrind.vela
 - assertVisible: "Vela"
 - tapOn:
     id: "serverUrl"
-    waitToSettleTimeoutMs: 500
 - inputText: ${JF_URL}
-- tapOn:
-    id: "username"
-    waitToSettleTimeoutMs: 500
+- pressKey: Tab
 - inputText: "vela"
-- tapOn:
-    id: "password"
-    waitToSettleTimeoutMs: 500
+- pressKey: Tab
 - inputText: "vela"
-- hideKeyboard
-- tapOn:
-    text: "Sign in"
-    waitToSettleTimeoutMs: 500
+- pressKey: Enter
 - extendedWaitUntil:
     visible: "Home"
     timeout: 30000

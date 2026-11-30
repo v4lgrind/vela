@@ -1,0 +1,23 @@
+appId: cloud.valgrind.vela
+name: Série — passage à l'épisode suivant
+---
+- runFlow: ../_subflows/login.yaml
+- runFlow:
+    file: ../_subflows/open-item.yaml
+    env:
+      ITEM: "E2E Show"
+- extendedWaitUntil:
+    visible: "Play S1E1"
+    timeout: 15000
+- tapOn: "Play S1E1"
+- runFlow:
+    file: ../_subflows/assert-playing.yaml
+    env:
+      EXPECT_ITEM: "E2E Pilot"
+# Le bouton apparaît dans la dernière minute de l'épisode (20 s ici).
+- runFlow: ../_subflows/player-controls.yaml
+- tapOn: "Next episode"
+- runFlow:
+    file: ../_subflows/assert-playing.yaml
+    env:
+      EXPECT_ITEM: "E2E Second Episode"

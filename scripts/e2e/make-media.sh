@@ -5,13 +5,13 @@ set -euo pipefail
 
 OUT=${1:?usage: make-media.sh <out_dir>}
 FF=(ffmpeg -hide_banner -loglevel error -y)
-V=(-c:v libx264 -preset ultrafast -crf 38 -pix_fmt yuv420p)
+V=(-c:v libx264 -preset ultrafast -crf 50 -pix_fmt yuv420p)
 
 # Vidéo H.264 640x360 + une piste AAC. $1 = sortie, $2 = durée (s), $3 = fréquence.
 video() {
-  "${FF[@]}" -f lavfi -i "testsrc2=size=640x360:rate=24:duration=$2" \
+  "${FF[@]}" -f lavfi -i "testsrc2=size=640x360:rate=12:duration=$2" \
     -f lavfi -i "sine=frequency=$3:duration=$2" \
-    "${V[@]}" -c:a aac -b:a 48k -shortest "$1"
+    "${V[@]}" -c:a aac -b:a 32k -shortest "$1"
 }
 
 rm -rf "$OUT"
@@ -19,11 +19,11 @@ movie="$OUT/movies/E2E Movie (2024)"
 mkdir -p "$movie" "$OUT/movies/Alpha Test (2020)" "$OUT/movies/Zulu Test (2021)" \
   "$OUT/shows/E2E Show/Season 01" "$OUT/music/E2E Artist/E2E Album"
 
-# Film principal : 30 s, deux pistes audio (fr, en), sous-titres fr à côté.
-"${FF[@]}" -f lavfi -i "testsrc2=size=640x360:rate=24:duration=30" \
-  -f lavfi -i "sine=frequency=440:duration=30" \
-  -f lavfi -i "sine=frequency=660:duration=30" \
-  -map 0:v -map 1:a -map 2:a "${V[@]}" -c:a aac -b:a 48k \
+# Film principal : 90 s, deux pistes audio (fr, en), sous-titres fr à côté.
+"${FF[@]}" -f lavfi -i "testsrc2=size=640x360:rate=12:duration=90" \
+  -f lavfi -i "sine=frequency=440:duration=90" \
+  -f lavfi -i "sine=frequency=660:duration=90" \
+  -map 0:v -map 1:a -map 2:a "${V[@]}" -c:a aac -b:a 32k \
   -metadata:s:a:0 language=fre -metadata:s:a:0 title=Français \
   -metadata:s:a:1 language=eng -metadata:s:a:1 title=English \
   "$movie/E2E Movie (2024).mkv"
@@ -70,9 +70,9 @@ movie_nfo "$OUT/movies/Zulu Test (2021)/Zulu Test (2021).nfo" "Zulu Test" 2021
 
 show="$OUT/shows/E2E Show"
 printf '<?xml version="1.0" encoding="UTF-8"?>\n<tvshow><title>E2E Show</title><year>2024</year></tvshow>\n' >"$show/tvshow.nfo"
-video "$show/Season 01/E2E Show S01E01.mp4" 8 500
+video "$show/Season 01/E2E Show S01E01.mp4" 45 500
 episode_nfo "$show/Season 01/E2E Show S01E01.nfo" "E2E Pilot" 1
-video "$show/Season 01/E2E Show S01E02.mp4" 8 550
+video "$show/Season 01/E2E Show S01E02.mp4" 45 550
 episode_nfo "$show/Season 01/E2E Show S01E02.nfo" "E2E Second Episode" 2
 
 # Album : trois pistes MP3 taguées, paroles synchronisées pour la première.

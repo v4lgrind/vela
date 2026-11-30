@@ -1,0 +1,40 @@
+appId: cloud.valgrind.vela
+name: Reprise de lecture
+---
+- runFlow: ../_subflows/login.yaml
+- runFlow:
+    file: ../_subflows/open-item.yaml
+    env:
+      ITEM: "E2E Movie"
+- tapOn: "Play"
+# Lire jusqu'à 20 s au moins, puis quitter : la position est enregistrée.
+- runFlow:
+    file: ../_subflows/assert-playing.yaml
+    env:
+      EXPECT_ITEM: "E2E Movie"
+      MIN_S: 20
+- back
+- tapOn: "Home"
+- extendedWaitUntil:
+    visible: "Continue watching"
+    timeout: 20000
+- assertVisible:
+    text: "E2E Movie"
+    below: "Continue watching"
+# Depuis la fiche : le bouton propose la reprise, et la lecture repart de là.
+- runFlow:
+    file: ../_subflows/open-item.yaml
+    env:
+      ITEM: "E2E Movie"
+- extendedWaitUntil:
+    visible: "Resume · .*"
+    timeout: 15000
+- tapOn: "Resume · .*"
+- runFlow:
+    file: ../_subflows/assert-playing.yaml
+    env:
+      EXPECT_ITEM: "E2E Movie"
+# Repartie de zéro, la 1re position vue serait le temps écoulé depuis le tap (~11–16 s).
+- assertTrue:
+    condition: ${output.firstTicks >= 180000000}
+    label: "La lecture reprend vers 20 s (1re position vue : ${output.firstTicks / 10000000} s)"

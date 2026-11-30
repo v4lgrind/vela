@@ -23,6 +23,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.view.GestureDetectorCompat
@@ -1242,6 +1243,8 @@ class NativePlayerActivity : AppCompatActivity() {
             row.findViewById<TextView>(R.id.sheet_option_label).text = opt.label
             row.findViewById<ImageView>(R.id.sheet_option_check).visibility =
                 if (opt.selected) View.VISIBLE else View.INVISIBLE
+            // Exposes the choice to accessibility services (TalkBack: "selected").
+            row.isSelected = opt.selected
             if (opt.selected) row.setBackgroundResource(R.drawable.bg_sheet_row_selected)
             row.setOnClickListener {
                 opt.onSelect()
@@ -1791,7 +1794,21 @@ class NativePlayerActivity : AppCompatActivity() {
 
     private fun scheduleHideControls() {
         handler.removeCallbacks(hideControlsRunnable)
-        handler.postDelayed(hideControlsRunnable, 3000)
+        handler.postDelayed(hideControlsRunnable, controlsHideDelayMs())
+    }
+
+    /**
+     * 3 s by default, longer when the user set Android's accessibility
+     * "Time to take action" (also used by the E2E suite to keep controls reachable).
+     */
+    private fun controlsHideDelayMs(): Long {
+        val default = 3000
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return default.toLong()
+        val am = getSystemService(AccessibilityManager::class.java) ?: return default.toLong()
+        return am.getRecommendedTimeoutMillis(
+            default,
+            AccessibilityManager.FLAG_CONTENT_ICONS or AccessibilityManager.FLAG_CONTENT_CONTROLS,
+        ).toLong()
     }
 
     private fun updateTimeUI(posMs: Long, durMs: Long) {

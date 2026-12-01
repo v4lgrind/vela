@@ -63,11 +63,16 @@ d'annulation, logs Jellyfin si le seed échoue). Changement de langue désormais
 à chaud (le redémarrage de zygote avait fait planter l'émulateur). 8 points
 mineurs reportés (voir le message de fin de session).
 
+## CI (PR #52)
+
+- Run vert sur les 3 shards du premier coup, sans relance, avec le cache AVD :
+  build ~2,5 min + e2e ~16,5 min (shards 10–11 min de tests).
+- Échecs CI rencontrés avant, invisibles en local : bulle système « Viewing
+  full screen » d'un émulateur neuf (captait le « back »), option sous la
+  barre de navigation flottante après défilement, PR en conflit avec `main`
+  (aucun workflow `pull_request` ne tourne alors).
+
 ## Reste à faire
 
-1. Faire passer la CI de la PR #52 (1re exécution : shard 1 vert ; shard 2
-   `video/resume` et shard 3 `offline/03-force-offline` en échec, sans
-   captures — les captures sont maintenant envoyées).
-2. Taps bien plus rapides en CI qu'en local (shard ~10 min) : pas besoin de
-   plus de shards.
-3. Ensuite : même modèle pour homelab-client, dans un worktree.
+1. Relire et fusionner la PR #52 (squash).
+2. Ensuite : même modèle pour homelab-client, dans un worktree.

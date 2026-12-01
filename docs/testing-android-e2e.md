@@ -86,6 +86,12 @@ Maestro de chaque étape, logcat de l'appareil, logs du conteneur Jellyfin.
   Préférer le clavier (`pressKey: Tab` / `Enter`) et des médias assez longs
   pour ne pas finir pendant les taps.
 - **Maestro ignore la casse** : `"vela"` trouve aussi le titre `Vela`.
+- **Bulle « Viewing full screen »** : Android l'affiche au premier plein écran
+  d'un appareil neuf (donc à chaque CI) et elle capte le « back » ; le lanceur
+  la marque comme vue (`immersive_mode_confirmations`). Un AVD local déjà
+  utilisé ne la montre plus : un test peut passer en local et échouer en CI.
+- **CI plus rapide que le local** : les taps y sont bien plus rapides, ce qui
+  révèle des attentes manquantes masquées par la lenteur locale.
 - **Barre d'état** : le lanceur masque ses icônes (`icon_blacklist`), sinon le
   signal mobile simulé change sans arrêt et chaque tap attend encore plus.
 - **Contrôles du lecteur natif** : ils restent affichés grâce au réglage

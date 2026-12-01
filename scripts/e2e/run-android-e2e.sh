@@ -91,6 +91,9 @@ prepare_device() {
   done
   # Pas de dialogue « … ne répond pas » sur un émulateur lent : il masque l'app.
   adb shell settings put global hide_error_dialogs 1
+  # Bulle système « Viewing full screen » au 1er plein écran d'un appareil neuf
+  # (CI) : elle capte le « back » qui doit quitter le lecteur.
+  adb shell settings put secure immersive_mode_confirmations confirmed
   # Réglage d'accessibilité « Délai pour réagir » : les contrôles du lecteur
   # natif restent affichés 2 min au lieu de 3 s (Maestro lit l'écran en > 3 s).
   adb shell settings put secure accessibility_interactive_ui_timeout_ms 120000

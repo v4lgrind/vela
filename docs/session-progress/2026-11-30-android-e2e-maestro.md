@@ -1,6 +1,6 @@
 # 2026-11-30 — Tests E2E Android sur émulateur (Maestro)
 
-Branche : `ci/android-e2e-maestro` (non poussée).
+Branche : `ci/android-e2e-maestro` — PR #52.
 Conception : `docs/superpowers/specs/2026-11-30-android-e2e-emulator-design.md`
 Plan : `docs/superpowers/plans/2026-11-30-android-e2e-maestro.md`
 Mode d'emploi : `docs/testing-android-e2e.md`
@@ -33,17 +33,27 @@ Mode d'emploi : `docs/testing-android-e2e.md`
   (17,5 min), shard 3 7/7 (18,5 min), tous du premier coup.
 - `npm test` 426/426, `vue-tsc` OK, `actionlint` OK.
 
-## Constats sur l'app (non corrigés)
+## Constats sur l'app, corrigés ensuite (même PR)
 
-- Le lecteur vidéo natif ne signale pas à Jellyfin le changement de piste
-  audio / sous-titres (Jellyfin ne peut pas mémoriser le choix).
-- Avec le réseau actif mais le serveur injoignable, l'app affiche une erreur
-  au lieu des téléchargements (choix de conception documenté dans
-  `offlineDetection.ts`).
-- Accessibilité : page d'album lisible derrière le lecteur musique plein
-  écran ; thème actif non exposé.
-- La langue par application d'Android 13+ est sans effet (l'interface suit
-  `navigator.language` de la WebView, donc la langue du système).
+1. Lecteur natif : il envoyait à Jellyfin l'index de groupe ExoPlayer au lieu
+   de l'index du flux, et jamais les sous-titres. Corrigé (correspondance
+   position / libellé, `SubtitleStreamIndex`, -1 = désactivés) ; le scénario
+   `video/tracks` vérifie la session côté serveur.
+2. Langue par application (Android 13+) : plugin `AppLocale` + `locales_config`.
+   Attention : `pm clear` (clearState) efface la langue de l'app.
+3. Serveur injoignable, réseau actif : l'app passe hors ligne (bandeau
+   « Serveur injoignable ») après une requête du serveur connecté sans réponse
+   ET une vérification sans réponse en 10 s ; revérifie toutes les 30 s. Les
+   essais de connexion et les autres adresses Plex ne comptent pas.
+4. Accessibilité : page inerte derrière le lecteur musique plein écran (dialog
+   modal) ; groupes à choix unique = boutons radio.
+   Découverte : sur Android 16 (API 36), uiautomator/Maestro ne remonte pas
+   l'état « coché » des contrôles WebView (les onglets remontent « selected ») ;
+   le « thème non exposé » venait de là. Vérifié par test unitaire du DOM.
+
+Isolation E2E : une session Jellyfin restée en lecture (app vidée ou
+désinstallée) réécrivait une position de reprise après la remise à zéro ;
+`resetUserData.js` supprime d'abord les appareils de l'app.
 
 ## Relecture indépendante
 
@@ -55,8 +65,9 @@ mineurs reportés (voir le message de fin de session).
 
 ## Reste à faire
 
-1. Pousser la branche, ouvrir la PR, regarder la première exécution CI
-   (durée réelle, fiabilité du démarrage API 36, cache AVD).
-2. Si la CI dépasse ~25 min : passer à 4–5 shards.
-3. Décider si on corrige le signalement des pistes du lecteur natif.
-4. Ensuite : même modèle pour homelab-client, dans un worktree.
+1. Faire passer la CI de la PR #52 (1re exécution : shard 1 vert ; shard 2
+   `video/resume` et shard 3 `offline/03-force-offline` en échec, sans
+   captures — les captures sont maintenant envoyées).
+2. Taps bien plus rapides en CI qu'en local (shard ~10 min) : pas besoin de
+   plus de shards.
+3. Ensuite : même modèle pour homelab-client, dans un worktree.

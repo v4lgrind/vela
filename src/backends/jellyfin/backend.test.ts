@@ -109,6 +109,12 @@ describe('Jellyfin backend: user data, music, images', () => {
     expect(requests.map((r) => `${r.method} ${r.path}`)).toEqual(['POST /UserPlayedItems/m1', 'DELETE /UserPlayedItems/m1']);
   });
 
+  it('adds and removes a favorite', async () => {
+    await backend().userData.setFavorite?.('t1', true);
+    await backend().userData.setFavorite?.('t1', false);
+    expect(requests.map((r) => `${r.method} ${r.path}`)).toEqual(['POST /UserFavoriteItems/t1', 'DELETE /UserFavoriteItems/t1']);
+  });
+
   it('builds the universal audio URL', () => {
     const url = new URL(backend().music.streamUrl('t1', {
       maxBitrate: 140_000_000, directContainers: ['mp3', 'flac'], transcode: { container: 'mp3', codec: 'mp3', protocol: 'http' },
@@ -138,6 +144,28 @@ describe('Jellyfin backend: user data, music, images', () => {
       { AudioStreamIndex: 2, SubtitleStreamIndex: 4 },
       { AudioStreamIndex: 1, SubtitleStreamIndex: -1 },
     ]);
+  });
+
+  it('builds a radio from the Instant Mix of an item', async () => {
+    responses['/Items/t1/InstantMix'] = { body: { Items: [
+      { Id: 'x1', Type: 'Audio', Name: 'One' }, { Id: 'x2', Type: 'Audio', Name: 'Two' }, { Id: 'al', Type: 'MusicAlbum', Name: 'Album' },
+    ] } };
+    const tracks = await backend().music.radio('t1', 100);
+    expect(tracks.map((t) => [t.id, t.kind])).toEqual([['x1', 'track'], ['x2', 'track']]);
+    expect(Object.fromEntries(requests[0].params)).toMatchObject({ userId: 'u1', limit: '100' });
+  });
+
+  it('lists the most played tracks of a library', async () => {
+    responses['/Items'] = { body: { Items: [{ Id: 'x1', Type: 'Audio', Name: 'One', UserData: { PlayCount: 7, Played: true } }] } };
+    const tracks = await backend().music.mostPlayed('lib1', 500);
+    expect(tracks.map((t) => [t.id, t.user.playCount])).toEqual([['x1', 7]]);
+    expect(Object.fromEntries(requests[0].params)).toMatchObject({
+      parentId: 'lib1', recursive: 'true', filters: 'IsPlayed', sortBy: 'PlayCount', sortOrder: 'Descending', limit: '500',
+    });
+  });
+
+  it('can build a radio', () => {
+    expect(backend().capabilities.radio).toBe(true);
   });
 
   it('returns null lyrics on 404', async () => {

@@ -1,0 +1,15 @@
+appId: cloud.valgrind.vela
+name: Déconnexion puis reconnexion
+---
+- runFlow: ../_subflows/login.yaml
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Sign out"
+    # Centré : en bas d'écran, la barre de navigation flottante le couvre.
+    centerElement: true
+- tapOn: "Sign out"
+- extendedWaitUntil:
+    visible: "Sign in|Select an account to continue"
+    timeout: 15000
+- runFlow: ../_subflows/login.yaml
+- assertVisible: "Home"

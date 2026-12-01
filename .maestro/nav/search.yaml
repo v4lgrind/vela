@@ -1,0 +1,13 @@
+appId: cloud.valgrind.vela
+name: Recherche
+---
+- runFlow: ../_subflows/login.yaml
+- tapOn: "Search"
+- tapOn: "Search movies, shows, music…"
+- inputText: "E2E"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "E2E Movie"
+    timeout: 15000
+- assertVisible: "E2E Show"
+- assertVisible: "E2E Album"

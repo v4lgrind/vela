@@ -1,0 +1,14 @@
+# Shard 3 : musique, puis téléchargement et hors ligne (ordre imposé, sans
+# remise à zéro entre les flows offline/*)
+music/album-player.yaml
+music/queue.yaml
+music/background.yaml
+offline/01-download.yaml
+!offline
+offline/02-offline-playback.yaml
+!online
+offline/03-force-offline.yaml
+!server-down
+offline/04-server-down.yaml
+!server-up
+offline/05-delete.yaml

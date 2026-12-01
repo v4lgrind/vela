@@ -11,6 +11,9 @@ const RELEASE_TIMEOUT_MS = 5000;
 /** Seek previews are ~200dp wide: the smallest sheet that stays sharp is enough. */
 const MIN_TRICKPLAY_WIDTH = 300;
 
+/** Jellyfin's -1 means subtitles off. */
+const subtitleIndex = (id: string | null | undefined) => (id === undefined ? undefined : id === null ? -1 : Number(id));
+
 /** Sessions/Playing reporting and transcode release for one playback. */
 export function createReporter(client: JellyfinClient, plan: PlaybackPlan, itemId: string): PlaybackReporter {
   const payload = (progress: PlaybackProgress) => ({
@@ -19,6 +22,7 @@ export function createReporter(client: JellyfinClient, plan: PlaybackPlan, itemI
     MediaSourceId: plan.version.id || itemId,
     PositionTicks: msToTicks(progress.positionMs),
     AudioStreamIndex: progress.audioStreamId === undefined ? undefined : Number(progress.audioStreamId),
+    SubtitleStreamIndex: subtitleIndex(progress.subtitleStreamId),
     PlayMethod: PLAY_METHOD[plan.method],
     PlaySessionId: plan.sessionId,
     IsPaused: progress.isPaused,

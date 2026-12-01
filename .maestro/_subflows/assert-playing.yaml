@@ -1,0 +1,13 @@
+# Échoue si Jellyfin ne voit pas EXPECT_ITEM en lecture avec une position qui
+# avance. MIN_S (optionnel, défaut 0) : position minimale à atteindre.
+appId: cloud.valgrind.vela
+---
+- runScript:
+    file: ../scripts/waitPlaying.js
+    env:
+      EXPECT_ITEM: ${EXPECT_ITEM}
+      MIN_S: "${typeof MIN_S === 'undefined' ? 0 : MIN_S}"
+      TIMEOUT_S: "${typeof MIN_S === 'undefined' ? 45 : 45 + Number(MIN_S)}"
+- assertTrue:
+    condition: ${output.playing}
+    label: "Jellyfin voit « ${EXPECT_ITEM} » en lecture, position qui avance"

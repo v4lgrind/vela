@@ -1,5 +1,7 @@
 import type { ClientIdentity } from '@/domain';
 
+import { watchedFetch } from '@/domain';
+
 /** Error carrying the HTTP status, so callers can map it to a domain error. */
 export class JellyfinHttpError extends Error {
   constructor(readonly status: number, path: string) {
@@ -26,12 +28,15 @@ export interface JellyfinRequest {
   authorization: string;
   method?: 'GET' | 'POST' | 'DELETE';
   body?: unknown;
+  /** The session's server: report whether it answers (see domain/reachability). */
+  watch?: boolean;
 }
 
 export async function jellyfinJson<T>(request: JellyfinRequest): Promise<T> {
   const headers: Record<string, string> = { Authorization: request.authorization, Accept: 'application/json' };
   if (request.body !== undefined) headers['Content-Type'] = 'application/json';
-  const response = await fetch(`${request.serverUrl}${request.path}`, {
+  const send = request.watch ? (url: string, init: RequestInit) => watchedFetch(request.serverUrl, url, init) : fetch;
+  const response = await send(`${request.serverUrl}${request.path}`, {
     method: request.method ?? 'GET',
     headers,
     body: request.body === undefined ? undefined : JSON.stringify(request.body),

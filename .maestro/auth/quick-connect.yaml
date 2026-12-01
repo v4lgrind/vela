@@ -1,0 +1,23 @@
+appId: cloud.valgrind.vela
+name: Connexion par Quick Connect
+---
+- runScript: ../scripts/resetUserData.js
+- runFlow: ../_subflows/launch-clean.yaml
+- runFlow: ../_subflows/dismiss-update.yaml
+- tapOn:
+    id: "serverUrl"
+- inputText: ${JF_URL}
+- hideKeyboard
+- tapOn: "Use Quick Connect"
+- extendedWaitUntil:
+    visible: "Enter this code in your Jellyfin web client"
+    timeout: 15000
+# Le code (6 chiffres) est exposé comme libellé d'accessibilité du bloc.
+- copyTextFrom: "[0-9]{6}"
+- runScript:
+    file: ../scripts/approveQuickConnect.js
+    env:
+      QC_CODE: ${maestro.copiedText}
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 30000

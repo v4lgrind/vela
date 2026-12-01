@@ -1,0 +1,15 @@
+appId: cloud.valgrind.vela
+name: Bibliothèque et index alphabétique
+---
+- runFlow: ../_subflows/login.yaml
+- tapOn: "Library"
+- tapOn: "Movies"
+- extendedWaitUntil:
+    visible: "Alpha Test"
+    timeout: 15000
+# 31 films : « Zulu Test » est loin en bas de la grille.
+- assertNotVisible: "Zulu Test"
+- tapOn: "Z"
+- extendedWaitUntil:
+    visible: "Zulu Test"
+    timeout: 15000

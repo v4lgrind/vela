@@ -1,0 +1,9 @@
+# Shard 2 : lecteur vidéo natif
+video/play-movie.yaml
+video/watched.yaml
+video/resume.yaml
+video/series-next.yaml
+video/tracks.yaml
+!app-locale fr-FR
+nav/app-language-fr.yaml
+!app-locale none

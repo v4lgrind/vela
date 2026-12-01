@@ -5,7 +5,8 @@ import { NativeVideo } from '@/plugins/NativeVideoPlugin';
 import { debugLog } from '@/utils/debugLog';
 import { logger } from '@/utils/logger';
 import { languageMatches } from '@/utils/language';
-import { nativeAudioGroupFor } from '@/utils/audioTrackSelection';
+import { nativeAudioGroupFor, serverAudioStreamFor } from '@/utils/audioTrackSelection';
+import { serverSubtitleIndexFor } from '@/utils/subtitleTracks';
 import { exceedsDisplay, isAudioCodecSupported, videoMime } from '@/domain';
 import type { AudioStream, VideoStream } from '@/domain';
 import { canHardwareDecodeVideo, getDeviceCapabilities, toDeviceCapabilities } from '@/utils/codecDetection';
@@ -242,6 +243,22 @@ export function useNativePlayer(
             // Without this, restore calls fire subtitleSelected which overwrites the saved value.
             let restoringSubtitle = false;
 
+            // selectedAudioIndex / selectedSubtitleIndex hold server stream indexes:
+            // they are reported to the server and reused on restarts. ExoPlayer
+            // speaks in track groups, converted here once its tracks are known.
+            let nativeAudioGroups: Array<{ groupIndex: number }> = [];
+            let nativeSubtitleGroups: Array<{ groupIndex: number; label: string }> = [];
+            const sidecarLabels = subtitleTracks.map((t) => t.label);
+            const selectNativeAudio = (groupIndex: number) => {
+                const id = serverAudioStreamFor(version.value?.audio ?? [], nativeAudioGroups, groupIndex);
+                if (id !== undefined) selectedAudioIndex.value = Number(id);
+            };
+            const selectNativeSubtitle = (groupIndex: number) => {
+                if (groupIndex < 0) { selectedSubtitleIndex.value = null; return; }
+                const index = serverSubtitleIndexFor(subtitleList.value, nativeSubtitleGroups, groupIndex, sidecarLabels);
+                if (index !== undefined) selectedSubtitleIndex.value = index;
+            };
+
             // Track the last known good position so audio error handlers can resume
             // even if the crash happens before a progress event fires.
             let lastGoodPositionSec = resumeSeconds || 0;
@@ -300,6 +317,8 @@ export function useNativePlayer(
                     const parsed = JSON.parse(data.tracks);
                     const nativeAudio: any[] = parsed.audioTracks ?? [];
                     const nativeSubtitle: any[] = parsed.subtitleTracks ?? [];
+                    nativeAudioGroups = nativeAudio;
+                    nativeSubtitleGroups = nativeSubtitle;
 
                     // For transcoded streams ExoPlayer only has 1 audio track (the
                     // transcoded AAC). Keep the Jellyfin-sourced audioList so the
@@ -333,7 +352,7 @@ export function useNativePlayer(
                         if (preferredAudio) {
                             debugLog(`[AudioCrash] tracksReady: auto-switching to groupIndex=${preferredAudio.groupIndex} lang="${preferredAudio.language}"`);
                             NativeVideo.selectAudioTrack({ groupIndex: preferredAudio.groupIndex });
-                            selectedAudioIndex.value = preferredAudio.groupIndex;
+                            selectNativeAudio(preferredAudio.groupIndex);
                         } else {
                             debugLog(`[AudioCrash] tracksReady: no preference match, keeping default`);
                         }
@@ -359,7 +378,7 @@ export function useNativePlayer(
                         if (nativeSub) {
                             restoringSubtitle = true;
                             NativeVideo.selectSubtitleTrack({ groupIndex: nativeSub.groupIndex });
-                            selectedSubtitleIndex.value = nativeSub.groupIndex;
+                            selectNativeSubtitle(nativeSub.groupIndex);
                         }
                         // If track not found, leave ExoPlayer at its default — don't touch localStorage.
                     } else if (globalSubLang) {
@@ -367,7 +386,7 @@ export function useNativePlayer(
                         if (nativeSub) {
                             restoringSubtitle = true;
                             NativeVideo.selectSubtitleTrack({ groupIndex: nativeSub.groupIndex });
-                            selectedSubtitleIndex.value = nativeSub.groupIndex;
+                            selectNativeSubtitle(nativeSub.groupIndex);
                         }
                         // No match for global lang — leave ExoPlayer default, don't touch localStorage.
                     }
@@ -379,7 +398,8 @@ export function useNativePlayer(
 
             await NativeVideo.addListener('audioSelected', (data) => {
                 localStorage.setItem(`msplayer-audio-${itemId}`, data.language);
-                selectedAudioIndex.value = data.groupIndex;
+                selectNativeAudio(data.groupIndex);
+                reportPlaybackProgress();
             });
 
             await NativeVideo.addListener('subtitleSelected', async (data) => {
@@ -402,12 +422,12 @@ export function useNativePlayer(
                 // User-initiated selection — persist it.
                 if (data.groupIndex < 0) {
                     localStorage.setItem(`msplayer-subtitle-native-${itemId}`, 'off');
-                    selectedSubtitleIndex.value = null;
                 } else {
                     // Store the ExoPlayer track label directly — no Jellyfin index lookup needed.
                     localStorage.setItem(`msplayer-subtitle-native-${itemId}`, data.label);
-                    selectedSubtitleIndex.value = data.groupIndex;
                 }
+                selectNativeSubtitle(data.groupIndex);
+                reportPlaybackProgress();
                 NativeVideo.nativeLog({ message: `[Subtitles] saved to localStorage: ${localStorage.getItem(`msplayer-subtitle-native-${itemId}`)}` });
             });
 

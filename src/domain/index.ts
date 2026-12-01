@@ -14,3 +14,5 @@ export {
   CODEC_MIME, canSoftwareDecode, displayBoundsFor, exceedsDisplay, isAudioCodecSupported, isDolbyVision,
   recommendedTranscodeBitrate, videoMime,
 } from './device';
+export type { ReachabilityListener } from './reachability';
+export { onServerReachability, reportAnswered, reportNoAnswer, watchedFetch } from './reachability';

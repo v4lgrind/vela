@@ -1,0 +1,9 @@
+# L'app propose une mise à jour si GitHub a une release plus récente que l'APK
+# testé (ex. vieille branche). La fenêtre masque l'app : on la ferme.
+appId: cloud.valgrind.vela
+---
+- runFlow:
+    when:
+      visible: "Update available"
+    commands:
+      - tapOn: "Later"

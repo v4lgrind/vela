@@ -84,6 +84,8 @@ export interface PlaybackProgress {
   durationMs?: number;
   isPaused: boolean;
   audioStreamId?: string;
+  /** null = subtitles off; undefined = unknown (not reported). */
+  subtitleStreamId?: string | null;
   isMuted?: boolean;
   /** 0–100. */
   volume?: number;

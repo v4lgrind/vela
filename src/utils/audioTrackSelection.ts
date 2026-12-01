@@ -78,3 +78,14 @@ export function nativeAudioGroupFor(
   const position = serverAudioStreams.findIndex((stream) => stream.id === streamId);
   return position >= 0 ? nativeAudioGroups[position].groupIndex : undefined;
 }
+
+/** Server audio stream for an ExoPlayer audio group: the inverse of nativeAudioGroupFor. */
+export function serverAudioStreamFor(
+  serverAudioStreams: Array<Pick<AudioStream, 'id'>>,
+  nativeAudioGroups: Array<{ groupIndex: number }>,
+  groupIndex: number,
+): string | undefined {
+  if (serverAudioStreams.length !== nativeAudioGroups.length) return undefined;
+  const position = nativeAudioGroups.findIndex((group) => group.groupIndex === groupIndex);
+  return position >= 0 ? serverAudioStreams[position].id : undefined;
+}

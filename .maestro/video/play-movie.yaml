@@ -1,0 +1,15 @@
+appId: cloud.valgrind.vela
+name: Lecture d'un film dans le lecteur natif
+---
+- runFlow: ../_subflows/login.yaml
+- runFlow:
+    file: ../_subflows/open-item.yaml
+    env:
+      ITEM: "E2E Movie"
+- tapOn: "Play"
+- runFlow:
+    file: ../_subflows/assert-playing.yaml
+    env:
+      EXPECT_ITEM: "E2E Movie"
+# Le lecteur affiché est bien le lecteur natif (contrôles Kotlin).
+- runFlow: ../_subflows/player-controls.yaml

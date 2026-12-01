@@ -1,0 +1,18 @@
+appId: cloud.valgrind.vela
+name: Hors ligne 2 — serveur coupé, lecture d'un téléchargement
+---
+# Lancé après « !offline » : appareil sans réseau, serveur injoignable.
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Offline · only your downloads are shown"
+    timeout: 60000
+# L'accueil hors ligne montre la musique ; les films sont dans « Downloads ».
+- tapOn: "Downloads"
+- tapOn: "E2E Movie"
+- runFlow:
+    when:
+      visible: "Play"
+    commands:
+      - tapOn: "Play"
+- runFlow: ../_subflows/assert-local-playing.yaml

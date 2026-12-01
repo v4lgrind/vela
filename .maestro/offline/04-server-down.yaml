@@ -1,0 +1,12 @@
+appId: cloud.valgrind.vela
+name: Hors ligne 4 — serveur injoignable, réseau actif
+---
+# Lancé après « !server-down » : l'appareil garde le réseau, le serveur ne
+# répond plus. L'app passe hors ligne et montre les téléchargements.
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Server unreachable · only your downloads are shown"
+    timeout: 60000
+- tapOn: "Downloads"
+- assertVisible: "E2E Movie"

@@ -132,6 +132,15 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # Parcours réels sur émulateur avec l'APK de la release : pas de release
+  # publiée s'ils échouent.
+  android-e2e:
+    needs: [prepare, android]
+    uses: ./.github/workflows/android-e2e.yml
+    with:
+      apk-artifact: release-android
+      apk-file: Vela-${{ needs.prepare.outputs.version }}-android.apk
+
   desktop:
     needs: prepare
     strategy:
@@ -177,6 +186,7 @@ jobs:
     needs:
       - prepare
       - android
+      - android-e2e
       - desktop
     runs-on: ubuntu-latest
 

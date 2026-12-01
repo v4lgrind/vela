@@ -24,14 +24,14 @@
         <div v-else class="text-xs text-text-muted truncate">{{ currentTrack?.artist || '' }}</div>
       </div>
       <div class="flex items-center gap-1 shrink-0" @click.stop>
-        <Button variant="ghost" size="icon" class="size-10 rounded-full text-text-primary hover:bg-white/10" @click="audioStore.previous()">
+        <Button variant="ghost" size="icon" class="size-10 rounded-full text-text-primary hover:bg-white/10" :aria-label="t('audio.previous')" @click="audioStore.previous()">
           <SkipBack class="size-5 fill-current" />
         </Button>
-        <Button variant="ghost" size="icon" class="size-11 rounded-full text-text-primary hover:bg-white/10" @click="audioStore.togglePlayPause()">
+        <Button variant="ghost" size="icon" class="size-11 rounded-full text-text-primary hover:bg-white/10" :aria-label="t('player.playPause')" @click="audioStore.togglePlayPause()">
           <Play v-if="!audioStore.isPlaying" class="size-7 fill-current" />
           <Pause v-else class="size-7 fill-current" />
         </Button>
-        <Button variant="ghost" size="icon" class="size-10 rounded-full text-text-primary hover:bg-white/10" @click="audioStore.next()">
+        <Button variant="ghost" size="icon" class="size-10 rounded-full text-text-primary hover:bg-white/10" :aria-label="t('audio.next')" @click="audioStore.next()">
           <SkipForward class="size-5 fill-current" />
         </Button>
         <Button variant="ghost" size="icon" class="size-11 rounded-full text-text-muted hover:bg-white/10" :aria-label="t('audio.closePlayer')" @click="audioStore.stop()">

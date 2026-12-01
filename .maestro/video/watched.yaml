@@ -1,0 +1,30 @@
+appId: cloud.valgrind.vela
+name: Marquer vu / non vu
+---
+- runFlow: ../_subflows/login.yaml
+- runFlow:
+    file: ../_subflows/open-item.yaml
+    env:
+      ITEM: "Alpha Test"
+- tapOn: "Mark as watched"
+- extendedWaitUntil:
+    visible: "Mark as unwatched"
+    timeout: 10000
+- runScript:
+    file: ../scripts/itemInfo.js
+    env:
+      ITEM: "Alpha Test"
+- assertTrue:
+    condition: ${output.item.played === true}
+    label: "Jellyfin : « Alpha Test » vu"
+- tapOn: "Mark as unwatched"
+- extendedWaitUntil:
+    visible: "Mark as watched"
+    timeout: 10000
+- runScript:
+    file: ../scripts/itemInfo.js
+    env:
+      ITEM: "Alpha Test"
+- assertTrue:
+    condition: ${output.item.played === false}
+    label: "Jellyfin : « Alpha Test » non vu"

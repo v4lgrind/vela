@@ -1,0 +1,12 @@
+# Affiche les contrôles du lecteur natif (ils se masquent après quelques secondes).
+appId: cloud.valgrind.vela
+---
+- runFlow:
+    when:
+      notVisible: "Play/Pause"
+    commands:
+      - tapOn:
+          point: "50%,40%"
+- extendedWaitUntil:
+    visible: "Play/Pause"
+    timeout: 5000

@@ -1,0 +1,32 @@
+appId: cloud.valgrind.vela
+name: Musique — file d'attente (lire ensuite, ajouter à la file)
+---
+- runFlow: ../_subflows/play-album.yaml
+# Pause pendant les manipulations : avec les taps lents, la piste en cours
+# (90 s) finirait avant « Next » et fausserait l'ordre attendu.
+- tapOn: "Play/Pause"
+# Menus « More » : 0 = album, 1..3 = pistes. File de départ : 1, 2, 3.
+- tapOn:
+    text: "More"
+    index: 3
+- tapOn: "Play next"
+- tapOn:
+    text: "More"
+    index: 1
+- tapOn: "Add to queue"
+# File attendue : First, Third, Second, Third, First. (Le contenu de la file
+# n'est pas compté : la page de l'album reste lisible derrière le lecteur.)
+- runFlow:
+    file: ../_subflows/expand-player.yaml
+    env:
+      TRACK: "First Track"
+- tapOn: "Queue"
+- assertVisible: "Queue"
+- tapOn: "Queue"
+# « Lire ensuite » : la piste suivante est « Third Track ».
+- tapOn: "Play/Pause"
+- tapOn: "Next"
+- runFlow:
+    file: ../_subflows/assert-playing.yaml
+    env:
+      EXPECT_ITEM: "Third Track"

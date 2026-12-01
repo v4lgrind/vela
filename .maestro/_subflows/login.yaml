@@ -1,0 +1,21 @@
+# Démarre l'app vierge et se connecte au Jellyfin de test (vela / vela).
+# Saisie au clavier (Tab / Entrée) : chaque tap Maestro coûte ~11 s sur
+# l'émulateur, une touche ~1,5 s.
+appId: cloud.valgrind.vela
+---
+- runScript: ../scripts/resetUserData.js
+- runFlow: launch-clean.yaml
+- runFlow: dismiss-update.yaml
+- assertVisible: "Vela"
+- tapOn:
+    id: "serverUrl"
+- inputText: ${JF_URL}
+- pressKey: Tab
+- inputText: "vela"
+- pressKey: Tab
+- inputText: "vela"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 30000
+- runFlow: dismiss-update.yaml

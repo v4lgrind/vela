@@ -1,0 +1,8 @@
+appId: cloud.valgrind.vela
+name: Langue de l'appareil en français
+---
+# Lancé après la directive « !locale fr-FR » du shard.
+- runFlow:
+    file: ../_subflows/launch-clean.yaml
+    env:
+      EXPECT: "Se connecter"

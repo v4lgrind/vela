@@ -1,0 +1,13 @@
+appId: cloud.valgrind.vela
+name: Réglages — logs de débogage
+---
+- runFlow: ../_subflows/login.yaml
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Debug logs"
+    # Centré : en bas d'écran, la barre de navigation flottante le couvre.
+    centerElement: true
+- tapOn: "Debug logs"
+- extendedWaitUntil:
+    visible: "Copy all"
+    timeout: 10000

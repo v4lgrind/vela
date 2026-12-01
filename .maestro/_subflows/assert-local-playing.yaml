@@ -1,0 +1,18 @@
+# Sans serveur (hors ligne) : vérifie dans le lecteur natif que la position
+# affichée avance.
+appId: cloud.valgrind.vela
+---
+- runFlow: player-controls.yaml
+- copyTextFrom:
+    id: "tv_current_time"
+- evalScript: ${output.t0 = maestro.copiedText}
+- runScript:
+    file: ../scripts/sleep.js
+    env:
+      SECONDS: "4"
+- runFlow: player-controls.yaml
+- copyTextFrom:
+    id: "tv_current_time"
+- assertTrue:
+    condition: ${maestro.copiedText != output.t0}
+    label: "La position du lecteur avance (${output.t0} → ${maestro.copiedText})"

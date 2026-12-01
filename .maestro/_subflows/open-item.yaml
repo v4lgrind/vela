@@ -1,0 +1,15 @@
+# Ouvre la fiche de ITEM via la recherche. On tape ITEM sans sa dernière
+# lettre : le champ ne contient alors pas exactement ITEM, et le tap vise
+# bien le résultat, pas le champ de recherche.
+appId: cloud.valgrind.vela
+---
+- tapOn: "Search"
+- tapOn: "Search movies, shows, music…"
+- inputText: ${ITEM.slice(0, -1)}
+- hideKeyboard
+- extendedWaitUntil:
+    visible: ${ITEM}
+    timeout: 15000
+- tapOn:
+    text: ${ITEM}
+    index: 0

@@ -136,7 +136,9 @@
     "removeDownload": "Remove download",
     "cancelDownload": "Cancel download",
     "offlineNoNext": "No connection, and no downloaded track to play next",
-    "tracksFailing": "Several tracks in a row could not be played. Playback stopped."
+    "tracksFailing": "Several tracks in a row could not be played. Playback stopped.",
+    "previous": "Previous",
+    "next": "Next"
   },
   "detail": {
     "episodes": "{n} episode | {n} episodes",
@@ -429,6 +431,7 @@
   },
   "offline": {
     "banner": "Offline · only your downloads are shown",
+    "serverUnreachable": "Server unreachable · only your downloads are shown",
     "noDownloads": "No downloads"
   },
   "update": {

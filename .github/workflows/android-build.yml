@@ -79,6 +79,40 @@ jobs:
           if [ "$PUBLISH" = true ]; then args+=(--require); fi
           scripts/sign-android-apk.sh "${args[@]}" android/app/build/outputs/apk/release/vela.apk
 
+      - name: Upload APK for the E2E tests and publishing
+        uses: actions/upload-artifact@v4
+        with:
+          name: vela-apk
+          path: android/app/build/outputs/apk/release/vela.apk
+          if-no-files-found: error
+          retention-days: 3
+
+  # Parcours réels sur émulateur : rien n'est publié s'ils échouent.
+  e2e:
+    needs: build
+    uses: ./.github/workflows/android-e2e.yml
+    with:
+      apk-artifact: vela-apk
+      apk-file: vela.apk
+
+  publish:
+    needs: [build, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: vela-apk
+          path: android/app/build/outputs/apk/release
+
       # Une prerelease par commit de main, pour garder un historique des builds
       # téléchargeables. desktop-build.yml publie ses distribuables sur la même
       # release : le tag est donc dérivé du commit (et non de la date du run)

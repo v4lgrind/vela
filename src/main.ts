@@ -3,7 +3,8 @@ import "./assets/main.css";
 import { createApp } from "vue";
 import { createPinia } from "pinia";
 import App from "./App.vue";
-import { i18n } from "./i18n";
+import { followAppLocale, i18n } from "./i18n";
+import { AppLocale } from "./plugins/AppLocalePlugin";
 import { router } from "./router";
 import piniaPluginPersistedstate from "pinia-plugin-persistedstate";
 import { Capacitor } from "@capacitor/core";
@@ -30,6 +31,7 @@ useSessionStore(pinia)
 
 if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
   StatusBar.setBackgroundColor({ color: '#00000000' }); // Transparent for edge-to-edge
+  followAppLocale(AppLocale).catch((error) => console.error("[Main] Failed to read the app language:", error));
   // StatusBar icon style is set by App.vue based on the persisted colorScheme preference
 }
 

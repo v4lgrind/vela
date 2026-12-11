@@ -110,8 +110,10 @@ jobs:
           docker logs vela-e2e-jf > .e2e/out/jellyfin.log 2>&1 || true
           cp -r .e2e/jf/config/log .e2e/out/jellyfin-config-log 2>/dev/null || true
 
+      # Aussi quand un shard n'est passé qu'au rejeu : sans ça, un échec
+      # intermittent ne laisse aucune capture ni logcat.
       - name: Upload failure artifacts
-        if: failure() || cancelled()
+        if: failure() || cancelled() || hashFiles('.e2e/out/retried') != ''
         uses: actions/upload-artifact@v4
         with:
           name: e2e-shard-${{ matrix.shard }}

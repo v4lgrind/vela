@@ -2,6 +2,7 @@ import { ref, computed, type Ref } from 'vue';
 import { useRoute } from 'vue-router';
 
 import type { MediaItem, MediaVersion, PlaybackPlan, PlaybackReporter, PlaybackRequest, PlayMethod } from '@/domain';
+import { effectiveBitrateCap } from '@/domain';
 import { QUALITY_PRESETS } from '@/constants';
 import { usePreferencesStore } from '@/store/preferences-store';
 import { useSessionStore } from '@/store/session-store';
@@ -78,6 +79,11 @@ export function usePlayerSession(videoEl: Ref<HTMLVideoElement | null>) {
     const activeBurnInSubtitleIndex = ref<number | null>(null);
 
     const selectedBitrate = ref(preferencesStore.preferredBitrate); // 0 = Auto (unlimited)
+    /** The cap actually requested: none when the file already fits under the chosen preset. */
+    const effectiveBitrate = computed(() => {
+        const source = version.value ?? (item.value && 'versions' in item.value ? item.value.versions[0] : undefined);
+        return effectiveBitrateCap(selectedBitrate.value, source?.bitrate);
+    });
 
     // For HLS transcode streams the native position is stream-relative; this
     // offset converts it back to an absolute media position.
@@ -170,7 +176,7 @@ export function usePlayerSession(videoEl: Ref<HTMLVideoElement | null>) {
             startMs,
             audioStreamId: options.audioIndex === undefined ? undefined : String(options.audioIndex),
             subtitle: options.burnInSubtitleIndex === undefined ? null : { streamId: String(options.burnInSubtitleIndex), mode: 'burn-in' },
-            maxBitrate: selectedBitrate.value || undefined,
+            maxBitrate: effectiveBitrate.value || undefined,
             device: options.native ? await deviceCapabilities() : undefined,
             constraints: {
                 allowDirectPlay: !options.forceTranscode,
@@ -275,6 +281,7 @@ export function usePlayerSession(videoEl: Ref<HTMLVideoElement | null>) {
         selectedSubtitleIndex,
         activeBurnInSubtitleIndex,
         selectedBitrate,
+        effectiveBitrate,
         availablePresets,
         currentQualityLabel,
         nativeResumeOffsetMs,

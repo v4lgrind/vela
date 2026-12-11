@@ -4,6 +4,7 @@ import { ref, watch, nextTick, type Ref } from 'vue';
 import Hls from 'hls.js';
 import { usePreferencesStore } from '@/store/preferences-store';
 import { NativeVideo } from '@/plugins/NativeVideoPlugin';
+import { hlsVideoPreference, isHdrDisplay } from '@/utils/hdr';
 import { logger } from '@/utils/logger';
 import { srtToVtt } from '@/utils/srtToVtt';
 import type { PlayerSession } from './usePlayerSession';
@@ -52,7 +53,7 @@ export function useWebPlayer(
         hlsUrl, playMethod,
         audioList, selectedAudioIndex, subtitleList, selectedSubtitleIndex,
         activeBurnInSubtitleIndex,
-        selectedBitrate, isSwitching, isOfflinePlayback,
+        selectedBitrate, effectiveBitrate, isSwitching, isOfflinePlayback,
         reportPlaybackProgress, startProgressReporting, stopProgressReporting,
         deleteActiveEncodings, negotiate, applyPlan,
         parseAudioStreams, parseSubtitleStreams,
@@ -255,6 +256,7 @@ export function useWebPlayer(
     function initHls(url: string, video: HTMLVideoElement, startSeconds?: number, onFatalError?: () => void) {
         if (Hls.isSupported()) {
             hls = new Hls({
+                ...hlsVideoPreference(isHdrDisplay()),
                 maxBufferLength: 30,
                 maxMaxBufferLength: 60,
                 fLoader: makeJellyfinFragmentLoader() as any,
@@ -543,8 +545,9 @@ export function useWebPlayer(
         try {
             selectedBitrate.value = bitrate;
             preferencesStore.preferredBitrate = bitrate;
-            // A bitrate cap (or a burned-in subtitle) needs a real re-encode: use the server stream.
-            const isForced = bitrate > 0 || activeBurnInSubtitleIndex.value !== null;
+            // A bitrate cap below the source (or a burned-in subtitle) needs a real re-encode:
+            // use the server stream. A cap the file fits under changes nothing.
+            const isForced = effectiveBitrate.value > 0 || activeBurnInSubtitleIndex.value !== null;
             const next = await negotiate({
                 native: false,
                 startSeconds: movieTime,

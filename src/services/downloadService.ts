@@ -56,6 +56,12 @@ export interface OfflineArtworkTarget {
 export type ArtworkResolver = (ref: ImageRef, maxWidth: number) => { url: string; headers: Record<string, string> };
 
 const MAX_CACHED_PEOPLE = 20;
+/**
+ * Longest wait to connect, then between two reads, for a cached image.
+ * Without it a request stuck on a dead connection never settles, and the
+ * download it belongs to stays at 99 % (every track of an album shares the cover).
+ */
+const SMALL_FILE_TIMEOUT_MS = 15_000;
 
 /** Artwork comes from the signed-in server, with its auth headers. */
 export function artworkResolverFor(backend: MediaBackend): ArtworkResolver {
@@ -359,10 +365,12 @@ class DownloadService {
     }
 
     await Filesystem.downloadFile({
+      connectTimeout: SMALL_FILE_TIMEOUT_MS,
       directory: Directory.Data,
       headers,
       path: filePath,
       progress: false,
+      readTimeout: SMALL_FILE_TIMEOUT_MS,
       url,
     });
   }

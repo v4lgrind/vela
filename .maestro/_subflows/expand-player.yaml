@@ -1,10 +1,11 @@
-# Ouvre le lecteur musique plein écran depuis le mini-lecteur, sur la page de
-# « E2E Album » : le titre TRACK du mini-lecteur est sous la liste des pistes.
+# Ouvre le lecteur musique plein écran depuis le mini-lecteur, dont le titre
+# est TRACK. Visé par son id : avec la pochette, la liste des pistes passe
+# sous le mini-lecteur et sa position ne le distingue plus.
 appId: cloud.valgrind.vela
 ---
 - tapOn:
+    id: "mini-player-title"
     text: ${TRACK}
-    below: "Third Track"
 - extendedWaitUntil:
     visible: "Now playing"
     timeout: 10000

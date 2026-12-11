@@ -11,6 +11,9 @@
 #   !online           réseau et accès au serveur rétablis
 #   !server-down      serveur injoignable, réseau de l'appareil actif
 #   !server-up        accès au serveur rétabli
+#   !artwork-stall    le serveur ne répond plus aux requêtes d'images
+#                     (connexion morte), le reste passe (stall-proxy.py)
+#   !artwork-ok       fin de « !artwork-stall »
 #   !locale <tag>     change la langue de l'appareil (ex. fr-FR) et arrête l'app
 #   !app-locale <tag> langue de l'app seule (Android 13+, Réglages > Applis >
 #                     Vela > Langue) ; « none » revient à celle de l'appareil
@@ -34,6 +37,23 @@ export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=tru
 mkdir -p "$OUT"
 
 reverse_on() { adb reverse "tcp:$JF_PORT" "tcp:$JF_PORT" >/dev/null; }
+
+STALL_PORT=$((JF_PORT + 1))
+STALL_PID=
+
+# L'app garde la même adresse : seul le port de l'hôte derrière change.
+artwork_stall() {
+  python3 -I scripts/e2e/stall-proxy.py "$STALL_PORT" "$JF_PORT" > "$OUT/stall-proxy.log" 2>&1 &
+  STALL_PID=$!
+  wait_for 10 curl -sf "http://localhost:$STALL_PORT/System/Info/Public" || return 1
+  adb reverse "tcp:$JF_PORT" "tcp:$STALL_PORT" >/dev/null
+}
+
+artwork_ok() {
+  reverse_on
+  if [ -n "$STALL_PID" ]; then kill "$STALL_PID" 2>/dev/null; wait "$STALL_PID" 2>/dev/null; fi
+  STALL_PID=
+}
 
 set_offline() {
   adb shell cmd connectivity airplane-mode enable
@@ -80,6 +100,7 @@ reset_device_state() {
     set_locale en-US
   fi
   adb shell cmd locale set-app-locales "$APP_ID" </dev/null >/dev/null 2>&1
+  artwork_ok
   prepare_device
 }
 
@@ -121,6 +142,8 @@ run_shard() {
       '!online') echo "== device online"; set_online ;;
       '!server-down') echo "== server unreachable (network up)"; adb reverse --remove "tcp:$JF_PORT" ;;
       '!server-up') echo "== server reachable"; reverse_on ;;
+      '!artwork-stall') echo "== server stops answering image requests"; artwork_stall || { echo "== stall proxy did not start"; return 1; } ;;
+      '!artwork-ok') echo "== server answers image requests again"; artwork_ok ;;
       '!app-locale '*) echo "== app locale ${line#!app-locale }"; set_app_locale "${line#!app-locale }" ;;
       '!locale '*) echo "== locale ${line#!locale }"; set_locale "${line#!locale }" || { echo "== locale change failed"; return 1; } ;;
       '!'*) echo "unknown directive: $line" >&2; return 1 ;;

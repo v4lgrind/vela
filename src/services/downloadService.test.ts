@@ -1,8 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { Filesystem } from '@capacitor/filesystem';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { MediaItem } from '@/domain';
 
-import { buildOfflineArtworkTargets, offlineFileName } from './downloadService';
+import { buildOfflineArtworkTargets, downloadService, offlineFileName } from './downloadService';
+
+vi.mock('@capacitor/filesystem', () => ({
+  Directory: { Data: 'DATA' },
+  Filesystem: {
+    stat: vi.fn(async () => { throw new Error('not cached'); }),
+    mkdir: vi.fn(async () => undefined),
+    downloadFile: vi.fn(async () => ({ path: 'p' })),
+  },
+}));
 
 const user = { played: false, playCount: 0, favorite: false };
 const base = { genres: [], studios: [], user, versions: [], credits: [] };
@@ -53,5 +63,16 @@ describe('offlineFileName', () => {
     expect(offlineFileName(episode, 'mkv')).toBe('S01E02 - Pilot.mkv');
     const movie = { ...base, id: 'm', kind: 'movie', title: 'Alien: Romulus', year: 2024, images: {} } as MediaItem;
     expect(offlineFileName(movie, 'mkv')).toBe('Alien- Romulus (2024).mkv');
+  });
+});
+
+describe('cacheImage', () => {
+  // Without a limit, a cover request stuck on a dead connection never settles and
+  // every track of the album waits on it, holding the download at 99 %.
+  it('gives up on a dead connection instead of waiting forever', async () => {
+    await downloadService.cacheImage('album-1', 'Primary', 'https://pms.test/photo', {});
+    const options = vi.mocked(Filesystem.downloadFile).mock.calls[0][0];
+    expect(options.connectTimeout).toBeGreaterThan(0);
+    expect(options.readTimeout).toBeGreaterThan(0);
   });
 });

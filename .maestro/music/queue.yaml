@@ -5,6 +5,12 @@ name: Musique — file d'attente (lire ensuite, ajouter à la file)
 # Pause pendant les manipulations : avec les taps lents, la piste en cours
 # (90 s) finirait avant « Next » et fausserait l'ordre attendu.
 - tapOn: "Play/Pause"
+# Avec la pochette, les dernières pistes passent sous le mini-lecteur : un tap
+# sur leur menu ouvrirait le lecteur. On amène la liste au milieu de l'écran.
+- scrollUntilVisible:
+    element:
+      text: "Third Track"
+    centerElement: true
 # Menus « More » : 0 = album, 1..3 = pistes. File de départ : 1, 2, 3.
 - tapOn:
     text: "More"

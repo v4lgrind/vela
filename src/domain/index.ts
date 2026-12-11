@@ -10,6 +10,7 @@ export type * from './streams';
 export { AuthError } from './auth';
 export { connectionKey } from './server';
 export { playedPercent, remainingMs } from './progress';
+export { effectiveBitrateCap } from './quality';
 export {
   CODEC_MIME, canSoftwareDecode, displayBoundsFor, exceedsDisplay, isAudioCodecSupported, isDolbyVision,
   recommendedTranscodeBitrate, videoMime,

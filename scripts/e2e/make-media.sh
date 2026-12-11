@@ -99,6 +99,10 @@ for title in "First Track" "Second Track" "Third Track"; do
   n=$((n + 1))
 done
 
+# Pochette, comme tout vrai album (offline/06-stalled-artwork en a besoin :
+# sans image, aucune requête d'image à bloquer).
+"${FF[@]}" -f lavfi -i "color=c=teal:size=300x300" -frames:v 1 "$album/cover.jpg"
+
 cat > "$album/01 - First Track.lrc" <<'EOF'
 [ar:E2E Artist]
 [ti:First Track]

@@ -3,8 +3,8 @@ name: Musique — album, mini-lecteur et lecteur plein écran
 ---
 - runFlow: ../_subflows/play-album.yaml
 - assertVisible:
+    id: "mini-player-title"
     text: "First Track"
-    below: "Third Track"
 - runFlow:
     file: ../_subflows/expand-player.yaml
     env:

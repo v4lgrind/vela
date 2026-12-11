@@ -14,7 +14,7 @@
         @error="artFailed = true" />
       <div v-else class="size-12 rounded-md bg-border-input shrink-0"></div>
       <div class="flex-1 min-w-0">
-        <div class="text-sm font-semibold text-text-heading truncate">{{ currentTrack?.name || '' }}</div>
+        <div id="mini-player-title" class="text-sm font-semibold text-text-heading truncate">{{ currentTrack?.name || '' }}</div>
         <div v-if="audioStore.castDevice" class="flex items-center gap-1 text-xs text-accent-purple truncate">
           <Cast class="size-3 shrink-0" /> {{ audioStore.castDevice }}
         </div>

@@ -1,0 +1,30 @@
+appId: cloud.valgrind.vela
+name: Hors ligne 6 — pochette sans réponse, le téléchargement se termine
+---
+# Lancé après « !artwork-stall » : le serveur ne répond plus aux requêtes
+# d'images (connexion morte), le reste passe. Les fichiers arrivent ; le
+# téléchargement doit se terminer sans les pochettes, pas rester à 99 %
+# (bug du 2026-12-10, vu avec un serveur Plex).
+# App vierge : aucune pochette en cache, elles sont donc demandées.
+- runFlow: ../_subflows/login.yaml
+- runFlow:
+    file: ../_subflows/open-item.yaml
+    env:
+      ITEM: "E2E Album"
+- extendedWaitUntil:
+    visible: "First Track"
+    timeout: 15000
+- tapOn:
+    text: "Download"
+    index: 0
+- runFlow:
+    when:
+      visible: "Download options"
+    commands:
+      - tapOn:
+          text: "Download"
+          below: "Download options"
+# Chaque pochette abandonne après 15 s sans réponse.
+- extendedWaitUntil:
+    visible: "Downloaded — tap to delete"
+    timeout: 120000

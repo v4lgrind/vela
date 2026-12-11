@@ -46,6 +46,8 @@ Sorties dans `.e2e/out/` : JUnit, captures et logs Maestro par scénario
 | `!online` | réseau et accès au serveur rétablis |
 | `!server-down` | serveur injoignable, réseau de l'appareil actif |
 | `!server-up` | accès au serveur rétabli |
+| `!artwork-stall` | le serveur ne répond plus aux requêtes d'images, le reste passe (`scripts/e2e/stall-proxy.py`) |
+| `!artwork-ok` | fin de `!artwork-stall` |
 | `!locale <tag>` | langue de l'appareil (ex. `fr-FR`), à chaud, via l'app pilote de Maestro |
 | `!app-locale <tag>` | langue de Vela seule (Android 13+), `none` pour revenir à celle de l'appareil |
 
@@ -56,7 +58,7 @@ l'appareil en ligne, en en-US (langue de l'app comprise) et avec l'accès au ser
 |---|---|---|
 | 1 | connexion, navigation, réglages, paroles | ~18 min |
 | 2 | lecteur vidéo natif, langue de l'app | ~19 min |
-| 3 | musique, téléchargement, hors ligne, serveur injoignable | ~20 min |
+| 3 | musique, téléchargement, hors ligne, serveur injoignable, pochettes sans réponse | ~20 min |
 
 ## Tests des scripts
 

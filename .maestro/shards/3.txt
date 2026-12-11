@@ -12,3 +12,6 @@ offline/03-force-offline.yaml
 offline/04-server-down.yaml
 !server-up
 offline/05-delete.yaml
+!artwork-stall
+offline/06-stalled-artwork.yaml
+!artwork-ok

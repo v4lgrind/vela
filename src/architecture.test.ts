@@ -94,3 +94,35 @@ describe('architecture', () => {
     expect(misplaced).toEqual([]);
   });
 });
+
+/** Text of each `callee(…)` call in `source`, parentheses balanced. */
+function callsOf(source: string, callee: string): string[] {
+  const calls: string[] = [];
+  for (let start = source.indexOf(`${callee}(`); start >= 0; start = source.indexOf(`${callee}(`, start + 1)) {
+    let depth = 0;
+    let end = start + callee.length;
+    do {
+      if (source[end] === '(') depth += 1;
+      if (source[end] === ')') depth -= 1;
+      end += 1;
+    } while (depth > 0 && end < source.length);
+    calls.push(source.slice(start, end));
+  }
+  return calls;
+}
+
+describe('network requests', () => {
+  /**
+   * Capacitor's native HTTP waits forever unless given timeouts. A request on a
+   * dead connection (network change, Plex relay) then never settles, and the
+   * download that awaits it stays at 99 % (2026-12-10).
+   */
+  it('every Filesystem.downloadFile call sets a connect and a read timeout', () => {
+    const calls = files
+      .filter(({ path }) => !isTest(path))
+      .flatMap(({ path }) => callsOf(readFileSync(join(SRC, path), 'utf8'), 'Filesystem.downloadFile').map((call) => ({ path, call })));
+    expect(calls.length).toBeGreaterThan(0);
+    const unbounded = calls.filter(({ call }) => !/\bconnectTimeout\b/.test(call) || !/\breadTimeout\b/.test(call));
+    expect(unbounded.map(({ path, call }) => `${path}: ${call.split('\n')[0]}`)).toEqual([]);
+  });
+});

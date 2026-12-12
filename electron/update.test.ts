@@ -40,6 +40,7 @@ function controller(overrides: Record<string, unknown> = {}) {
     env: { APPIMAGE: '/home/me/Vela.AppImage' },
     platform: 'linux',
     channel: undefined,
+    canWrite: () => true,
     createCancellationToken: () => {
       const token = { cancelled: false, cancel: () => { token.cancelled = true; } };
       tokens.push(token);
@@ -171,12 +172,34 @@ describe('desktop update controller', () => {
   });
 
   it('installs silently and relaunches, only after a finished download', async () => {
+    updater.quitAndInstall.mockReturnValue(true);
     const update = controller();
-    update.install();
+    expect(update.install()).toEqual({ ok: false, code: 'install_failed' });
     expect(updater.quitAndInstall).not.toHaveBeenCalled();
     await update.download(vi.fn());
-    update.install();
+    expect(update.install()).toEqual({ ok: true, value: null });
     expect(updater.quitAndInstall).toHaveBeenCalledWith(true, true);
+  });
+
+  /** electron-updater emits "error" when it cannot install: unheard, that throws through IPC. */
+  it('reports an install that fails or is refused as install_failed', async () => {
+    const update = controller();
+    await update.download(vi.fn());
+    updater.quitAndInstall.mockImplementationOnce(() => {
+      updater.emit('error', new Error('EACCES: permission denied, unlink /opt/Vela.AppImage'));
+      return false;
+    });
+    expect(update.install()).toEqual({ ok: false, code: 'install_failed' });
+    updater.quitAndInstall.mockImplementationOnce(() => {
+      throw new Error('EACCES');
+    });
+    expect(update.install()).toEqual({ ok: false, code: 'install_failed' });
+  });
+
+  it('falls back to the releases page when the AppImage folder is read-only', () => {
+    const canWrite = vi.fn(() => false);
+    expect(controller({ canWrite }).info().canAutoUpdate).toBe(false);
+    expect(canWrite).toHaveBeenCalledWith('/home/me');
   });
 
   it('opens only the fixed releases page', async () => {

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { usePlatform } from '@/composables/usePlatform';
 import { useAppUpdateStore } from '@/store/app-update-store';
 
-const KNOWN_ERRORS = ['check_failed', 'download_failed', 'invalid_apk', 'wrong_package', 'not_newer', 'insecure_url'];
+const KNOWN_ERRORS = ['check_failed', 'download_failed', 'invalid_apk', 'wrong_package', 'not_newer', 'insecure_url', 'install_failed'];
 
 const { t } = useI18n();
 const store = useAppUpdateStore();

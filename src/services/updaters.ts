@@ -95,7 +95,9 @@ export function desktopUpdater(runtime: DesktopUpdateRuntime, target: 'windows' 
       }
     },
     cancel: () => runtime.cancel(),
-    install: () => runtime.install(),
+    install: async () => {
+      unwrap(await runtime.install());
+    },
     openRelease: () => runtime.openRelease(),
   };
 }

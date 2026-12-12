@@ -458,7 +458,8 @@
       "invalid_apk": "Le fichier téléchargé n’est pas une mise à jour valide de Vela.",
       "wrong_package": "Le fichier téléchargé n’est pas une mise à jour valide de Vela.",
       "not_newer": "Cette version est déjà installée.",
-      "insecure_url": "Le lien de téléchargement n’est pas sécurisé : la mise à jour a été bloquée."
+      "insecure_url": "Le lien de téléchargement n’est pas sécurisé : la mise à jour a été bloquée.",
+      "install_failed": "La mise à jour n’a pas pu s’installer. Téléchargez-la depuis la page des versions."
     }
   }
 }

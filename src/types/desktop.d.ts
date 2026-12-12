@@ -16,7 +16,7 @@ declare global {
     readonly total: number;
   }
 
-  type DesktopUpdateErrorCode = "check_failed" | "download_failed" | "cancelled" | "unsupported";
+  type DesktopUpdateErrorCode = "check_failed" | "download_failed" | "install_failed" | "cancelled" | "unsupported";
 
   type DesktopUpdateResult<T> = { ok: true; value: T } | { ok: false; code: DesktopUpdateErrorCode };
 
@@ -26,7 +26,7 @@ declare global {
     check(): Promise<DesktopUpdateResult<{ version: string; size: number } | null>>;
     download(): Promise<DesktopUpdateResult<null>>;
     cancel(): Promise<void>;
-    install(): Promise<void>;
+    install(): Promise<DesktopUpdateResult<null>>;
     openRelease(): Promise<void>;
     /** Returns the unsubscribe function. */
     onProgress(callback: (progress: { transferred: number; total: number }) => void): () => void;

@@ -26,8 +26,9 @@ Quand l'utilisateur clique « Mettre à jour » :
 2. l'app se ferme et installe en silence ;
 3. elle se relance sur la nouvelle version.
 
-Sur Linux, seule une AppImage lancée en tant que telle peut se remplacer
-(`APPIMAGE` défini). Sinon, la vérification passe par l'API GitHub et le
+Sur Linux, seule une AppImage lancée en tant que telle, dans un dossier
+accessible en écriture, peut se remplacer (`APPIMAGE` défini, pas un `/opt`
+appartenant à root). Sinon, la vérification passe par l'API GitHub et le
 bouton « Télécharger » ouvre la page de la release.
 
 Le processus principal est empaqueté avec esbuild
@@ -47,6 +48,8 @@ Le processus principal est empaqueté avec esbuild
   navigateur.
 - **Installation « pour tous les utilisateurs »** (Program Files) : Windows
   demande une confirmation d'administrateur (UAC) pendant la mise à jour.
+- **Échec d'installation** : l'app affiche l'erreur, et le bouton ouvre
+  ensuite la page de la release au lieu de réessayer.
 - **En développement** (`npm run desktop:dev`) : les mises à jour sont
   désactivées (`app.isPackaged` faux).
 

@@ -130,7 +130,15 @@ export const useAppUpdateStore = defineStore('appUpdate', {
 
     async install() {
       this.status = 'installing';
-      await updater?.install();
+      try {
+        await updater?.install();
+      } catch (error) {
+        logger.warn('[AppUpdate] Install failed:', error);
+        this.status = 'error';
+        this.error = errorCode(error);
+        // It will not install here: offer the release page instead.
+        if (this.error === 'install_failed') this.canAutoUpdate = false;
+      }
     },
 
     async cancel() {

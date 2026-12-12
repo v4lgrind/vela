@@ -29,7 +29,7 @@ const runtime = {
     return { ok: true, value: null };
   }),
   cancel: vi.fn(async () => {}),
-  install: vi.fn(async () => {}),
+  install: vi.fn(async (): Promise<DesktopUpdateResult<null>> => ({ ok: true, value: null })),
   openRelease: vi.fn(async () => {}),
   onProgress: vi.fn((callback: typeof progress) => {
     progress = callback;
@@ -113,6 +113,17 @@ describe('app update store on desktop', () => {
     await store.startUpdate();
     expect(store.status).toBe('error');
     expect(store.error).toBe('download_failed');
+  });
+
+  it('reports a failed install instead of waiting on "Restarting…"', async () => {
+    runtime.install.mockResolvedValueOnce({ ok: false, code: 'install_failed' });
+    const store = useAppUpdateStore();
+    await store.init();
+    await store.startUpdate();
+    expect(store.status).toBe('error');
+    expect(store.error).toBe('install_failed');
+    // The button now opens the release page, as the message says.
+    expect(store.canAutoUpdate).toBe(false);
   });
 
   it('asks GitHub and opens the releases page when it cannot update itself', async () => {

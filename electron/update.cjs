@@ -6,6 +6,9 @@
  * lose their properties on their way through IPC.
  */
 
+const fs = require("node:fs");
+const path = require("node:path");
+
 const RELEASES_URL = "https://github.com/v4lgrind/vela/releases/latest";
 
 const PLATFORM_FILE = { win32: ".exe", linux: ".AppImage" };
@@ -23,10 +26,22 @@ function defaultCancellationToken() {
   return new CancellationToken();
 }
 
-/** Windows always; Linux only from an AppImage, the one Linux format we can replace. */
-function canAutoUpdateOn(platform, env) {
+function isWritable(dir) {
+  try {
+    fs.accessSync(dir, fs.constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Windows always; Linux only from an AppImage (the one Linux format we can
+ * replace) whose folder we may write to, e.g. not a root-owned /opt.
+ */
+function canAutoUpdateOn(platform, env, canWrite) {
   if (platform === "win32") return true;
-  return platform === "linux" && Boolean(env.APPIMAGE);
+  return platform === "linux" && Boolean(env.APPIMAGE) && canWrite(path.dirname(env.APPIMAGE));
 }
 
 function fileSize(updateInfo, platform) {
@@ -50,18 +65,26 @@ function createUpdateController({
   env = process.env,
   platform = process.platform,
   channel,
+  canWrite = isWritable,
   createCancellationToken = defaultCancellationToken,
 }) {
   const enabled = app.isPackaged;
-  const canAutoUpdate = canAutoUpdateOn(platform, env);
+  const canAutoUpdate = canAutoUpdateOn(platform, env, canWrite);
   let checked = false;
   let downloaded = false;
   let token = null;
   let pending = null;
   let progressListener = null;
+  let installError = null;
 
   if (enabled) configure(autoUpdater, channel);
   autoUpdater.on("download-progress", ({ transferred, total }) => progressListener?.({ transferred, total }));
+  // electron-updater reports install failures (and others) as "error" events:
+  // without a listener they throw instead.
+  autoUpdater.on("error", (error) => {
+    installError = error;
+    console.warn("[update] electron-updater error:", error);
+  });
 
   async function check() {
     // Outside an AppImage electron-updater skips the check and reports nothing:
@@ -109,14 +132,24 @@ function createUpdateController({
     return pending;
   }
 
+  /** quitAndInstall returns nothing: a failure only shows as an "error" event (or a throw). */
+  function install() {
+    if (!downloaded) return failure("install_failed");
+    installError = null;
+    try {
+      autoUpdater.quitAndInstall(true, true);
+    } catch (error) {
+      installError = error;
+    }
+    return installError ? failure("install_failed") : ok(null);
+  }
+
   return {
     info: () => ({ enabled, version: app.getVersion(), canAutoUpdate }),
     check,
     download,
     cancel: () => token?.cancel(),
-    install() {
-      if (downloaded) autoUpdater.quitAndInstall(true, true);
-    },
+    install,
     openRelease: () => shell.openExternal(RELEASES_URL),
   };
 }

@@ -32,6 +32,22 @@ function unsubscribeMediaDownloadProgress(subscriptionId) {
   progressSubscriptions.delete(subscriptionId);
 }
 
+function onUpdateProgress(callback) {
+  const listener = (_event, progress) => callback(progress);
+  ipcRenderer.on("update:progress", listener);
+  return () => ipcRenderer.removeListener("update:progress", listener);
+}
+
+const update = Object.freeze({
+  cancel: () => ipcRenderer.invoke("update:cancel"),
+  check: () => ipcRenderer.invoke("update:check"),
+  download: () => ipcRenderer.invoke("update:download"),
+  info: () => ipcRenderer.invoke("update:info"),
+  install: () => ipcRenderer.invoke("update:install"),
+  onProgress: onUpdateProgress,
+  openRelease: () => ipcRenderer.invoke("update:open-release"),
+});
+
 contextBridge.exposeInMainWorld(
   "desktopRuntime",
   Object.freeze({
@@ -44,6 +60,7 @@ contextBridge.exposeInMainWorld(
     statMedia: (relativePath) => ipcRenderer.invoke("media:stat", relativePath),
     subscribeMediaDownloadProgress,
     unsubscribeMediaDownloadProgress,
+    update,
     version: process.versions.electron,
   }),
 );

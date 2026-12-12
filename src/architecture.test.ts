@@ -126,3 +126,35 @@ describe('network requests', () => {
     expect(unbounded.map(({ path, call }) => `${path}: ${call.split('\n')[0]}`)).toEqual([]);
   });
 });
+
+describe('desktop release', () => {
+  const ROOT = resolve(SRC, '..');
+  const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
+  /** The `desktop:` job of release.yml, up to the next top-level job. */
+  const desktopJob = () => /\n {2}desktop:\n([\s\S]*?)\n {2}\w[\w-]*:\n/.exec(read('.github/workflows/release.yml'))?.[1] ?? '';
+
+  /** electron-updater reads app-update.yml (from `publish`) and the release's latest*.yml + blockmaps. */
+  it('publishes what electron-updater needs', () => {
+    const builder = read('electron-builder.yml');
+    expect(builder).toMatch(/provider: github/);
+    expect(builder).toMatch(/owner: v4lgrind/);
+    expect(builder).toMatch(/repo: vela/);
+    const job = desktopJob();
+    expect(job).toContain('latest.yml');
+    expect(job).toContain('latest-linux.yml');
+    expect(job).toContain('.blockmap');
+  });
+
+  /** Stable builds never see prereleases; nightlies never feed the updater. */
+  it('keeps the update channel of the repo stable', () => {
+    expect(JSON.parse(read('package.json'))).not.toHaveProperty('velaUpdateChannel');
+    expect(read('.github/workflows/desktop-build.yml')).not.toMatch(/latest(-linux)?\.yml/);
+  });
+
+  /** The main process is bundled (with electron-updater) instead of shipping node_modules. */
+  it('does not ship node_modules', () => {
+    const builder = read('electron-builder.yml');
+    expect(builder).toContain('"!node_modules/**/*"');
+    expect(builder).toContain('dist-electron/*.cjs');
+  });
+});

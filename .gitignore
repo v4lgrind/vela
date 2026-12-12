@@ -50,3 +50,6 @@ AGENTS.md
 
 # Android E2E (scripts/e2e) : médias, Jellyfin de test, sorties
 .e2e/
+
+# Processus principal Electron empaqueté (scripts/build-electron-main.mjs)
+dist-electron

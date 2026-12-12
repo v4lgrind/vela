@@ -16,6 +16,22 @@ declare global {
     readonly total: number;
   }
 
+  type DesktopUpdateErrorCode = "check_failed" | "download_failed" | "cancelled" | "unsupported";
+
+  type DesktopUpdateResult<T> = { ok: true; value: T } | { ok: false; code: DesktopUpdateErrorCode };
+
+  /** In-app updates, see electron/update.cjs. */
+  interface DesktopUpdateRuntime {
+    info(): Promise<{ enabled: boolean; version: string; canAutoUpdate: boolean }>;
+    check(): Promise<DesktopUpdateResult<{ version: string; size: number } | null>>;
+    download(): Promise<DesktopUpdateResult<null>>;
+    cancel(): Promise<void>;
+    install(): Promise<void>;
+    openRelease(): Promise<void>;
+    /** Returns the unsubscribe function. */
+    onProgress(callback: (progress: { transferred: number; total: number }) => void): () => void;
+  }
+
   interface DesktopRuntime {
     cancelMediaDownload(operationId: string): Promise<boolean>;
     deleteMedia(relativePath: string): Promise<void>;
@@ -29,6 +45,7 @@ declare global {
       callback: (progress: DesktopMediaProgress) => void,
     ): number;
     unsubscribeMediaDownloadProgress(subscriptionId: number): void;
+    readonly update: DesktopUpdateRuntime;
     readonly version: string;
   }
 

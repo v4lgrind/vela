@@ -1,12 +1,13 @@
 const path = require("node:path");
 
-const { app, BrowserWindow, shell } = require("electron");
+const { app, BrowserWindow, ipcMain, shell } = require("electron");
 const {
   migrateLegacyMedia,
   registerMediaIpc,
   registerMediaProtocol,
   registerMediaScheme,
 } = require("./media.cjs");
+const { createUpdateController, registerUpdateIpc } = require("./update.cjs");
 
 const DEV_SERVER_URL = "http://127.0.0.1:5173";
 const WINDOW_BACKGROUND_COLOR = "#09090b";
@@ -71,12 +72,21 @@ function createMainWindow() {
   void mainWindow.loadURL(DEV_SERVER_URL);
 }
 
+function registerUpdates() {
+  const { autoUpdater } = require("electron-updater");
+  // Set by release.yml on prerelease builds only (npm pkg set velaUpdateChannel=prerelease).
+  const { velaUpdateChannel } = require("../package.json");
+  const controller = createUpdateController({ autoUpdater, app, shell, channel: velaUpdateChannel });
+  registerUpdateIpc(ipcMain, controller, () => mainWindow?.webContents);
+}
+
 app.setAppUserModelId("cloud.valgrind.vela");
 
 app.whenReady().then(async () => {
   await migrateLegacyMedia();
   registerMediaIpc();
   registerMediaProtocol();
+  registerUpdates();
   createMainWindow();
 });
 

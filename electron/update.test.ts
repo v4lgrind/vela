@@ -95,6 +95,12 @@ describe('desktop update controller', () => {
     expect(controller().info()).toEqual({ enabled: true, version: '1.6.1', canAutoUpdate: true });
   });
 
+  /** electron-updater skips the check outside an AppImage and would report "up to date". */
+  it('leaves the check to the renderer when it cannot update this install', async () => {
+    expect(await controller({ env: {} }).check()).toEqual({ ok: false, code: 'unsupported' });
+    expect(updater.checkForUpdates).not.toHaveBeenCalled();
+  });
+
   it("reports the newer version and the size of this platform's file", async () => {
     expect(await controller().check()).toEqual({ ok: true, value: { version: '1.7.0', size: 120 } });
     expect(await controller({ platform: 'win32' }).check()).toEqual({ ok: true, value: { version: '1.7.0', size: 90 } });

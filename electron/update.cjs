@@ -64,7 +64,9 @@ function createUpdateController({
   autoUpdater.on("download-progress", ({ transferred, total }) => progressListener?.({ transferred, total }));
 
   async function check() {
-    if (!enabled) return failure("unsupported");
+    // Outside an AppImage electron-updater skips the check and reports nothing:
+    // the renderer then asks GitHub itself and offers the release page.
+    if (!enabled || !canAutoUpdate) return failure("unsupported");
     try {
       const result = await autoUpdater.checkForUpdates();
       checked = true;

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { findUpdate, parseRelease, summarizeNotes, versionCodeOf } from './appUpdate';
+import { findUpdate, latestReleaseNotes, parseRelease, summarizeNotes, versionCodeOf } from './appUpdate';
 
 const apk = (version: string) => ({
   name: `Vela-${version}-android.apk`,
@@ -90,5 +90,38 @@ describe('findUpdate', () => {
 
   it('throws on an HTTP error', async () => {
     await expect(findUpdate(1_040_000, respond({ message: 'Not Found' }, 404))).rejects.toThrow('HTTP 404');
+  });
+});
+
+describe('findUpdate for the desktop app', () => {
+  const desktop = (version: string) => [
+    { name: `Vela-${version}-windows-x64.exe`, browser_download_url: `https://github.com/v4lgrind/vela/releases/download/v${version}/Vela-${version}-windows-x64.exe`, size: 90 },
+    { name: `Vela-${version}-linux-x86_64.AppImage`, browser_download_url: `https://github.com/v4lgrind/vela/releases/download/v${version}/Vela-${version}-linux-x86_64.AppImage`, size: 120 },
+    apk(version),
+  ];
+
+  it('reads the size of the installer for this platform', async () => {
+    const latest = respond(release('1.7.0', { assets: desktop('1.7.0') }));
+    expect(await findUpdate(1_060_100, latest, 'linux')).toMatchObject({ version: '1.7.0', versionCode: 1_070_000, size: 120 });
+    expect(await findUpdate(1_060_100, latest, 'windows')).toMatchObject({ size: 90 });
+  });
+
+  it('skips a release without an installer for this platform', async () => {
+    expect(await findUpdate(1_060_100, respond(release('1.7.0', { assets: [apk('1.7.0')] })), 'windows')).toBeNull();
+  });
+});
+
+describe('latestReleaseNotes', () => {
+  const body = '## What\'s Changed\n* feat: one by @me in https://github.com/v4lgrind/vela/pull/1\n* fix: two by @me in https://github.com/v4lgrind/vela/pull/2';
+
+  it('returns the summarized notes of the matching tag', async () => {
+    expect(await latestReleaseNotes('1.7.0', respond(release('1.7.0', { body })))).toEqual(['feat: one', 'fix: two']);
+  });
+
+  it('returns nothing for another tag or a failed request', async () => {
+    expect(await latestReleaseNotes('1.7.0', respond(release('1.6.0', { body })))).toEqual([]);
+    expect(await latestReleaseNotes('1.7.0', respond({}, 500))).toEqual([]);
+    const offline = vi.fn(async () => { throw new TypeError('Failed to fetch'); }) as unknown as typeof fetch;
+    expect(await latestReleaseNotes('1.7.0', offline)).toEqual([]);
   });
 });

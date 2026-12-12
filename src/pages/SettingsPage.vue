@@ -126,7 +126,7 @@
         </div>
       </section>
 
-      <!-- App version and updates (Android: updates come from GitHub releases) -->
+      <!-- App version and updates (Android and desktop: updates come from GitHub releases) -->
       <section v-if="updateStore.supported" class="mb-7">
         <p class="settings-label">{{ t('update.section') }}</p>
         <AppUpdateSettings class="settings-card" />

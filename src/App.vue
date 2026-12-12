@@ -16,7 +16,7 @@
   />
   <ExpandedAudioPlayer v-if="isAuthenticated && audioStore.isExpanded" />
   <AppNav v-if="showBottomNav" />
-  <AppUpdatePrompt v-if="isNative" />
+  <AppUpdatePrompt v-if="isNative || isDesktop" />
   <AppToast />
 </template>
 
@@ -51,7 +51,7 @@ const audioStore = useAudioPlayerStore();
 const offlineStore = useOfflineStore();
 const preferencesStore = usePreferencesStore();
 useDpadNavigation();
-const { isNative } = usePlatform();
+const { isNative, isDesktop } = usePlatform();
 const isAuthenticated = computed(() => session.isAuthenticated);
 
 // The audio queue belongs to the account it was started from: signing out,
@@ -168,6 +168,9 @@ onMounted(async () => {
         router.back();
       }
     });
+  }
+
+  if (isNative || isDesktop) {
     // Not awaited: a slow GitHub check must not delay startup.
     useAppUpdateStore().init().catch((error) => logger.warn("[App] Update check failed:", error));
   }

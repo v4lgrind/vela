@@ -445,6 +445,8 @@
     "updateTo": "Mettre à jour vers {version}",
     "install": "Mettre à jour",
     "installing": "Ouverture de l’installeur…",
+    "restarting": "Redémarrage…",
+    "download": "Télécharger",
     "retry": "Réessayer",
     "later": "Plus tard",
     "cancel": "Annuler",

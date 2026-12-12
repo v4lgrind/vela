@@ -445,6 +445,8 @@
     "updateTo": "Update to {version}",
     "install": "Update",
     "installing": "Opening the installer…",
+    "restarting": "Restarting…",
+    "download": "Download",
     "retry": "Try again",
     "later": "Later",
     "cancel": "Cancel",

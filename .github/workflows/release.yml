@@ -149,6 +149,7 @@ jobs:
         include:
           # latest*.yml et *.blockmap : lus par la mise à jour intégrée
           # (electron-updater) pour trouver et télécharger la nouvelle version.
+          # L'AppImage porte son blockmap en interne.
           - os: windows-latest
             artifact-name: release-windows
             artifact-path: |
@@ -159,7 +160,6 @@ jobs:
             artifact-name: release-linux
             artifact-path: |
               release/*.AppImage
-              release/*.AppImage.blockmap
               release/latest-linux.yml
 
     runs-on: ${{ matrix.os }}

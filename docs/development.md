@@ -281,7 +281,9 @@ GitHub Actions builds:
 - Windows NSIS installers and Linux AppImage packages with
   `.github/workflows/desktop-build.yml`.
 - Manual versioned releases with `.github/workflows/release.yml`; a single
-  release contains the Android APK, Windows installer, and Linux AppImage.
+  release contains the Android APK, Windows installer, and Linux AppImage,
+  plus the `latest*.yml` files the desktop app updates itself from (see
+  [desktop-updates.md](desktop-updates.md)).
 
 ## Migration from Tauri
 

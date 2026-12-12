@@ -1,22 +1,26 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Download } from 'lucide-vue-next';
+import { Download, ExternalLink } from 'lucide-vue-next';
 
 import { Button } from '@/components/ui/button';
+import { usePlatform } from '@/composables/usePlatform';
 import { useAppUpdateStore } from '@/store/app-update-store';
 
-const KNOWN_ERRORS = ['check_failed', 'download_failed', 'invalid_apk', 'wrong_package', 'not_newer', 'insecure_url'];
+const KNOWN_ERRORS = ['check_failed', 'download_failed', 'invalid_apk', 'wrong_package', 'not_newer', 'insecure_url', 'install_failed'];
 
 const { t } = useI18n();
 const store = useAppUpdateStore();
+const { isDesktop } = usePlatform();
 
 const percent = computed(() => Math.round(store.progress * 100));
 const errorKey = computed(() =>
   store.error ? `update.errors.${KNOWN_ERRORS.includes(store.error) ? store.error : 'download_failed'}` : null,
 );
 const label = computed(() => {
-  if (store.status === 'installing') return t('update.installing');
+  // Desktop: the app quits, installs and comes back on its own.
+  if (store.status === 'installing') return t(isDesktop ? 'update.restarting' : 'update.installing');
+  if (!store.canAutoUpdate) return t('update.download');
   if (store.status === 'error') return t('update.retry');
   return t('update.install');
 });
@@ -39,7 +43,8 @@ const label = computed(() => {
     </div>
     <Button v-else class="h-12 rounded-2xl text-body font-bold" :disabled="store.status === 'installing'"
       @click="store.startUpdate()">
-      <Download />
+      <ExternalLink v-if="!store.canAutoUpdate" />
+      <Download v-else />
       {{ label }}
     </Button>
     <p v-if="store.status === 'needsPermission'" class="text-caption text-text-muted">

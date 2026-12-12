@@ -6,7 +6,7 @@
   "author": "V4lgrind",
   "license": "MIT",
   "type": "module",
-  "main": "electron/main.cjs",
+  "main": "dist-electron/main.cjs",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
@@ -21,9 +21,10 @@
     "android:build": "npm run build:skip-types && npx cap sync android && cd android && ./gradlew assembleDebug && cd .. && scripts/sign-android-apk.sh android/app/build/outputs/apk/debug/vela.apk",
     "android:release": "npm run build:skip-types && npx cap sync android && cd android && ./gradlew assembleRelease && cd .. && scripts/sign-android-apk.sh android/app/build/outputs/apk/release/vela.apk",
     "desktop:runtime": "node node_modules/electron/install.js",
-    "desktop:dev": "npm run desktop:runtime && concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron .\"",
-    "desktop:package": "npm run build && electron-builder --dir",
-    "desktop:dist": "npm run build && electron-builder"
+    "desktop:dev": "npm run desktop:runtime && npm run desktop:main && concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron .\"",
+    "desktop:package": "npm run build && npm run desktop:main && electron-builder --dir",
+    "desktop:dist": "npm run build && npm run desktop:main && electron-builder",
+    "desktop:main": "node scripts/build-electron-main.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.0.2",
@@ -41,6 +42,7 @@
     "@vueuse/core": "^14.4.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "electron-updater": "^6.8.11",
     "hls.js": "^1.6.15",
     "lucide-vue-next": "^0.564.0",
     "pinia": "^3.0.3",
@@ -62,6 +64,7 @@
     "concurrently": "^10.0.3",
     "electron": "^43.1.1",
     "electron-builder": "^26.15.3",
+    "esbuild": "^0.25.12",
     "jsdom": "^25.0.1",
     "tailwindcss": "^4.1.18",
     "typescript": "~5.6.2",

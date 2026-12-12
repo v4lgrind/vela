@@ -3,12 +3,20 @@ productName: Vela
 asar: true
 npmRebuild: false
 
+# Mises à jour intégrées (electron/update.cjs) : génère app-update.yml dans le
+# paquet et latest*.yml à côté des binaires. La release GitHub est créée par
+# release.yml (--publish never ici).
+publish:
+  provider: github
+  owner: v4lgrind
+  repo: vela
+
 directories:
   output: release
 
 files:
   - dist/**/*
-  - electron/*.cjs
+  - dist-electron/*.cjs
   - package.json
   - "!node_modules/**/*"
 

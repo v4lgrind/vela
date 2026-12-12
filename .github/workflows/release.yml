@@ -147,12 +147,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # latest*.yml et *.blockmap : lus par la mise à jour intégrée
+          # (electron-updater) pour trouver et télécharger la nouvelle version.
+          # L'AppImage porte son blockmap en interne.
           - os: windows-latest
             artifact-name: release-windows
-            artifact-path: release/*.exe
+            artifact-path: |
+              release/*.exe
+              release/*.exe.blockmap
+              release/latest.yml
           - os: ubuntu-22.04
             artifact-name: release-linux
-            artifact-path: release/*.AppImage
+            artifact-path: |
+              release/*.AppImage
+              release/latest-linux.yml
 
     runs-on: ${{ matrix.os }}
 
@@ -170,6 +178,12 @@ jobs:
 
       - name: Apply desktop version
         run: npm version "${{ needs.prepare.outputs.version }}" --no-git-tag-version --allow-same-version
+
+      # Une prerelease de test doit pouvoir proposer la suivante ; une release
+      # stable ne voit jamais les prereleases (electron/update.cjs).
+      - name: Apply prerelease update channel
+        if: inputs.prerelease
+        run: npm pkg set velaUpdateChannel=prerelease
 
       - name: Build desktop distributable
         run: npm run desktop:dist -- --publish never

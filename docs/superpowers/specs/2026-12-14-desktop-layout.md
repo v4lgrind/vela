@@ -41,12 +41,9 @@ contract. Mobile and portrait/landscape tablets below 1280 px keep today's layou
 
 ## Lot 2 — Home
 
-- Hero at the top (~62 vh, 460–860 px), backdrop bleeding to the page edges and fading into the
-  background: the latest "continue watching" item (eyebrow "Reprendre", title, episode line, meta,
-  3-line overview, progress + time left, "Reprendre" + "Détails"). If nothing to resume: no hero,
-  the page keeps its regular header (user decision 2026-12-14, replacing the "latest addition"
-  fallback of the mockup). Cast and refresh as over-image buttons.
-- The "Reprendre" rail no longer repeats the hero item and disappears when it is empty.
+- No hero (user decision 2026-12-14, after trying it: too generic for the trade-offs). The page
+  keeps its regular header (title, Cast, refresh) and opens on the "Reprendre" rail; the mockup's
+  hero is dropped.
 - Rails: arrows ‹ › on hover (hidden at either end, one click = one page), native horizontal scroll
   kept, a "Tout voir" link right of each section title.
 - Card sizing: posters/squares **7 per row, min 180 px**; 16:9 cards **5 per row, min 280 px**;

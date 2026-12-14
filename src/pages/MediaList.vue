@@ -1,12 +1,6 @@
 <template>
   <AppPage class="bg-background pb-6 text-text-primary">
-    <!-- Desktop: the latest item in progress opens the page; it replaces the header. -->
-    <HomeHero v-if="hero" :item="hero" :marking="markingPlayed.has(hero.id)" @mark-played="markPlayed(hero)">
-      <template #tools>
-        <HomeActions over-image :refreshing="refreshing" @refresh="loadMedia(true)" />
-      </template>
-    </HomeHero>
-    <PageHeader v-else :title="t('home.title')" class="mb-4">
+    <PageHeader :title="t('home.title')" class="mb-4">
       <template #actions>
         <HomeActions :refreshing="refreshing" @refresh="loadMedia(true)" />
       </template>
@@ -29,9 +23,9 @@
     </div>
 
     <!-- Continue Watching -->
-    <Section v-if="resumeRail.length" :title="t('home.continueWatching')">
+    <Section v-if="resumeItems.length" :title="t('home.continueWatching')">
       <MediaRail shape="landscape">
-        <div v-for="item in resumeRail" :key="item.id" class="shrink-0 w-44 sm:w-52 group">
+        <div v-for="item in resumeItems" :key="item.id" class="shrink-0 w-44 sm:w-52 group">
           <!-- Thumbnail -->
           <div data-art class="relative rounded-xl overflow-hidden bg-surface-raised aspect-video mb-1.5
                       group-hover:-translate-y-1 group-hover:shadow-xl transition-all duration-200 cursor-pointer active:scale-[0.97] active:opacity-75"
@@ -220,9 +214,6 @@ import { useSessionStore } from '@/store/session-store';
 import LazyImg from '@/components/LazyImg.vue';
 import { Skeleton } from '@/components/ui/skeleton';
 import HomeActions from '@/components/home/HomeActions.vue';
-import HomeHero from '@/components/home/HomeHero.vue';
-import { useDesktopLayout } from '@/composables/useDesktopLayout';
-import { pickHomeHero, resumeRailItems } from '@/utils/homeHero';
 import { AppPage, MediaRail, PageHeader, Section } from '@/components/layout';
 import { formatRemaining } from '@/i18n/format';
 import { ArrowRight, Check, Download as DownloadIcon, Loader2, Play } from 'lucide-vue-next';
@@ -282,11 +273,6 @@ function cacheCurrentHome() {
 }
 
 const isOffline = computed(() => !offlineStore.isFullyOnline);
-
-// Desktop: the latest item in progress becomes the hero, and the "Continue watching" rail leaves it out.
-const { desktop } = useDesktopLayout();
-const hero = computed(() => (desktop.value && !isOffline.value ? pickHomeHero(resumeItems.value) : null));
-const resumeRail = computed(() => resumeRailItems(resumeItems.value, hero.value, desktop.value));
 
 async function loadLatest(libs: Library[]) {
   latestLoading.value = Object.keys(latestByLibrary.value).length === 0;

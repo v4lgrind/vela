@@ -76,6 +76,7 @@ spacing:
   rail-gap: "12px"
   gutter: "16px"
   gutter-wide: "24px"
+  gutter-desktop: "clamp(24px, 2.5vw, 48px)"
   section: "32px"
   target: "44px"
 components:
@@ -216,11 +217,12 @@ A near-monochrome night palette with a single star-blue accent; the media artwor
 
 ## Layout
 
-- **Page frame:** `AppPage` adds a 16px side gutter on phones and 24px at ≥ 768px, plus top padding of the status-bar inset + 12px. Content pages can cap at 1200px centered.
+- **Page frame:** `AppPage` adds a 16px side gutter on phones, 24px at ≥ 768px and `clamp(24px, 2.5vw, 48px)` at ≥ 1280px (`gutter-desktop`), plus top padding of the status-bar inset + 12px. Content pages can cap at 1200px centered.
 - **Sections:** `Section` stacks with a 32px gap (`spacing-section`); the header row has the title on the left and an optional action or "See all" link (44px tall) on the right.
-- **Media rails:** `MediaRail` bleeds out to the screen edges (`-mx-gutter`), keeps a 12px gap between cards and snaps each card to the gutter (`snap-x`, `scroll-px-gutter`). Rails swipe; they have no arrow buttons.
+- **Media rails:** `MediaRail` bleeds out to the screen edges (`-mx-gutter`), keeps a 12px gap between cards and snaps each card to the gutter (`snap-x`, `scroll-px-gutter`). On phones and tablets rails swipe and have no arrow buttons; desktop rails (≥ 1280px) get hover arrows.
 - **Grids:** library grids use 2:3 poster cells (128px wide in rails, 144px at ≥ 640px). Library tiles on Home are 16:9.
 - **Navigation chrome:** on phones and portrait tablets, a floating bottom bar inset 12px from each side and floating 4px above the gesture inset. At ≥ 1024px (landscape tablet) it becomes a 72px left rail that starts below the status bar.
+- **Desktop shell (≥ 1280px):** a left sidebar (240px wide from 1440px, a 72px icon rail below; the user can force either, remembered), a full-width 88px player bar at the bottom in place of the mini player, and a 360px queue/lyrics panel on the right that pushes the page instead of covering it. The page keeps clear of all three (`desktopContentStyle`).
 - **Safe areas:** always use `safe-pt / safe-pb / safe-pl / safe-pr` or `var(--sat|--sab|--sal|--sar)`. The native activity injects the measured insets; `env()` is only the fallback.
 - **Edge-to-edge:** hero backdrops run under the status bar. Page content never does.
 
@@ -282,6 +284,8 @@ Soft and touchable: comfortable to press, with quiet press feedback.
 ### Navigation
 - **Bottom bar (phones, portrait tablets):** a floating pill bar (66px, 25px radius) with frosted Night Surface at 65% opacity, an extra-large backdrop blur, a hairline border and the floating shadow. It has five equal tabs (Home, Library, Search, Downloads, Settings): a 22px Lucide icon (stroke 1.8) over an 11px label. Inactive tabs use Dust Text; the active tab uses Star Blue.
 - **Rail (≥ 1024px):** 72px wide with the same frosted fill and a right hairline. The active tab gets a 56×32 Star Blue pill highlight at 12% opacity behind the icon only.
+- **Desktop sidebar (≥ 1280px):** brand and collapse button, a search field (`Ctrl K`, replaces the Search tab), Home, Library, Downloads, Settings, then a "My libraries" group linking each library grid. Collapsed, it shows icons only with tooltips. Inside a library grid only that library is active.
+- **Desktop player bar:** Night Surface fill and a top hairline, three zones: cover (opens the full-screen player), title, artist · album links and favorite; transport (44px play button) over a seekable progress bar; lyrics, queue, Cast/AirPlay, sleep timer and volume. Lyrics and queue toggle the side panel and turn Star Blue when open.
 - **Active section:** the tab of the section you came from stays active on detail pages.
 - **Page header:** a round ghost back button (44px), then the title and an optional caption subtitle, with actions on the right.
 
@@ -299,7 +303,7 @@ Soft and touchable: comfortable to press, with quiet press feedback.
 ### Do:
 - **Do** keep the night background pure black (#000000) and separate surfaces by tone (#121417 → #1a1e23).
 - **Do** use Star Blue only for state, selection, progress and the primary action, with Harbor Ink on top of it.
-- **Do** use the named type tokens (`text-page`, `text-section`, `text-body`, `text-caption`, `text-label`) and the spacing tokens (`gutter`, `gutter-wide`, `section`).
+- **Do** use the named type tokens (`text-page`, `text-section`, `text-body`, `text-caption`, `text-label`) and the spacing tokens (`gutter`, `gutter-wide`, `gutter-desktop`, `section`).
 - **Do** give every tap target at least 44px, expanding the hit area with `after:` insets when the visual is smaller.
 - **Do** use 12px corners for media and pills for buttons, chips and badges.
 - **Do** check every change in both themes; use theme tokens rather than literal white or black for text.
@@ -311,5 +315,5 @@ Soft and touchable: comfortable to press, with quiet press feedback.
 - **Don't** put shadows or blur on content cards, rows or sections; only floating chrome gets them.
 - **Don't** add a second typeface or weights outside 400–700.
 - **Don't** hard-code white text on hero art; the day theme fades to a light background.
-- **Don't** add arrow buttons to media rails; they swipe and snap.
+- **Don't** add arrow buttons to media rails on phones and tablets; they swipe and snap (desktop rails get hover arrows).
 - **Don't** write user-visible text in components; all copy goes through i18n.

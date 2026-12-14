@@ -5,7 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { i18n } from '@/i18n';
 
-import { EmptyState, ListRow, PageHeader } from './index';
+import { AppPage, EmptyState, ListRow, MediaRail, PageHeader } from './index';
 
 function makeRouter() {
   const Blank = { template: '<div />' };
@@ -73,5 +73,14 @@ describe('EmptyState', () => {
     expect(wrapper.find('.lucide-inbox').exists()).toBe(true);
     expect(wrapper.find('.cta').exists()).toBe(true);
     expect(wrapper.text()).toContain('Nothing here');
+  });
+});
+
+describe('desktop gutter', () => {
+  it('AppPage and MediaRail use the desktop gutter from xl', () => {
+    expect(mount(AppPage).classes()).toContain('xl:px-gutter-desktop');
+    const rail = mount(MediaRail);
+    expect(rail.get('.snap-x').classes()).toEqual(expect.arrayContaining(['xl:-mx-gutter-desktop', 'xl:scroll-px-gutter-desktop']));
+    expect(rail.get('.snap-x > div').classes()).toContain('xl:px-gutter-desktop');
   });
 });

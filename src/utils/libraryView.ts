@@ -39,3 +39,23 @@ export function itemRoute(item: MediaItem): RouteLocationRaw {
     ? { name: 'libraryItem', params: { id: item.id, name: item.title } }
     : { name: 'ItemDetails', params: { id: item.id } };
 }
+
+const SONG_SORT_OPTIONS: { value: SortField; label: string }[] = [
+  { value: 'album', label: 'library.table.album' },
+  { value: 'duration', label: 'library.table.duration' },
+];
+
+/** Label key of any sort, the songs-table ones included. */
+export function sortLabel(by: SortField): string {
+  return [...SORT_OPTIONS, ...SONG_SORT_OPTIONS].find((option) => option.value === by)?.label ?? 'library.sort.name';
+}
+
+/** Sorts the phone sheet offers: the songs tab adds Album and Duration (set from the desktop table). */
+export function sortOptions(songs: boolean): { value: SortField; label: string }[] {
+  return songs ? [...SORT_OPTIONS, ...SONG_SORT_OPTIONS] : SORT_OPTIONS;
+}
+
+/** The A–Z letter only filters where the index can show and clear it (not on desktop). */
+export function letterOnLayout(desktop: boolean, letter: string): string {
+  return desktop ? '' : letter;
+}

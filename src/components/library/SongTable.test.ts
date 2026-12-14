@@ -60,6 +60,15 @@ describe('SongTable', () => {
     expect(table.emitted('play')).toEqual([[2], [1], [0]]);
   });
 
+  it('Enter or double-click on ♥ or ▶ does not also play the row', async () => {
+    const table = mountTable();
+    const row = table.findAll('tbody tr')[0];
+    await row.get('[data-like]').trigger('keydown', { key: 'Enter' });
+    await row.get('[data-like]').trigger('dblclick');
+    await row.get(`[aria-label="${t('common.play')}"]`).trigger('dblclick');
+    expect(table.emitted('play')).toBeUndefined();
+  });
+
   it('paints the playing song in blue', () => {
     const table = mountTable({ currentId: 'b' });
     expect(table.findAll('tbody tr')[1].get('[data-song-title]').classes()).toContain('text-accent-purple');

@@ -87,7 +87,7 @@ import { Button } from '@/components/ui/button';
 import { Toggle, toggleVariants } from '@/components/ui/toggle';
 import type { SortField } from '@/domain';
 import { cn } from '@/lib/utils';
-import { genresLabel, SORT_OPTIONS } from '@/utils/libraryView';
+import { genresLabel, SORT_OPTIONS, sortLabel } from '@/utils/libraryView';
 
 const props = defineProps<{
   music: boolean; songs: boolean; offline: boolean;
@@ -113,9 +113,6 @@ const VIEWS = [
 
 const label = computed(() => genresLabel(props.selectedGenres));
 const filtered = computed(() => (props.downloaded && !props.offline) || props.unplayed || props.favorites || props.selectedGenres.length > 0);
-const sortName = computed(() => {
-  const option = SORT_OPTIONS.find((o) => o.value === props.sortBy);
-  return option ? t(option.label) : t('library.sort.name');
-});
+const sortName = computed(() => t(sortLabel(props.sortBy)));
 const orderLabel = computed(() => t('library.order', { order: t(props.sortOrder === 'asc' ? 'library.ascending' : 'library.descending') }));
 </script>

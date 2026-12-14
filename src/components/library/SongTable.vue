@@ -25,11 +25,11 @@
     <tbody>
       <MusicContextMenu v-for="(song, i) in songs" :key="song.id" :target="trackTarget(song)" :track="song">
         <tr tabindex="0" class="group select-none border-b border-border-default/60 outline-none transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover"
-          @dblclick="emit('play', i)" @keydown.enter="emit('play', i)">
+          @dblclick="emit('play', i)" @keydown.enter.self="emit('play', i)">
           <td class="px-3 py-1.5 text-center tabular-nums text-text-muted">
             <span class="group-hover:hidden group-focus-visible:hidden" :class="isCurrent(song) && 'text-accent-purple'">{{ i + 1 }}</span>
             <button type="button" class="hidden size-8 place-items-center rounded-full text-text-heading group-hover:inline-grid group-focus-visible:inline-grid"
-              :aria-label="t('common.play')" @click="emit('play', i)">
+              :aria-label="t('common.play')" @click="emit('play', i)" @dblclick.stop>
               <Play class="size-4 fill-current" :stroke-width="1.8" />
             </button>
           </td>
@@ -50,7 +50,7 @@
           <td v-if="canFavorite" class="px-3 py-1.5 text-center">
             <button type="button" data-like class="inline-grid size-8 place-items-center rounded-full transition-opacity"
               :class="song.user.favorite ? 'text-accent-purple' : 'text-text-muted opacity-0 hover:text-text-heading group-hover:opacity-100 focus-visible:opacity-100'"
-              :aria-label="t('library.table.like')" :aria-pressed="song.user.favorite" @click="emit('favorite', song)">
+              :aria-label="t('library.table.like')" :aria-pressed="song.user.favorite" @click="emit('favorite', song)" @dblclick.stop>
               <Heart class="size-4" :class="song.user.favorite && 'fill-current'" :stroke-width="1.8" />
             </button>
           </td>

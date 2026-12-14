@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { genresLabel, showAlphaIndex, SONG_SORTS, sortForView } from './libraryView';
+import { genresLabel, letterOnLayout, showAlphaIndex, SONG_SORTS, sortForView, sortLabel, sortOptions } from './libraryView';
 
 describe('sortForView', () => {
   it('keeps song-only sorts on the songs tab and falls back to the title elsewhere', () => {
@@ -32,5 +32,25 @@ describe('showAlphaIndex', () => {
 
   it('never shows on desktop', () => {
     expect(showAlphaIndex({ ...long, desktop: true })).toBe(false);
+  });
+});
+
+describe('sort labels and options', () => {
+  it('names every sort, the song-only ones included', () => {
+    expect(sortLabel('dateAdded')).toBe('library.sort.dateAdded');
+    expect(sortLabel('album')).toBe('library.table.album');
+    expect(sortLabel('duration')).toBe('library.table.duration');
+  });
+
+  it('offers the song sorts in the phone sheet on the songs tab only', () => {
+    expect(sortOptions(false).map((o) => o.value)).not.toContain('album');
+    expect(sortOptions(true).map((o) => o.value)).toEqual(expect.arrayContaining(['album', 'duration', 'dateAdded']));
+  });
+});
+
+describe('letterOnLayout', () => {
+  it('drops the A–Z letter on desktop, where the index is hidden', () => {
+    expect(letterOnLayout(true, 'M')).toBe('');
+    expect(letterOnLayout(false, 'M')).toBe('M');
   });
 });

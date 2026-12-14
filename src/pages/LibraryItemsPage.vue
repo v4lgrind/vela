@@ -74,7 +74,7 @@
 
           <h3 class="text-label font-semibold uppercase tracking-wide text-text-muted">{{ t('library.sortBy') }}</h3>
           <div class="flex flex-wrap gap-2">
-            <Toggle v-for="option in SORT_OPTIONS" :key="option.value" variant="outline" size="sm"
+            <Toggle v-for="option in sortOptions(showSongList)" :key="option.value" variant="outline" size="sm"
               :model-value="sortBy === option.value" @update:model-value="setSort(option.value)">
               {{ t(option.label) }}
             </Toggle>
@@ -306,6 +306,7 @@ import LibraryTable from '@/components/library/LibraryTable.vue';
 import LibraryToolbar from '@/components/library/LibraryToolbar.vue';
 import SongTable from '@/components/library/SongTable.vue';
 import { useDesktopLayout } from '@/composables/useDesktopLayout';
+import { useSongFavorite } from '@/composables/useSongFavorite';
 import { formatDuration } from '@/i18n/format';
 import { Play, Check, Download as DownloadIcon, Loader2, SlidersHorizontal, LayoutGrid, List, Shuffle, EyeOff, Heart, Star, WifiOff } from 'lucide-vue-next';
 import { useOfflineStore } from '@/store/offline-store';
@@ -314,7 +315,7 @@ import { useMetadataCacheStore } from '@/store/metadata-cache-store';
 import { useOfflineArtwork } from '@/composables/useOfflineArtwork';
 import { shuffleAround } from '@/utils/audioQueue';
 import { downloadedTracks, downloadsInLibrary, localGenres, localLibraryPage } from '@/utils/offlineLibrary';
-import { itemRoute, showAlphaIndex, SONG_SORTS, SORT_OPTIONS, sortForView } from '@/utils/libraryView';
+import { itemRoute, letterOnLayout, showAlphaIndex, SONG_SORTS, SORT_OPTIONS, sortForView, sortLabel, sortOptions } from '@/utils/libraryView';
 
 const { t } = useI18n();
 const backend = useBackend();
@@ -470,20 +471,7 @@ function sortSongs(sort: { by: SortField; order: 'asc' | 'desc' }) {
 
 const canFavorite = computed(() => !isOffline.value && !!session.backend?.capabilities.favorites && !!session.backend.userData.setFavorite);
 
-/** ♥ shows at once and is undone if the server refuses it. */
-async function toggleSongFavorite(song: Track) {
-  const setFavorite = session.backend?.userData.setFavorite;
-  if (!setFavorite) return;
-  const next = !song.user.favorite;
-  song.user.favorite = next;
-  try {
-    await setFavorite(song.id, next);
-  } catch (e) {
-    song.user.favorite = !next;
-    logger.error('Favorite failed', e);
-    toast.showError(t('library.table.likeFailed'));
-  }
-}
+const { toggle: toggleSongFavorite } = useSongFavorite();
 
 function enqueueSong(song: Track, where: 'next' | 'end') {
   if (where === 'next') audioStore.playNext([trackToAudioTrack(song)]);
@@ -498,8 +486,7 @@ const activeFilterCount = computed(() =>
 const filterSummary = computed(() => {
   const parts: string[] = [];
   if (sortChanged.value) {
-    const sort = SORT_OPTIONS.find((o) => o.value === sortBy.value);
-    parts.push(`${sort ? t(sort.label) : sortBy.value} ${sortOrder.value === 'asc' ? '↑' : '↓'}`);
+    parts.push(`${t(sortLabel(sortBy.value))} ${sortOrder.value === 'asc' ? '↑' : '↓'}`);
   }
   if (!isMusicLibrary.value && favoritesOnly.value) parts.push(t('library.favorites'));
   if (selectedGenres.value.length) parts.push(selectedGenres.value.join(', '));
@@ -802,6 +789,14 @@ onActivated(() => {
   if (!loading.value) loadPage();
 });
 
+// Desktop has no A–Z index to show or clear a letter: drop it when the window grows past 1280px.
+watch(desktop, (isDesktop) => {
+  const letter = letterOnLayout(isDesktop, nameStartsWith.value);
+  if (letter === nameStartsWith.value) return;
+  nameStartsWith.value = letter;
+  loadPage();
+});
+
 // Losing or getting back the connection switches between local and server data.
 watch(isOffline, () => {
   leavePlaylistsTab();
@@ -812,6 +807,7 @@ watch(items, (list) => { void preload(list.flatMap((item) => [item.id, item.kind
 
 onMounted(async () => {
   restoreLibraryState();
+  nameStartsWith.value = letterOnLayout(desktop.value, nameStartsWith.value);
   leavePlaylistsTab();
   loadGenres();
   // Needed to tell a music library apart (deep link / reload).

@@ -62,7 +62,7 @@ describe('Jellyfin backend: catalog', () => {
     expect(params.getAll('filters')).toEqual(['IsUnplayed', 'IsFavorite']);
     expect(params.getAll('genres')).toEqual(['Drame', 'Thriller']);
     // The desktop table shows the genre, the date added and the counts.
-    expect(params.getAll('fields')).toEqual(['Genres', 'DateCreated', 'ChildCount']);
+    expect(params.getAll('fields')).toEqual(['Genres', 'DateCreated']);
   });
 
   it('sorts songs by album and by duration', async () => {
@@ -79,6 +79,8 @@ describe('Jellyfin backend: catalog', () => {
     expect(requests[0].path).toBe('/Artists/AlbumArtists');
     expect(requests[1].params.get('includeItemTypes')).toBe('Playlist');
     expect(requests[1].params.get('mediaTypes')).toBe('Audio');
+    // Only the playlists table shows a count: ChildCount costs the server a query per item.
+    expect(requests[1].params.getAll('fields')).toEqual(['Genres', 'DateCreated', 'ChildCount']);
     expect(requests[1].params.has('parentId')).toBe(false);
     expect(requests[1].params.has('genres')).toBe(false);
   });

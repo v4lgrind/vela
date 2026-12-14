@@ -24,3 +24,9 @@ export const SORT_OPTIONS: { value: SortField; label: string }[] = [
 export function genresLabel(selected: string[]): { first: string; more: number } | null {
   return selected.length ? { first: selected[0], more: selected.length - 1 } : null;
 }
+
+/** The A–Z index: phones and tablets only, on a title-sorted long list (or while a letter is applied). */
+export function showAlphaIndex(o: { desktop: boolean; charts: boolean; sortBy: SortField; count: number; hasMore: boolean; letter: string }): boolean {
+  if (o.desktop || o.charts || o.sortBy !== 'title') return false;
+  return o.count >= 30 || o.hasMore || o.letter !== '';
+}

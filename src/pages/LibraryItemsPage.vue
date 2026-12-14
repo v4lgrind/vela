@@ -141,7 +141,8 @@
       </ul>
 
       <!-- Grid view -->
-      <ul v-else-if="viewMode === 'grid'" class="list-none p-0 m-0 grid grid-cols-3 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] sm:gap-4">
+      <ul v-else-if="viewMode === 'grid'" class="list-none p-0 m-0 grid grid-cols-3 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] sm:gap-4
+          xl:grid-cols-[repeat(auto-fill,minmax(max(180px,calc((100%-144px)/7)),1fr))] xl:gap-6">
         <MusicContextMenu v-for="item in items" :key="item.id" :target="item.kind === 'album' ? albumTarget(item) : undefined">
         <li class="group select-none">
           <!-- Poster with overlay -->
@@ -193,8 +194,8 @@
           </div>
 
           <div class="mt-1.5 px-0.5">
-            <div class="text-caption font-medium text-text-heading truncate" :title="item.title">{{ item.title }}</div>
-            <div v-if="item.year" class="text-label font-normal text-text-muted">{{ item.year }}</div>
+            <div class="text-caption font-medium text-text-heading truncate xl:mt-0.5 xl:text-body xl:font-semibold" :title="item.title">{{ item.title }}</div>
+            <div v-if="item.year" class="text-label font-normal text-text-muted xl:text-caption">{{ item.year }}</div>
           </div>
         </li>
         </MusicContextMenu>
@@ -307,7 +308,7 @@ import { useMetadataCacheStore } from '@/store/metadata-cache-store';
 import { useOfflineArtwork } from '@/composables/useOfflineArtwork';
 import { shuffleAround } from '@/utils/audioQueue';
 import { downloadedTracks, downloadsInLibrary, localGenres, localLibraryPage } from '@/utils/offlineLibrary';
-import { SONG_SORTS, SORT_OPTIONS, sortForView } from '@/utils/libraryView';
+import { showAlphaIndex, SONG_SORTS, SORT_OPTIONS, sortForView } from '@/utils/libraryView';
 
 const { t } = useI18n();
 const backend = useBackend();
@@ -356,6 +357,9 @@ const SORT_ORDERS = [
 // are up to ~200px wide: 3 columns on phones, auto-fill 150px+ on foldables/tablets.
 const POSTER: ImageSize = { width: 200, height: 300 };
 const SQUARE: ImageSize = { width: 200, height: 200 };
+// Desktop grid cells reach ~290px (7 columns of a wide screen).
+const POSTER_DESKTOP: ImageSize = { width: 300, height: 450 };
+const SQUARE_DESKTOP: ImageSize = { width: 300, height: 300 };
 const SONG_THUMB: ImageSize = { width: 48, height: 48 };
 const RANDOM_TRACKS = 300;
 
@@ -545,8 +549,10 @@ function setViewMode(mode: 'grid' | 'list') {
 // A-Z sidebar
 const alphabet = ['#', ...Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i))];
 // Short lists don't need an index; keep it while a letter is applied so it can be changed or cleared.
-const showIndex = computed(() => !showCharts.value &&
-  sortBy.value === 'title' && (items.value.length >= 30 || hasMore.value || nameStartsWith.value !== ''));
+const showIndex = computed(() => showAlphaIndex({
+  desktop: desktop.value, charts: showCharts.value, sortBy: sortBy.value,
+  count: items.value.length, hasMore: hasMore.value, letter: nameStartsWith.value,
+}));
 
 function jumpToLetter(letter: string) {
   if (nameStartsWith.value === letter) {
@@ -566,7 +572,8 @@ const countLabel = computed(() => {
 
 /** Offline, the copy cached with the download (keyed by item id) wins. */
 function itemImageUrl(item: MediaItem) {
-  return artworkUrl(item.id, imageUrl(item.images.poster, isSquare(item) ? SQUARE : POSTER));
+  const size = isSquare(item) ? (desktop.value ? SQUARE_DESKTOP : SQUARE) : (desktop.value ? POSTER_DESKTOP : POSTER);
+  return artworkUrl(item.id, imageUrl(item.images.poster, size));
 }
 
 /** Songs show their album cover, cached offline under the album id. */

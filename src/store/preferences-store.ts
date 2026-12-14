@@ -12,6 +12,7 @@ export const usePreferencesStore = defineStore('preferences', {
     libraryViewMode: 'grid' as 'grid' | 'list',
     musicMaxBitrate: 0 as number, // 0 = original quality; otherwise max bps for music streams (transcoded above it)
     loudnessLeveling: true as boolean, // music plays at the server-measured gain (on-device playback)
+    sidebarMode: 'auto' as 'auto' | 'wide' | 'icons', // desktop sidebar: auto = wide from 1440px
   }),
   persist: true,
 });

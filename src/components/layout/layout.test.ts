@@ -6,7 +6,7 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { i18n } from '@/i18n';
 
-import { AppPage, EmptyState, ListRow, MediaRail, PageHeader } from './index';
+import { AppPage, EmptyState, ListRow, MediaRail, PageHeader, Section } from './index';
 
 function makeRouter() {
   const Blank = { template: '<div />' };
@@ -119,5 +119,17 @@ describe('MediaRail on desktop', () => {
     expect(rail.find(`[aria-label="${i18n.global.t('common.next')}"]`).exists()).toBe(false);
     expect(rail.find(`[aria-label="${i18n.global.t('common.previous')}"]`).exists()).toBe(true);
     rail.unmount();
+  });
+});
+
+describe('Section on desktop', () => {
+  it('Section: 22px title and a desktop-only "see all" link with an arrow', async () => {
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { template: '<div />' } }] });
+    const section = mount(Section, { props: { title: 'Films', seeAllDesktop: '/' }, global: { plugins: [router, i18n] } });
+    expect(section.get('h2').classes()).toContain('xl:text-section-desktop');
+    const link = section.get('a');
+    expect(link.text()).toBe(i18n.global.t('common.seeAll'));
+    expect(link.classes()).toEqual(expect.arrayContaining(['hidden', 'xl:inline-flex']));
+    expect(link.find('svg').exists()).toBe(true);
   });
 });

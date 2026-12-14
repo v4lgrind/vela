@@ -292,6 +292,12 @@ Soft and touchable: comfortable to press, with quiet press feedback.
 ### List Rows
 - **Style:** at least 48px tall with 16px side padding: an optional 20px icon (stroke 1.8), a body-size label, a caption-size value in Haze Text and a Dust Text chevron when the row is tappable. Destructive rows use Alert Coral and drop the chevron.
 
+### Library (desktop, ≥ 1280px)
+- **Toolbar:** sticky under the header, instead of the phone chips and sort/filter sheet. Left: Téléchargés, Non vus (Favoris in music), a Genres menu (checkbox items; the button reads "Thriller +1") and a Réinitialiser link while a filter is on (sort and view stay). Right: a "Trier : …" menu, the order toggle (↑/↓ icon) and a grid/list segmented switch. Chips and menu buttons share the outline toggle style; menu highlight uses `surface-hover` so it reads in both themes.
+- **Grid:** 7 columns of at least 180px with a 24px gap (`repeat(auto-fill, minmax(max(180px, (100% - 144px) / 7), 1fr))`); titles 15px, years 13px. No A–Z index on desktop: it stays a phone/tablet control.
+- **Tables (list view):** films and series `Titre · Genre · Année · Durée · Ajouté le`; albums `Album · Artiste · Année`; playlists and artists add their count column only when the server sends it. 40px thumbnails (2:3, square, round for artists), hairline rows, `surface-hover` on hover, the whole row opens the item.
+- **Songs table:** `# · Titre (cover, artist) · Album · ♥ · Durée` (clock header). Titre, Album and Durée headers sort (second click flips the order). On hover or keyboard focus the number becomes ▶; double-click or Enter plays from that song; the playing song is Star Blue; ♥ shows on hover (always when liked) and is hidden offline; right click keeps the music menu. No sort menu nor view switch on that tab.
+
 ### Empty State
 - A centered 48px Lucide icon in Dust Text (stroke 1.5), a title-size heading, body text in Haze Text (max ~24rem) and an optional action.
 

@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { Inbox } from 'lucide-vue-next';
 import { describe, it, expect, vi } from 'vitest';
+import { nextTick } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { i18n } from '@/i18n';
@@ -77,10 +78,46 @@ describe('EmptyState', () => {
 });
 
 describe('desktop gutter', () => {
-  it('AppPage and MediaRail use the desktop gutter from xl', () => {
+  it('AppPage uses the desktop gutter from xl', () => {
     expect(mount(AppPage).classes()).toContain('xl:px-gutter-desktop');
-    const rail = mount(MediaRail);
-    expect(rail.get('.snap-x').classes()).toEqual(expect.arrayContaining(['xl:-mx-gutter-desktop', 'xl:scroll-px-gutter-desktop']));
-    expect(rail.get('.snap-x > div').classes()).toContain('xl:px-gutter-desktop');
+  });
+});
+
+describe('MediaRail on desktop', () => {
+  it('stops bleeding at xl so whole cards fill the content width', () => {
+    const rail = mount(MediaRail, { props: { shape: 'square' }, global: { plugins: [i18n] } });
+    expect(rail.get('[data-shape]').attributes('data-shape')).toBe('square');
+    expect(rail.get('[data-rail-scroll]').classes()).toEqual(expect.arrayContaining(['xl:mx-0', 'xl:scroll-px-0']));
+    expect(rail.get('[data-rail-scroll] > div').classes()).toContain('xl:px-0');
+  });
+
+  it('without a shape keeps the desktop gutter bleed (rails outside the home page)', () => {
+    const rail = mount(MediaRail, { global: { plugins: [i18n] } });
+    expect(rail.get('[data-rail-scroll]').classes()).toEqual(expect.arrayContaining(['xl:-mx-gutter-desktop', 'xl:scroll-px-gutter-desktop']));
+    expect(rail.find('[data-shape]').exists()).toBe(false);
+  });
+
+  it('hides the previous arrow at the start and pages forward by one width plus the gap', async () => {
+    const rail = mount(MediaRail, { slots: { default: '<div data-art />' }, global: { plugins: [i18n] }, attachTo: document.body });
+    const scroller = rail.get('[data-rail-scroll]').element as HTMLElement;
+    Object.defineProperties(scroller, { clientWidth: { value: 1000 }, scrollWidth: { value: 3000 }, scrollLeft: { value: 0, writable: true } });
+    scroller.scrollBy = vi.fn();
+    scroller.dispatchEvent(new Event('scroll'));
+    await nextTick();
+    expect(rail.find(`[aria-label="${i18n.global.t('common.previous')}"]`).exists()).toBe(false);
+    await rail.get(`[aria-label="${i18n.global.t('common.next')}"]`).trigger('click');
+    expect(scroller.scrollBy).toHaveBeenCalledWith({ left: 1024, behavior: 'smooth' });
+    rail.unmount();
+  });
+
+  it('hides the next arrow at the end', async () => {
+    const rail = mount(MediaRail, { global: { plugins: [i18n] }, attachTo: document.body });
+    const scroller = rail.get('[data-rail-scroll]').element as HTMLElement;
+    Object.defineProperties(scroller, { clientWidth: { value: 1000 }, scrollWidth: { value: 3000 }, scrollLeft: { value: 2000 } });
+    scroller.dispatchEvent(new Event('scroll'));
+    await nextTick();
+    expect(rail.find(`[aria-label="${i18n.global.t('common.next')}"]`).exists()).toBe(false);
+    expect(rail.find(`[aria-label="${i18n.global.t('common.previous')}"]`).exists()).toBe(true);
+    rail.unmount();
   });
 });

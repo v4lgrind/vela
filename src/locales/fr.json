@@ -11,7 +11,9 @@
     "cancel": "Annuler",
     "delete": "Supprimer",
     "yes": "Oui",
-    "no": "Non"
+    "no": "Non",
+    "previous": "Précédent",
+    "next": "Suivant"
   },
   "duration": {
     "hoursMinutes": "{h} h {m} min",

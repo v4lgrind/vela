@@ -35,6 +35,8 @@ const SORT_BY: Record<SortField, string> = {
   rating: 'CommunityRating',
   playCount: 'PlayCount',
   random: 'Random',
+  album: 'Album',
+  duration: 'Runtime',
 };
 
 const TYPES_BY_VIEW: Partial<Record<LibraryView, string[]>> = {

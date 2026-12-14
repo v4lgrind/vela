@@ -299,6 +299,7 @@ import { useMetadataCacheStore } from '@/store/metadata-cache-store';
 import { useOfflineArtwork } from '@/composables/useOfflineArtwork';
 import { shuffleAround } from '@/utils/audioQueue';
 import { downloadedTracks, downloadsInLibrary, localGenres, localLibraryPage } from '@/utils/offlineLibrary';
+import { SONG_SORTS, sortForView } from '@/utils/libraryView';
 
 const { t } = useI18n();
 const backend = useBackend();
@@ -403,6 +404,7 @@ const showCharts = computed(() => isMusicLibrary.value && musicTab.value === 'to
 
 function selectMusicTab(tab: MusicTab) {
   musicTab.value = tab;
+  sortBy.value = sortForView(tab === 'songs', sortBy.value);
   onFilterChange();
 }
 
@@ -499,7 +501,7 @@ function restoreLibraryState() {
     const saved = sessionStorage.getItem(stateKey(libraryId.value));
     if (saved) {
       const state = JSON.parse(saved) as Partial<LibraryState>;
-      if (SORT_OPTIONS.some((option) => option.value === state.sortBy)) sortBy.value = state.sortBy!;
+      if (SORT_OPTIONS.some((option) => option.value === state.sortBy) || SONG_SORTS.includes(state.sortBy!)) sortBy.value = state.sortBy!;
       if (state.sortOrder === 'asc' || state.sortOrder === 'desc') sortOrder.value = state.sortOrder;
       unplayedOnly.value = state.unplayedOnly === true;
       favoritesOnly.value = state.favoritesOnly === true;
@@ -577,7 +579,7 @@ const VIEW_BY_TAB: Record<Exclude<MusicTab, 'tops'>, LibraryQuery['view']> = { a
 function libraryQuery(offset: number): LibraryQuery {
   return {
     view: isMusicLibrary.value && musicTab.value !== 'tops' ? VIEW_BY_TAB[musicTab.value] : 'items',
-    sort: { by: sortBy.value, order: sortOrder.value },
+    sort: { by: sortForView(showSongList.value, sortBy.value), order: sortOrder.value },
     filter: {
       unplayed: unplayedOnly.value && !isMusicLibrary.value,
       favorites: favoritesOnly.value,

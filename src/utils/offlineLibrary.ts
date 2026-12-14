@@ -114,6 +114,8 @@ const SORT_KEY: Record<Exclude<SortField, 'random'>, (item: MediaItem) => string
   dateAdded: (item) => item.addedAt ?? '',
   rating: (item) => item.rating ?? 0,
   playCount: (item) => item.user.playCount,
+  album: (item) => (item.kind === 'track' ? (item.albumTitle ?? '').toLowerCase() : ''),
+  duration: (item) => item.durationMs ?? 0,
 };
 
 /** mulberry32: a small seeded PRNG. */

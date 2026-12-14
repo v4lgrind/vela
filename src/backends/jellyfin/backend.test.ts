@@ -63,6 +63,14 @@ describe('Jellyfin backend: catalog', () => {
     expect(params.getAll('genres')).toEqual(['Drame', 'Thriller']);
   });
 
+  it('sorts songs by album and by duration', async () => {
+    await backend().catalog.browse('music', query({ view: 'tracks', sort: { by: 'album', order: 'asc' } }));
+    await backend().catalog.browse('music', query({ view: 'tracks', sort: { by: 'duration', order: 'desc' } }));
+    expect(requests[0].params.get('sortBy')).toBe('Album');
+    expect(requests[1].params.get('sortBy')).toBe('Runtime');
+    expect(requests[1].params.get('sortOrder')).toBe('Descending');
+  });
+
   it('uses the album artists endpoint and audio playlists for music views', async () => {
     await backend().catalog.browse('music', query({ view: 'artists' }));
     await backend().catalog.browse('music', query({ view: 'playlists', filter: { genres: ['Pop'] } }));

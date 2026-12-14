@@ -77,6 +77,13 @@ describe('Plex catalog', () => {
     expect(headers['X-Plex-Token']).toBe('server-token');
   });
 
+  it('sorts songs by album and by duration', async () => {
+    await catalog().browse(movieSection, query({ view: 'tracks', sort: { by: 'album', order: 'asc' } }));
+    expect(last().searchParams.get('sort')).toBe('album.titleSort:asc');
+    await catalog().browse(movieSection, query({ view: 'tracks', sort: { by: 'duration', order: 'desc' } }));
+    expect(last().searchParams.get('sort')).toBe('duration:desc');
+  });
+
   it('browses shows as type 2 and filters by letter through firstCharacter', async () => {
     routes[`/library/sections/${showSection}/firstCharacter/%23`] = fixture('shows-page');
     await catalog().browse(showSection, query({ filter: { letter: '#' }, sort: { by: 'dateAdded', order: 'desc' } }));

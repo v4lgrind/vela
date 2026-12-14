@@ -83,6 +83,19 @@ describe('localLibraryPage', () => {
     expect(albums('#')).toEqual(['1825']);
   });
 
+  it('sorts songs by album (missing first) and by duration', () => {
+    const songs = [
+      track('s1', 'Un', { albumTitle: 'Zénith', durationMs: 200_000 }),
+      track('s2', 'Deux', { albumTitle: 'Abbey Road', durationMs: 100_000 }),
+      track('s3', 'Trois', { durationMs: 300_000 }),
+    ];
+    const ids = (by: LibraryQuery['sort']['by'], order: 'asc' | 'desc' = 'asc') =>
+      localLibraryPage(songs, 'music', query({ view: 'tracks', sort: { by, order } }), 1).items.map((s) => s.id);
+    expect(ids('album')).toEqual(['s3', 's2', 's1']);
+    expect(ids('duration')).toEqual(['s2', 's1', 's3']);
+    expect(ids('duration', 'desc')).toEqual(['s3', 's1', 's2']);
+  });
+
   it('sorts by name and date, both orders', () => {
     const movies = [
       movie('m1', 'Alpha', { sortTitle: 'zeta', premiereDate: '2001-01-01', addedAt: '2024-03-01', rating: 6, user: user({ playCount: 3 }) }),

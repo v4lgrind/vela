@@ -2,7 +2,8 @@
   <!-- Phones and tablets: bleeds to the screen edges so the first card sits on the page gutter and the row swipes edge to edge.
        Desktop with a shape: whole cards fill the content width (container queries), with hover arrows. -->
   <div class="group/rail relative" :class="shape && 'rail-fluid'" :data-shape="shape">
-    <div ref="scroller" data-rail-scroll
+    <!-- Attributes from the page (role="list"…) go on the scroller, so the arrows stay outside the list. -->
+    <div ref="scroller" data-rail-scroll v-bind="$attrs"
       :class="cn('-mx-gutter snap-x snap-mandatory scroll-px-gutter overflow-x-auto [scrollbar-width:none] md:-mx-gutter-wide md:scroll-px-gutter-wide [&::-webkit-scrollbar]:hidden',
                  shape ? 'xl:mx-0 xl:scroll-px-0 xl:scroll-smooth' : 'xl:-mx-gutter-desktop xl:scroll-px-gutter-desktop')"
       @scroll.passive="update">
@@ -24,10 +25,12 @@
 
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, onUpdated, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { cn } from '@/lib/utils';
+
+defineOptions({ inheritAttrs: false });
 
 defineProps<{
   /** Card shape: turns on the desktop rule of whole cards (posters/squares 7 × ≥ 180px, landscape 5 × ≥ 280px). */
@@ -42,10 +45,10 @@ const canPrev = ref(false);
 const canNext = ref(false);
 const artTop = ref<number | null>(null);
 
-const arrowClass = 'absolute z-[2] -mt-[22px] hidden size-11 place-items-center rounded-full border border-border-hover bg-surface text-text-heading shadow-[0_8px_24px_rgba(0,0,0,0.45)] opacity-0 transition-[opacity,transform] duration-150 hover:scale-105 focus-visible:opacity-100 group-hover/rail:opacity-100 xl:grid';
+const arrowClass = 'absolute z-[2] -mt-[22px] hidden size-11 place-items-center rounded-full border border-border-hover bg-surface text-text-heading shadow-[0_8px_24px_rgba(0,0,0,0.45)] opacity-0 transition-[opacity,transform] duration-150 hover:scale-105 focus-visible:opacity-100 group-hover/rail:opacity-100 xl:pointer-fine:grid';
 const arrowStyle = computed(() => ({ top: artTop.value === null ? '40%' : `${artTop.value}px` }));
 
-/** Arrows hide at either end; they sit on the middle of the artwork (the child marked data-art). */
+/** Arrows (mouse and trackpad only: touch screens swipe) hide at either end; they sit on the middle of the artwork (the child marked data-art). */
 function update() {
   const el = scroller.value;
   if (!el) return;
@@ -68,6 +71,8 @@ onMounted(() => {
     observer.observe(scroller.value);
   }
 });
+// Items added or removed (refresh, "mark played") change the overflow without resizing the scroller.
+onUpdated(update);
 onBeforeUnmount(() => observer?.disconnect());
 </script>
 

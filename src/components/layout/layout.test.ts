@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { Inbox } from 'lucide-vue-next';
 import { describe, it, expect, vi } from 'vitest';
-import { nextTick } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { i18n } from '@/i18n';
@@ -118,6 +118,42 @@ describe('MediaRail on desktop', () => {
     await nextTick();
     expect(rail.find(`[aria-label="${i18n.global.t('common.next')}"]`).exists()).toBe(false);
     expect(rail.find(`[aria-label="${i18n.global.t('common.previous')}"]`).exists()).toBe(true);
+    rail.unmount();
+  });
+});
+
+describe('MediaRail review fixes', () => {
+  it('shows the next arrow when items arrive after mount without the rail changing size', async () => {
+    const count = ref(2);
+    const Host = defineComponent(() => () => h(MediaRail, { shape: 'poster' }, () => Array.from({ length: count.value }, (_, i) => h('div', { key: i }))));
+    const host = mount(Host, { global: { plugins: [i18n] }, attachTo: document.body });
+    const scroller = host.get('[data-rail-scroll]').element as HTMLElement;
+    Object.defineProperties(scroller, { clientWidth: { value: 1000 }, scrollLeft: { value: 0 }, scrollWidth: { get: () => count.value * 400 } });
+    scroller.dispatchEvent(new Event('scroll'));
+    await nextTick();
+    expect(host.find(`[aria-label="${i18n.global.t('common.next')}"]`).exists()).toBe(false);
+    count.value = 12;
+    await nextTick();
+    await nextTick();
+    expect(host.find(`[aria-label="${i18n.global.t('common.next')}"]`).exists()).toBe(true);
+    host.unmount();
+  });
+
+  it('puts a role passed by the page on the scroller, so the arrow buttons stay outside the list', () => {
+    const rail = mount(MediaRail, { attrs: { role: 'list' }, global: { plugins: [i18n] } });
+    expect(rail.get('[data-rail-scroll]').attributes('role')).toBe('list');
+    expect(rail.findAll('[role="list"]')).toHaveLength(1);
+  });
+
+  it('shows arrows only for a fine pointer (touch tablets at 1280+ keep the swipe and their taps)', async () => {
+    const rail = mount(MediaRail, { global: { plugins: [i18n] }, attachTo: document.body });
+    const scroller = rail.get('[data-rail-scroll]').element as HTMLElement;
+    Object.defineProperties(scroller, { clientWidth: { value: 1000 }, scrollWidth: { value: 3000 }, scrollLeft: { value: 0 } });
+    scroller.dispatchEvent(new Event('scroll'));
+    await nextTick();
+    const arrow = rail.get(`[aria-label="${i18n.global.t('common.next')}"]`);
+    expect(arrow.classes()).toEqual(expect.arrayContaining(['hidden', 'xl:pointer-fine:grid']));
+    expect(arrow.classes()).not.toContain('xl:grid');
     rail.unmount();
   });
 });

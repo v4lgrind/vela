@@ -116,8 +116,11 @@
     </Drawer>
 
     <section v-if="!showCharts" class="flex-1 relative">
-      <!-- Songs: tap plays this page from that song -->
-      <ul v-if="showSongList" class="list-none p-0 m-0 flex flex-col">
+      <!-- Songs: a sortable table on desktop; on phones a tap plays this page from that song -->
+      <SongTable v-if="showSongList && desktop" :songs="songs" :current-id="audioStore.currentTrack?.id"
+        :sort-by="sortBy" :sort-order="sortOrder" :can-favorite="canFavorite"
+        @play="playSongs" @sort="sortSongs" @favorite="toggleSongFavorite" />
+      <ul v-else-if="showSongList" class="list-none p-0 m-0 flex flex-col">
         <MusicContextMenu v-for="(song, i) in songs" :key="song.id" :target="trackTarget(song)" :track="song">
         <li
           class="flex items-center gap-3 py-2 px-1 border-b border-border-default cursor-pointer active:opacity-80 select-none"
@@ -301,6 +304,7 @@ import { AppPage, PageHeader } from '@/components/layout';
 import AlphaIndex from '@/components/AlphaIndex.vue';
 import LibraryTable from '@/components/library/LibraryTable.vue';
 import LibraryToolbar from '@/components/library/LibraryToolbar.vue';
+import SongTable from '@/components/library/SongTable.vue';
 import { useDesktopLayout } from '@/composables/useDesktopLayout';
 import { formatDuration } from '@/i18n/format';
 import { Play, Check, Download as DownloadIcon, Loader2, SlidersHorizontal, LayoutGrid, List, Shuffle, EyeOff, Heart, Star, WifiOff } from 'lucide-vue-next';
@@ -454,6 +458,30 @@ async function shuffleLibrary() {
     toast.showError(t('library.music.shuffleFailed'));
   } finally {
     shuffleLoading.value = false;
+  }
+}
+
+/** Songs table headers: one click sorts by the column, a second flips the order. */
+function sortSongs(sort: { by: SortField; order: 'asc' | 'desc' }) {
+  sortBy.value = sort.by;
+  sortOrder.value = sort.order;
+  onFilterChange();
+}
+
+const canFavorite = computed(() => !isOffline.value && !!session.backend?.capabilities.favorites && !!session.backend.userData.setFavorite);
+
+/** ♥ shows at once and is undone if the server refuses it. */
+async function toggleSongFavorite(song: Track) {
+  const setFavorite = session.backend?.userData.setFavorite;
+  if (!setFavorite) return;
+  const next = !song.user.favorite;
+  song.user.favorite = next;
+  try {
+    await setFavorite(song.id, next);
+  } catch (e) {
+    song.user.favorite = !next;
+    logger.error('Favorite failed', e);
+    toast.showError(t('library.table.likeFailed'));
   }
 }
 

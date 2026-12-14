@@ -133,7 +133,10 @@
       "playlist": "Playlist",
       "content": "Contenu",
       "albums": "Albums",
-      "watched": "Vu"
+      "watched": "Vu",
+      "number": "#",
+      "like": "J'aime",
+      "likeFailed": "Impossible de modifier le favori"
     }
   },
   "audio": {

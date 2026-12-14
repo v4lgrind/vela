@@ -1,0 +1,79 @@
+import { mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import type { SortField, Track } from '@/domain';
+import { i18n } from '@/i18n';
+
+import SongTable from './SongTable.vue';
+
+const { t } = i18n.global;
+const song = (id: string, title: string, over: Record<string, unknown> = {}) => ({
+  id, kind: 'track', title, albumId: `al-${id}`, albumTitle: `Album ${id}`, artists: [{ name: 'Kavinsky' }], albumArtists: [],
+  durationMs: 258_000, genres: [], studios: [], images: {}, versions: [], user: { played: false, playCount: 0, favorite: false }, ...over,
+}) as unknown as Track;
+const songs = [song('a', 'Nightcall'), song('b', 'Odd Look'), song('c', 'Roadgame', { user: { played: false, playCount: 0, favorite: true } })];
+
+beforeEach(() => setActivePinia(createPinia()));
+
+function mountTable(over: Record<string, unknown> = {}) {
+  return mount(SongTable, {
+    props: { songs, sortBy: 'title' as SortField, sortOrder: 'asc' as const, canFavorite: true, ...over },
+    global: { plugins: [i18n], stubs: { MusicContextMenu: { template: '<slot />' }, LazyImg: true } },
+  });
+}
+
+describe('SongTable', () => {
+  it('has # · Titre · Album · ♥ · Durée, the duration header being a named clock', () => {
+    const table = mountTable();
+    const th = table.findAll('th');
+    expect(th.map((h) => h.text())).toEqual(['#', t('library.table.title'), t('library.table.album'), '', '']);
+    expect(th[3].attributes('aria-label')).toBe(t('library.table.like'));
+    expect(th[4].find('button').attributes('aria-label')).toBe(t('library.table.duration'));
+    expect(th[1].attributes('aria-sort')).toBe('ascending');
+    expect(th[2].attributes('aria-sort')).toBeUndefined();
+  });
+
+  it('shows the number, cover, title, artist, album and m:ss duration of each song', () => {
+    const row = mountTable().findAll('tbody tr')[1];
+    const cells = row.findAll('td').map((td) => td.text());
+    expect(cells[0]).toContain('2');
+    expect(cells[1]).toContain('Odd Look');
+    expect(cells[1]).toContain('Kavinsky');
+    expect(cells[2]).toBe('Album b');
+    expect(cells[4]).toBe('4:18');
+  });
+
+  it('sorted header flips the order; another header sorts ascending by it', async () => {
+    const table = mountTable();
+    await table.get(`th:nth-child(2) button`).trigger('click');
+    await table.get(`[aria-label="${t('library.table.duration')}"]`).trigger('click');
+    expect(table.emitted('sort')).toEqual([[{ by: 'title', order: 'desc' }], [{ by: 'duration', order: 'asc' }]]);
+  });
+
+  it('double-click, Enter and the ▶ button play from that song', async () => {
+    const table = mountTable();
+    const rows = table.findAll('tbody tr');
+    await rows[2].trigger('dblclick');
+    await rows[1].trigger('keydown', { key: 'Enter' });
+    await rows[0].get(`[aria-label="${t('common.play')}"]`).trigger('click');
+    expect(table.emitted('play')).toEqual([[2], [1], [0]]);
+  });
+
+  it('paints the playing song in blue', () => {
+    const table = mountTable({ currentId: 'b' });
+    expect(table.findAll('tbody tr')[1].get('[data-song-title]').classes()).toContain('text-accent-purple');
+    expect(table.findAll('tbody tr')[0].get('[data-song-title]').classes()).not.toContain('text-accent-purple');
+  });
+
+  it('♥ toggles the favorite; no ♥ column when the server cannot store it', async () => {
+    const table = mountTable();
+    const likes = table.findAll('[data-like]');
+    expect(likes[2].attributes('aria-pressed')).toBe('true');
+    await likes[0].trigger('click');
+    expect(table.emitted('favorite')).toEqual([[songs[0]]]);
+    const offline = mountTable({ canFavorite: false });
+    expect(offline.findAll('th')).toHaveLength(4);
+    expect(offline.find('[data-like]').exists()).toBe(false);
+  });
+});

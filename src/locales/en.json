@@ -133,7 +133,10 @@
       "playlist": "Playlist",
       "content": "Content",
       "albums": "Albums",
-      "watched": "Watched"
+      "watched": "Watched",
+      "number": "#",
+      "like": "Like",
+      "likeFailed": "Couldn't update the favorite"
     }
   },
   "audio": {

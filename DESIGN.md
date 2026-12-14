@@ -271,7 +271,7 @@ Soft and touchable: comfortable to press, with quiet press feedback.
 - **Segmented control:** a pill track (Night Hover with a 4px inset) holding 36px pill segments; the selected segment fills.
 
 ### Cards / Containers
-- **Poster card:** a 2:3 image, 12px corners, Night Raised placeholder behind the lazy-loaded image, title below in caption size. Badges sit in the top corners: a Star Blue circle for "downloaded" or "watched", a spinner while downloading.
+- **Poster card:** a 2:3 image, 12px corners, Night Raised placeholder behind the lazy-loaded image (an item without artwork keeps that Night Raised tile with its kind's Lucide icon centered in Dust Text at 60%, stroke 1.5: no emoji, no "No Image" text), title below in caption size. Badges sit in the top corners: a Star Blue circle for "downloaded" or "watched", a spinner while downloading.
 - **Library tile:** 16:9 artwork with 12px corners and the library name over a bottom fade.
 - **"See all" tile:** the last cell of a rail, a translucent white fill at 5% with a 10% white border, an arrow and a caption label.
 - **Shadow strategy:** flat (see the Floating Chrome Rule). Pressing scales to 0.97; hover lift is for desktop only.

@@ -62,7 +62,13 @@
     "recentlyAdded": "Ajouts récents · {library}",
     "markPlayed": "Marquer comme vu",
     "loadError": "Impossible de charger vos bibliothèques",
-    "seeAllDownloads": "Tout voir dans la bibliothèque"
+    "seeAllDownloads": "Tout voir dans la bibliothèque",
+    "hero": {
+      "label": "À la une",
+      "resume": "Reprendre",
+      "details": "Détails",
+      "episode": "S{season} · É{episode} — {title}"
+    }
   },
   "library": {
     "charts": {

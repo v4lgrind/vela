@@ -62,7 +62,13 @@
     "recentlyAdded": "Recently added · {library}",
     "markPlayed": "Mark as played",
     "loadError": "Could not load your libraries",
-    "seeAllDownloads": "See all in the library"
+    "seeAllDownloads": "See all in the library",
+    "hero": {
+      "label": "Featured",
+      "resume": "Resume",
+      "details": "Details",
+      "episode": "S{season} · E{episode} — {title}"
+    }
   },
   "library": {
     "charts": {

@@ -299,7 +299,7 @@ Soft and touchable: comfortable to press, with quiet press feedback.
 - At ≥ 1280px the latest item in progress opens the home page; with nothing in progress there is no hero and the page header stays. The item is left out of the "Continue watching" rail.
 - `clamp(460px, 62vh, 860px)` tall, bleeding to the page edges and under the status bar; the backdrop fades into the background from the bottom and from the left (never literal black, so the day theme reads).
 - Eyebrow (13px, 600, uppercase, Star Blue), title `clamp(40px, 3.4vw, 68px)` 700, episode line 20px, meta caption (year · two genres · duration), overview 3 lines ≤ 62ch, progress bar 280px with the time left.
-- Buttons 50px tall, 16px corners: "Resume" Star Blue (min 200px), "Details" heading color at 12% with blur. Cast/AirPlay and refresh sit top right as over-image buttons.
+- Buttons 50px tall, 16px corners: "Resume" Star Blue (min 200px), "Details" heading color at 12% with blur, then a 50px square "Mark as played" (check) in the same style; once marked, the next item in progress takes the hero. Cast/AirPlay and refresh sit top right as over-image buttons.
 
 ### Hero (detail page)
 - A full-bleed blurred backdrop under the status bar, faded into the background by `item-page-overlay`. Over-image controls float on it. Title and metadata use theme tokens, never hard-coded white, so the day theme stays readable.

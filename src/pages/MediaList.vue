@@ -1,7 +1,7 @@
 <template>
   <AppPage class="bg-background pb-6 text-text-primary">
     <!-- Desktop: the latest item in progress opens the page; it replaces the header. -->
-    <HomeHero v-if="hero" :item="hero">
+    <HomeHero v-if="hero" :item="hero" :marking="markingPlayed.has(hero.id)" @mark-played="markPlayed(hero)">
       <template #tools>
         <HomeActions over-image :refreshing="refreshing" @refresh="loadMedia(true)" />
       </template>

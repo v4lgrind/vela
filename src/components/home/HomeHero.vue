@@ -39,13 +39,20 @@
           <Info class="size-5" :stroke-width="1.8" aria-hidden="true" />
           {{ t('home.hero.details') }}
         </button>
+        <button type="button" data-hero-played :disabled="marking"
+          :title="t('home.markPlayed')" :aria-label="t('home.markPlayed')"
+          class="inline-flex size-[50px] items-center justify-center rounded-2xl bg-text-heading/12 text-text-heading backdrop-blur-md transition hover:bg-text-heading/18 active:scale-[0.98] disabled:opacity-60"
+          @click="emit('markPlayed')">
+          <Loader2 v-if="marking" class="size-5 animate-spin" :stroke-width="1.8" aria-hidden="true" />
+          <Check v-else class="size-5" :stroke-width="1.8" aria-hidden="true" />
+        </button>
       </div>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { Info, Play } from 'lucide-vue-next';
+import { Check, Info, Loader2, Play } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -55,7 +62,8 @@ import { playedPercent, remainingMs } from '@/domain';
 import type { MediaItem } from '@/domain';
 import { formatDuration, formatRemaining } from '@/i18n/format';
 
-const props = defineProps<{ item: MediaItem }>();
+const props = defineProps<{ item: MediaItem; marking?: boolean }>();
+const emit = defineEmits<{ markPlayed: [] }>();
 
 const { t } = useI18n();
 const router = useRouter();

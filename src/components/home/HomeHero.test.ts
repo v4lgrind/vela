@@ -86,6 +86,18 @@ describe('HomeHero', () => {
     expect(push).toHaveBeenCalledWith({ name: 'ItemDetails', params: { id: 'ep' } });
   });
 
+  it('mark as played button asks the page to mark the hero item, and spins while it does', async () => {
+    details.set('ep', async () => episode);
+    const { hero } = await mountHero(episode);
+    const button = hero.get('[data-hero-played]');
+    expect(button.attributes('aria-label')).toBe(t('home.markPlayed'));
+    await button.trigger('click');
+    expect(hero.emitted('markPlayed')).toHaveLength(1);
+    await hero.setProps({ marking: true });
+    expect(hero.get('[data-hero-played]').attributes('disabled')).toBeDefined();
+    expect(hero.get('[data-hero-played] svg').classes()).toContain('animate-spin');
+  });
+
   it('renders no backdrop image when the item has none', async () => {
     details.set('mv', async () => movie);
     const { hero } = await mountHero(movie);

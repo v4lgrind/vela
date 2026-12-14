@@ -98,6 +98,20 @@ describe('DesktopSidebar', () => {
     expect(document.activeElement).toBe(input);
   });
 
+  it('ignores Ctrl+K while a modal dialog is open (full-screen player, sheets)', async () => {
+    const { wrapper, router } = await mountAt('/libraries');
+    const push = vi.spyOn(router, 'push');
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    document.body.appendChild(dialog);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+    expect(document.activeElement).not.toBe(wrapper.get('input[type="search"]').element);
+    expect(push).not.toHaveBeenCalled();
+    dialog.remove();
+    wrapper.unmount();
+  });
+
   it('collapse button switches to icons and back', async () => {
     const { wrapper } = await mountAt('/libraries');
     await wrapper.get('[data-sidebar-toggle]').trigger('click');

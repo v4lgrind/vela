@@ -2,7 +2,7 @@
   <!-- --shell-bottom: space the nav bar and mini player take, for fixed page parts (A–Z index). -->
   <!-- inert behind the full-screen music player: out of reach of taps, focus and TalkBack. -->
   <div :style="{ marginLeft: shellStyle.marginLeft, marginRight: shellStyle.marginRight, '--shell-bottom': shellStyle.paddingBottom ?? '0px' }"
-    :inert="(isAuthenticated && audioStore.isExpanded) || undefined">
+    :inert="behindPlayer">
     <!-- Library lists stay alive while an item opened from them is shown, so
          going back keeps their loaded pages and scroll position. -->
     <router-view v-slot="{ Component }">
@@ -12,10 +12,11 @@
     </router-view>
   </div>
   <!-- Desktop (>= 1280px): sidebar, full-width player bar and queue/lyrics panel replace the nav and mini player. -->
+  <!-- They stay mounted behind the full-screen player (inert), so the page keeps its width and scroll. -->
   <template v-if="desktop">
-    <DesktopSidebar v-if="showBottomNav" :style="{ '--player-bar': playerBarSpace }" />
-    <DesktopSidePanel v-if="panelOpen" :style="{ '--player-bar': playerBarSpace }" />
-    <DesktopPlayerBar v-if="playerVisible" />
+    <DesktopSidebar v-if="desktopShell.sidebarVisible.value" :style="{ '--player-bar': desktopShell.playerBarSpace.value }" :inert="behindPlayer" />
+    <DesktopSidePanel v-if="desktopShell.panelOpen.value" :style="{ '--player-bar': desktopShell.playerBarSpace.value }" :inert="behindPlayer" />
+    <DesktopPlayerBar v-if="desktopShell.playerVisible.value" :inert="behindPlayer" />
   </template>
   <template v-else>
     <MiniAudioPlayer
@@ -48,9 +49,8 @@ import { useDpadNavigation } from "@/composables/useDpadNavigation";
 import { usePlatform } from "@/composables/usePlatform";
 import { useBottomNavVisible } from "@/composables/useBottomNav";
 import { useWideLayout } from "@/composables/useWideLayout";
-import { useDesktopLayout } from "@/composables/useDesktopLayout";
-import { usePlayerPanel } from "@/composables/usePlayerPanel";
-import { contentStyle, desktopContentStyle } from "@/utils/shellLayout";
+import { useDesktopShell } from "@/composables/useDesktopShell";
+import { contentStyle } from "@/utils/shellLayout";
 import { App as CapacitorApp } from "@capacitor/app";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import { NativeVideo } from "@/plugins/NativeVideoPlugin";
@@ -197,29 +197,17 @@ onMounted(async () => {
   }
 });
 
-const { desktop, sidebarWide } = useDesktopLayout();
-const { panel } = usePlayerPanel();
-// Desktop player bar: hidden on the video player and behind the full-screen music player.
-const playerVisible = computed(() =>
-  isAuthenticated.value && audioStore.isMiniPlayerVisible && !audioStore.isExpanded && route.name !== 'Player');
-const panelOpen = computed(() => playerVisible.value && panel.value !== 'none');
+const desktopShell = useDesktopShell();
+const desktop = desktopShell.desktop;
+// Behind the full-screen music player: out of reach of taps, focus and TalkBack.
+const behindPlayer = computed(() => (isAuthenticated.value && audioStore.isExpanded) || undefined);
 
 const shellStyle = computed<Record<string, string>>(() => {
-  if (!desktop.value) {
-    return contentStyle({
-      navVisible: showBottomNav.value,
-      wide: wide.value,
-      miniVisible: audioStore.isMiniPlayerVisible && !audioStore.isExpanded,
-    });
-  }
-  const style = desktopContentStyle({
-    sidebarWide: sidebarWide.value,
-    panelOpen: panelOpen.value,
-    playerVisible: playerVisible.value,
+  if (desktop.value) return desktopShell.style.value;
+  return contentStyle({
+    navVisible: showBottomNav.value,
+    wide: wide.value,
+    miniVisible: audioStore.isMiniPlayerVisible && !audioStore.isExpanded,
   });
-  // No sidebar on login or the video player: the page keeps the full width.
-  return showBottomNav.value ? style : { ...style, marginLeft: '0px' };
 });
-// Height the player bar takes, for the sidebar and panel bottoms (fixed siblings of the page).
-const playerBarSpace = computed(() => (playerVisible.value ? shellStyle.value.paddingBottom : '0px'));
 </script>

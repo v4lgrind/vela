@@ -40,12 +40,4 @@ describe('DesktopSidePanel', () => {
     usePlayerPanel().toggle('lyrics');
     expect(mountPanel().text()).toContain(i18n.global.t('audio.noLyrics'));
   });
-
-  it('closes the panel when the player goes away', async () => {
-    usePlayerPanel().toggle('queue');
-    mountPanel();
-    useAudioPlayerStore().isMiniPlayerVisible = false;
-    await nextTick();
-    expect(usePlayerPanel().panel.value).toBe('none');
-  });
 });

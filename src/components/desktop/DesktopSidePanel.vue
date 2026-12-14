@@ -31,7 +31,7 @@
 
 <script setup lang="ts">
 import { MicVocal, X } from 'lucide-vue-next';
-import { computed, watch } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import AudioLyrics from '@/components/AudioLyrics.vue';
@@ -53,5 +53,4 @@ const { panel, close } = usePlayerPanel();
 const lyrics = useTrackLyrics(computed(() => audioStore.currentTrack?.id));
 
 // Stopping the music (✕, account switch) takes the panel away with the player bar.
-watch(() => audioStore.isMiniPlayerVisible, (visible) => { if (!visible) close(); });
 </script>

@@ -116,6 +116,8 @@ function search() {
 
 function onShortcut(e: KeyboardEvent) {
   if (e.key.toLowerCase() !== 'k' || !(e.ctrlKey || e.metaKey)) return;
+  // A modal (full-screen player, sheet, dialog) owns the keyboard: the sidebar behind it stays put.
+  if (document.querySelector('[role="dialog"][aria-modal="true"], [role="dialog"][data-state="open"]')) return;
   e.preventDefault();
   if (searchInput.value) searchInput.value.focus();
   else router.push({ name: 'search' });

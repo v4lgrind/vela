@@ -96,35 +96,9 @@
     <!-- Queue -->
     <div v-else class="flex-1 flex flex-col overflow-hidden">
       <h3 class="text-lg font-semibold mb-3">{{ t('audio.queue') }}</h3>
-      <div data-queue-scroll class="flex-1 overflow-y-auto flex flex-col gap-0.5 scrollbar-hide">
-        <div
-          v-for="(track, i) in audioStore.queue"
-          :key="`${track.id}-${i}`"
-          data-queue-row
-          class="flex items-center gap-2 pl-1 pr-1 py-1.5 rounded-lg cursor-pointer hover:bg-white/5"
-          :class="[
-            i === audioStore.currentIndex && 'bg-accent-purple/15',
-            dragFrom === i ? 'relative z-10 bg-surface-raised shadow-lg' : 'transition-transform duration-150',
-          ]"
-          :style="{ transform: `translateY(${rowShift(i)}px)` }"
-          @click="jumpToTrack(i)"
-        >
-          <button data-no-swipe :aria-label="t('audio.dragToReorder')" class="size-10 flex items-center justify-center text-text-subtle touch-none cursor-grab shrink-0"
-            @click.stop @pointerdown="onDragStart($event, i)" @pointermove="onDragMove" @pointerup="onDragEnd" @pointercancel="onDragEnd">
-            <GripVertical class="size-5" />
-          </button>
-          <div class="flex-1 min-w-0">
-            <div class="font-semibold text-text-heading truncate" :class="i === audioStore.currentIndex && 'text-accent-purple-light'">{{ track.name }}</div>
-            <div class="text-xs text-text-muted truncate">{{ track.artist }}</div>
-          </div>
-          <Button v-if="i !== audioStore.currentIndex" variant="ghost" size="icon" :aria-label="t('audio.removeFromQueue')"
-            class="size-10 rounded-full text-text-subtle hover:bg-white/10 shrink-0"
-            @click.stop="audioStore.removeFromQueue(i)">
-            <X class="size-5" />
-          </Button>
-        </div>
-      </div>
+      <AudioQueueList />
     </div>
+
     <!-- Bottom bar: lyrics, output, queue (always three slots, so nothing moves between tracks) -->
     <div class="flex shrink-0 items-center justify-around pt-3">
       <Button variant="ghost" size="icon" :aria-label="t('audio.lyrics')" :disabled="!lyrics"
@@ -167,25 +141,24 @@ import { useI18n } from 'vue-i18n';
 import { ref, computed, watch } from 'vue';
 import { useRetryWhileFailed } from '@/composables/useRetryWhileFailed';
 import { useTrackFavorite } from '@/composables/useTrackFavorite';
+import { useTrackLyrics } from '@/composables/useTrackLyrics';
 import { useAudioPlayerStore } from '@/store/audio-player-store';
 import { useImageUrl } from '@/composables/useBackend';
-import { useSessionStore } from '@/store/session-store';
 import { formatTime } from '@/utils/helpers';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { audioPlayerService } from '@/services/audioPlayerService';
 import AirPlayDialog from '@/components/AirPlayDialog.vue';
 import AudioLyrics from '@/components/AudioLyrics.vue';
+import AudioQueueList from '@/components/music/AudioQueueList.vue';
 import NowPlayingMenu from '@/components/music/NowPlayingMenu.vue';
 import SleepTimerSheet from '@/components/music/SleepTimerSheet.vue';
 import { sleepRemaining } from '@/utils/sleepTimer';
 import { useNow } from '@vueuse/core';
-import type { Lyrics } from '@/domain';
-import { Airplay, Cast, ChevronDown, Heart, Moon, GripVertical, ListMusic, MicVocal, SkipBack, SkipForward, Play, Pause, Repeat, Repeat1, Shuffle, Volume2, Volume1, VolumeX, X } from 'lucide-vue-next';
+import { Airplay, Cast, ChevronDown, Heart, Moon, ListMusic, MicVocal, SkipBack, SkipForward, Play, Pause, Repeat, Repeat1, Shuffle, Volume2, Volume1, VolumeX } from 'lucide-vue-next';
 
 const { t } = useI18n();
 const audioStore = useAudioPlayerStore();
-const session = useSessionStore();
 const imageUrl = useImageUrl();
 
 const showQueue = ref(false);
@@ -221,21 +194,8 @@ useRetryWhileFailed(artFailed, () => {
 });
 
 // Lyrics replace the cover; the button only shows when the track has some.
-const lyrics = ref<Lyrics | null>(null);
+const lyrics = useTrackLyrics(computed(() => currentTrack.value?.id));
 const showLyrics = ref(false);
-
-watch(() => currentTrack.value?.id, async (id) => {
-  lyrics.value = null;
-  if (!id) return;
-  try {
-    const backend = session.backend;
-    if (!backend?.capabilities.lyrics) return;
-    const found = await backend.music.lyrics(id);
-    if (currentTrack.value?.id === id) lyrics.value = found;
-  } catch {
-    // Offline, or the server could not be reached.
-  }
-}, { immediate: true });
 
 function toggleLyrics() {
   showLyrics.value = showQueue.value || !showLyrics.value;
@@ -276,51 +236,4 @@ function onSwipeEnd() {
   sheetOffset.value = 0;
 }
 
-function jumpToTrack(index: number) {
-  audioStore.jumpTo(index);
-}
-
-// --- Drag to reorder: the dragged row follows the finger, rows it passes
-// slide out of the way, and the move is committed on release.
-const dragFrom = ref<number | null>(null);
-const dragTo = ref<number | null>(null);
-const dragOffset = ref(0);
-let dragStartY = 0;
-let rowHeight = 0;
-
-function onDragStart(e: PointerEvent, index: number) {
-  const handle = e.currentTarget as HTMLElement;
-  rowHeight = (handle.closest('[data-queue-row]') as HTMLElement).offsetHeight + 2;
-  handle.setPointerCapture(e.pointerId);
-  dragStartY = e.clientY;
-  dragOffset.value = 0;
-  dragFrom.value = index;
-  dragTo.value = index;
-}
-
-function onDragMove(e: PointerEvent) {
-  if (dragFrom.value === null) return;
-  dragOffset.value = e.clientY - dragStartY;
-  const target = dragFrom.value + Math.round(dragOffset.value / rowHeight);
-  dragTo.value = Math.max(0, Math.min(audioStore.queue.length - 1, target));
-}
-
-function onDragEnd() {
-  if (dragFrom.value !== null && dragTo.value !== null) {
-    audioStore.moveInQueue(dragFrom.value, dragTo.value);
-  }
-  dragFrom.value = null;
-  dragTo.value = null;
-  dragOffset.value = 0;
-}
-
-function rowShift(index: number): number {
-  const from = dragFrom.value;
-  const to = dragTo.value;
-  if (from === null || to === null) return 0;
-  if (index === from) return dragOffset.value;
-  if (from < to && index > from && index <= to) return -rowHeight;
-  if (from > to && index >= to && index < from) return rowHeight;
-  return 0;
-}
 </script>

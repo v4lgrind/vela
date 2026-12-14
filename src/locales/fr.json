@@ -123,6 +123,8 @@
     "cover": "Pochette",
     "closePlayer": "Fermer le lecteur",
     "nowPlaying": "Lecture en cours",
+    "upNext": "Suivant",
+    "noLyrics": "Pas de paroles pour ce titre",
     "queue": "File d'attente",
     "lyrics": "Paroles",
     "dragToReorder": "Glisser pour réordonner",

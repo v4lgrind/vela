@@ -123,6 +123,8 @@
     "cover": "Cover",
     "closePlayer": "Close player",
     "nowPlaying": "Now playing",
+    "upNext": "Up next",
+    "noLyrics": "No lyrics for this track",
     "queue": "Queue",
     "lyrics": "Lyrics",
     "dragToReorder": "Drag to reorder",

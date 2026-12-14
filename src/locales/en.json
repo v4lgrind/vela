@@ -37,6 +37,14 @@
     "Audio": "Audio",
     "Person": "Person"
   },
+  "desktop": {
+    "search": "Search",
+    "searchShortcut": "Ctrl K",
+    "searchShortcutMac": "⌘ K",
+    "myLibraries": "My libraries",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar"
+  },
   "nav": {
     "home": "Home",
     "library": "Library",

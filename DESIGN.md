@@ -204,7 +204,7 @@ A near-monochrome night palette with a single star-blue accent; the media artwor
 
 ### Hierarchy
 - **Headline** (700, 28px, 1.15; 34px at ≥ 1024px): page titles (`text-page` / `text-page-wide`). Clamped to two lines, or one line in compact headers (20px).
-- **Title** (600, 17px, 1.3): section headings above rails and lists (`text-section`), empty-state titles.
+- **Title** (600, 17px, 1.3; 22px / 1.25 at ≥ 1280px): section headings above rails and lists (`text-section`, `text-section-desktop`), empty-state titles.
 - **Body** (400, 15px, 1.45): list rows, descriptions, settings labels (`text-body`). Overviews keep to about 65ch.
 - **Control** (500, 14px): button and input text.
 - **Caption** (400–500, 13px, 1.35): metadata lines, subtitles under page titles, "See all" links, chips (`text-caption`).
@@ -219,7 +219,7 @@ A near-monochrome night palette with a single star-blue accent; the media artwor
 
 - **Page frame:** `AppPage` adds a 16px side gutter on phones, 24px at ≥ 768px and `clamp(24px, 2.5vw, 48px)` at ≥ 1280px (`gutter-desktop`), plus top padding of the status-bar inset + 12px. Content pages can cap at 1200px centered.
 - **Sections:** `Section` stacks with a 32px gap (`spacing-section`); the header row has the title on the left and an optional action or "See all" link (44px tall) on the right.
-- **Media rails:** `MediaRail` bleeds out to the screen edges (`-mx-gutter`), keeps a 12px gap between cards and snaps each card to the gutter (`snap-x`, `scroll-px-gutter`). On phones and tablets rails swipe and have no arrow buttons; desktop rails (≥ 1280px) get hover arrows.
+- **Media rails:** `MediaRail` bleeds out to the screen edges (`-mx-gutter`), keeps a 12px gap between cards and snaps each card to the gutter (`snap-x`, `scroll-px-gutter`). On phones and tablets rails swipe and have no arrow buttons. At ≥ 1280px a rail given a `shape` stops bleeding and shows whole cards only: posters and squares 7 per row, at least 180px; 16:9 cards 5 per row, at least 280px; 24px gap; the count steps down with the content width (container queries). Every desktop rail gets 44px round arrows on hover (Night Surface, hairline, floating shadow), centered on the artwork, hidden at either end; one click scrolls one page. Section headers then carry a "See all" link with an arrow on the right.
 - **Grids:** library grids use 2:3 poster cells (128px wide in rails, 144px at ≥ 640px). Library tiles on Home are 16:9.
 - **Navigation chrome:** on phones and portrait tablets, a floating bottom bar inset 12px from each side and floating 4px above the gesture inset. At ≥ 1024px (landscape tablet) it becomes a 72px left rail that starts below the status bar.
 - **Desktop shell (≥ 1280px):** a left sidebar (240px wide from 1440px, a 72px icon rail below; the user can force either, remembered), a full-width 88px player bar at the bottom in place of the mini player, and a 360px queue/lyrics panel on the right that pushes the page instead of covering it. The page keeps clear of all three (`desktopContentStyle`).
@@ -294,6 +294,12 @@ Soft and touchable: comfortable to press, with quiet press feedback.
 
 ### Empty State
 - A centered 48px Lucide icon in Dust Text (stroke 1.5), a title-size heading, body text in Haze Text (max ~24rem) and an optional action.
+
+### Hero (home, desktop)
+- At ≥ 1280px the latest item in progress opens the home page; with nothing in progress there is no hero and the page header stays. The item is left out of the "Continue watching" rail.
+- `clamp(460px, 62vh, 860px)` tall, bleeding to the page edges and under the status bar; the backdrop fades into the background from the bottom and from the left (never literal black, so the day theme reads).
+- Eyebrow (13px, 600, uppercase, Star Blue), title `clamp(40px, 3.4vw, 68px)` 700, episode line 20px, meta caption (year · two genres · duration), overview 3 lines ≤ 62ch, progress bar 280px with the time left.
+- Buttons 50px tall, 16px corners: "Resume" Star Blue (min 200px), "Details" heading color at 12% with blur. Cast/AirPlay and refresh sit top right as over-image buttons.
 
 ### Hero (detail page)
 - A full-bleed blurred backdrop under the status bar, faded into the background by `item-page-overlay`. Over-image controls float on it. Title and metadata use theme tokens, never hard-coded white, so the day theme stays readable.

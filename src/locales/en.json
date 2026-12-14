@@ -121,6 +121,19 @@
       "label": "View",
       "grid": "Grid",
       "list": "List"
+    },
+    "table": {
+      "title": "Title",
+      "genre": "Genre",
+      "year": "Year",
+      "duration": "Duration",
+      "added": "Added",
+      "album": "Album",
+      "artist": "Artist",
+      "playlist": "Playlist",
+      "content": "Content",
+      "albums": "Albums",
+      "watched": "Watched"
     }
   },
   "audio": {

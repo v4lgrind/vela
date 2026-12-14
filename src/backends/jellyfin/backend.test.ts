@@ -61,6 +61,8 @@ describe('Jellyfin backend: catalog', () => {
     expect(params.getAll('includeItemTypes')).toEqual(['Movie', 'Series', 'MusicAlbum', 'BoxSet']);
     expect(params.getAll('filters')).toEqual(['IsUnplayed', 'IsFavorite']);
     expect(params.getAll('genres')).toEqual(['Drame', 'Thriller']);
+    // The desktop table shows the genre, the date added and the counts.
+    expect(params.getAll('fields')).toEqual(['Genres', 'DateCreated', 'ChildCount']);
   });
 
   it('sorts songs by album and by duration', async () => {

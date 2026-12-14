@@ -201,7 +201,8 @@
         </MusicContextMenu>
       </ul>
 
-      <!-- List view -->
+      <!-- List view: a table on desktop, rows on phones and tablets -->
+      <LibraryTable v-else-if="desktop" :items="items" :variant="tableVariant" />
       <ul v-else class="list-none p-0 m-0 flex flex-col">
         <MusicContextMenu v-for="item in items" :key="item.id" :target="item.kind === 'album' ? albumTarget(item) : undefined">
         <li class="select-none">
@@ -298,6 +299,7 @@ import { Toggle } from '@/components/ui/toggle';
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer';
 import { AppPage, PageHeader } from '@/components/layout';
 import AlphaIndex from '@/components/AlphaIndex.vue';
+import LibraryTable from '@/components/library/LibraryTable.vue';
 import LibraryToolbar from '@/components/library/LibraryToolbar.vue';
 import { useDesktopLayout } from '@/composables/useDesktopLayout';
 import { formatDuration } from '@/i18n/format';
@@ -308,7 +310,7 @@ import { useMetadataCacheStore } from '@/store/metadata-cache-store';
 import { useOfflineArtwork } from '@/composables/useOfflineArtwork';
 import { shuffleAround } from '@/utils/audioQueue';
 import { downloadedTracks, downloadsInLibrary, localGenres, localLibraryPage } from '@/utils/offlineLibrary';
-import { showAlphaIndex, SONG_SORTS, SORT_OPTIONS, sortForView } from '@/utils/libraryView';
+import { itemRoute, showAlphaIndex, SONG_SORTS, SORT_OPTIONS, sortForView } from '@/utils/libraryView';
 
 const { t } = useI18n();
 const backend = useBackend();
@@ -413,17 +415,17 @@ function selectMusicTab(tab: MusicTab) {
   onFilterChange();
 }
 
+const tableVariant = computed(() => {
+  if (!isMusicLibrary.value) return 'video' as const;
+  return musicTab.value === 'artists' || musicTab.value === 'playlists' ? musicTab.value : 'albums' as const;
+});
+
 const SQUARE_KINDS = new Set<MediaItem['kind']>(['track', 'album', 'artist', 'playlist']);
 
 function isSquare(item: MediaItem): boolean {
   return SQUARE_KINDS.has(item.kind);
 }
 
-function itemRoute(item: MediaItem) {
-  return item.kind === 'collection'
-    ? { name: 'libraryItem', params: { id: item.id, name: item.title } }
-    : { name: 'ItemDetails', params: { id: item.id } };
-}
 
 function playSongs(index: number) {
   audioStore.playAlbum(songs.value.map((song) => trackToAudioTrack(song)), index);

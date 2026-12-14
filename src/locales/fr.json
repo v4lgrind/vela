@@ -121,6 +121,19 @@
       "label": "Affichage",
       "grid": "Grille",
       "list": "Liste"
+    },
+    "table": {
+      "title": "Titre",
+      "genre": "Genre",
+      "year": "Année",
+      "duration": "Durée",
+      "added": "Ajouté le",
+      "album": "Album",
+      "artist": "Artiste",
+      "playlist": "Playlist",
+      "content": "Contenu",
+      "albums": "Albums",
+      "watched": "Vu"
     }
   },
   "audio": {

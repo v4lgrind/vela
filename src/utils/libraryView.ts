@@ -1,4 +1,6 @@
-import type { SortField } from '@/domain';
+import type { RouteLocationRaw } from 'vue-router';
+
+import type { MediaItem, SortField } from '@/domain';
 
 /** Sorts the songs tab offers (its table headers). */
 export const SONG_SORTS: SortField[] = ['title', 'album', 'duration'];
@@ -29,4 +31,11 @@ export function genresLabel(selected: string[]): { first: string; more: number }
 export function showAlphaIndex(o: { desktop: boolean; charts: boolean; sortBy: SortField; count: number; hasMore: boolean; letter: string }): boolean {
   if (o.desktop || o.charts || o.sortBy !== 'title') return false;
   return o.count >= 30 || o.hasMore || o.letter !== '';
+}
+
+/** A collection opens as a listing; everything else opens its detail page. */
+export function itemRoute(item: MediaItem): RouteLocationRaw {
+  return item.kind === 'collection'
+    ? { name: 'libraryItem', params: { id: item.id, name: item.title } }
+    : { name: 'ItemDetails', params: { id: item.id } };
 }

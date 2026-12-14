@@ -76,6 +76,8 @@ function queryFilters(query: LibraryQuery): Query {
     nameStartsWith: query.filter.letter,
     sortBy: [SORT_BY[query.sort.by]],
     sortOrder: [query.sort.order === 'asc' ? 'Ascending' : 'Descending'],
+    // Shown by the desktop library table.
+    fields: ['Genres', 'DateCreated', 'ChildCount'],
     startIndex: query.offset,
     limit: query.limit,
   };

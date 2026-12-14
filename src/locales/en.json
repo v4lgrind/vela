@@ -113,7 +113,15 @@
       "shuffleFailed": "Could not start shuffle"
     },
     "downloaded": "Downloaded",
-    "offlineLocked": "Offline: the filter stays on."
+    "offlineLocked": "Offline: the filter stays on.",
+    "sortLabel": "Sort:",
+    "order": "Order: {order}",
+    "genresMore": "+{n}",
+    "view": {
+      "label": "View",
+      "grid": "Grid",
+      "list": "List"
+    }
   },
   "audio": {
     "sleep": {

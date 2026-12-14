@@ -9,3 +9,18 @@ const SONG_ONLY = new Set<SortField>(['album', 'duration']);
 export function sortForView(songs: boolean, by: SortField): SortField {
   return !songs && SONG_ONLY.has(by) ? 'title' : by;
 }
+
+/** The sorts every library offers (sheet on phones, "Trier" menu on desktop). */
+export const SORT_OPTIONS: { value: SortField; label: string }[] = [
+  { value: 'title', label: 'library.sort.name' },
+  { value: 'releaseDate', label: 'library.sort.releaseDate' },
+  { value: 'dateAdded', label: 'library.sort.dateAdded' },
+  { value: 'rating', label: 'library.sort.rating' },
+  { value: 'playCount', label: 'library.sort.playCount' },
+  { value: 'random', label: 'library.sort.random' },
+];
+
+/** Desktop genres button: "Thriller", "Thriller +1"; null when no genre is picked. */
+export function genresLabel(selected: string[]): { first: string; more: number } | null {
+  return selected.length ? { first: selected[0], more: selected.length - 1 } : null;
+}

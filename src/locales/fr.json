@@ -113,7 +113,15 @@
       "shuffleFailed": "Impossible de lancer la lecture aléatoire"
     },
     "downloaded": "Téléchargés",
-    "offlineLocked": "Hors ligne : le filtre reste activé."
+    "offlineLocked": "Hors ligne : le filtre reste activé.",
+    "sortLabel": "Trier :",
+    "order": "Ordre : {order}",
+    "genresMore": "+{n}",
+    "view": {
+      "label": "Affichage",
+      "grid": "Grille",
+      "list": "Liste"
+    }
   },
   "audio": {
     "sleep": {

@@ -19,8 +19,14 @@
 
     <MusicCharts v-if="showCharts" :library-id="libraryId" class="flex-1" />
 
-    <!-- Quick toggle, active filters summary, view mode, sort & filter sheet -->
-    <section v-if="!showCharts" class="mb-4 flex items-center gap-2">
+    <LibraryToolbar v-if="desktop && !showCharts" :music="isMusicLibrary" :songs="showSongList" :offline="isOffline"
+      :downloaded="downloadedOnly" :unplayed="unplayedOnly" :favorites="favoritesOnly"
+      :genres="availableGenres" :selected-genres="selectedGenres" :sort-by="sortBy" :sort-order="sortOrder" :view-mode="viewMode"
+      @toggle-downloaded="toggleDownloaded" @toggle-unplayed="toggleUnplayed" @toggle-favorites="toggleFavorites"
+      @toggle-genre="toggleGenre" @reset="resetQuickFilters" @sort="setSort" @order="setOrder" @view="setViewMode" />
+
+    <!-- Phones and tablets: quick toggle, active filters summary, view mode, sort & filter sheet -->
+    <section v-else-if="!showCharts" class="mb-4 flex items-center gap-2">
       <Toggle variant="outline" class="shrink-0 gap-1.5" :model-value="localMode" :disabled="isOffline"
         @update:model-value="toggleDownloaded">
         <WifiOff v-if="isOffline" /><DownloadIcon v-else /> {{ t('library.downloaded') }}
@@ -291,6 +297,8 @@ import { Toggle } from '@/components/ui/toggle';
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer';
 import { AppPage, PageHeader } from '@/components/layout';
 import AlphaIndex from '@/components/AlphaIndex.vue';
+import LibraryToolbar from '@/components/library/LibraryToolbar.vue';
+import { useDesktopLayout } from '@/composables/useDesktopLayout';
 import { formatDuration } from '@/i18n/format';
 import { Play, Check, Download as DownloadIcon, Loader2, SlidersHorizontal, LayoutGrid, List, Shuffle, EyeOff, Heart, Star, WifiOff } from 'lucide-vue-next';
 import { useOfflineStore } from '@/store/offline-store';
@@ -299,7 +307,7 @@ import { useMetadataCacheStore } from '@/store/metadata-cache-store';
 import { useOfflineArtwork } from '@/composables/useOfflineArtwork';
 import { shuffleAround } from '@/utils/audioQueue';
 import { downloadedTracks, downloadsInLibrary, localGenres, localLibraryPage } from '@/utils/offlineLibrary';
-import { SONG_SORTS, sortForView } from '@/utils/libraryView';
+import { SONG_SORTS, SORT_OPTIONS, sortForView } from '@/utils/libraryView';
 
 const { t } = useI18n();
 const backend = useBackend();
@@ -313,6 +321,7 @@ const audioStore = useAudioPlayerStore();
 const toast = useToast();
 const prefs = usePreferencesStore();
 const route = useRoute();
+const { desktop } = useDesktopLayout();
 const router = useRouter();
 // Fixed for this instance: App.vue keeps it alive (keyed by path) while an
 // item opened from it changes the route.
@@ -339,14 +348,6 @@ const sortOrder = ref<'asc' | 'desc'>('asc');
 const unplayedOnly = ref(false);
 const favoritesOnly = ref(false);
 const selectedGenres = ref<string[]>([]);
-const SORT_OPTIONS: { value: SortField; label: string }[] = [
-  { value: 'title', label: 'library.sort.name' },
-  { value: 'releaseDate', label: 'library.sort.releaseDate' },
-  { value: 'dateAdded', label: 'library.sort.dateAdded' },
-  { value: 'rating', label: 'library.sort.rating' },
-  { value: 'playCount', label: 'library.sort.playCount' },
-  { value: 'random', label: 'library.sort.random' },
-];
 const SORT_ORDERS = [
   { value: 'asc' as const, label: 'library.ascending', arrow: '↑' },
   { value: 'desc' as const, label: 'library.descending', arrow: '↓' },
@@ -537,6 +538,9 @@ const viewMode = computed(() => prefs.libraryViewMode);
 function toggleViewMode() {
   prefs.libraryViewMode = prefs.libraryViewMode === 'grid' ? 'list' : 'grid';
 }
+function setViewMode(mode: 'grid' | 'list') {
+  prefs.libraryViewMode = mode;
+}
 
 // A-Z sidebar
 const alphabet = ['#', ...Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i))];
@@ -709,6 +713,17 @@ function resetFilters() {
   selectedGenres.value = [];
   nameStartsWith.value = '';
   loadPage();
+}
+
+/** Desktop "Réinitialiser": the filters shown in the toolbar; sort and view stay. */
+function resetQuickFilters() {
+  const leaveDownloaded = downloadedOnly.value && !isOffline.value;
+  if (leaveDownloaded) downloadedOnly.value = false;
+  unplayedOnly.value = false;
+  favoritesOnly.value = false;
+  selectedGenres.value = [];
+  if (leaveDownloaded) loadGenres();
+  onFilterChange();
 }
 
 /** A series plays its next episode (details page offline or when none is left). */

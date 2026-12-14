@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { SONG_SORTS, sortForView } from './libraryView';
+import { genresLabel, SONG_SORTS, sortForView } from './libraryView';
 
 describe('sortForView', () => {
   it('keeps song-only sorts on the songs tab and falls back to the title elsewhere', () => {
@@ -9,5 +9,13 @@ describe('sortForView', () => {
     expect(sortForView(false, 'album')).toBe('title');
     expect(sortForView(false, 'duration')).toBe('title');
     expect(sortForView(false, 'dateAdded')).toBe('dateAdded');
+  });
+});
+
+describe('genresLabel', () => {
+  it('names the first picked genre and counts the others', () => {
+    expect(genresLabel([])).toBeNull();
+    expect(genresLabel(['Thriller'])).toEqual({ first: 'Thriller', more: 0 });
+    expect(genresLabel(['Thriller', 'Drame', 'Action'])).toEqual({ first: 'Thriller', more: 2 });
   });
 });

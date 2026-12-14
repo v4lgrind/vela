@@ -14,10 +14,22 @@ Branch `v4lgrind/desktop-appearance`, one commit per task, not pushed.
   and `MediaRail`. `DESIGN.md` updated (desktop shell, sidebar, player bar, rail arrows rule).
 
 ## Verified
-- `npx vitest run`: 579/579. `npm run build`: OK.
+- `npx vitest run`: 582/582 after the review fixes. `npm run build`: OK.
 - Real app on Jellyfin 12.4.0 (container `vela-e2e-jf`, user vela/vela), Playwright screenshots
   at 2560/1920/1440/1300/1024/390, both themes, queue and lyrics panel, forced icon rail.
   At 1024 and 390 the layout is identical to `main` (only glyph anti-aliasing differs).
+
+## Final review (fresh reviewer)
+- 0 Critical, 2 Important, both fixed in `3d4c1fc` with tests:
+  - the queue panel never auto-closed in the app (its watcher died with the panel's `v-if`):
+    the shell now owns it (`useDesktopShell`);
+  - opening the full-screen player unmounted the sidebar and panel, so the page behind reflowed
+    by up to 600 px: they now stay mounted and inert behind it. Ctrl+K ignores an open modal.
+- Deferred minors (for later lots or polish): queue hovers `bg-white/5` invisible in day theme;
+  no `loading="lazy"` on queue covers; queue rows not keyboard-operable; lyrics tab flashes
+  "no lyrics" while loading; no way to stop music on desktop (no ✕, spec silent); A–Z index
+  under the open panel (lot 3 removes it); sidebar search keeps the last query; toasts over the
+  bar's volume.
 
 ## Gotchas
 - `App.vue` renders the sidebar and panel as siblings of the page wrapper: `--player-bar` is
@@ -26,6 +38,6 @@ Branch `v4lgrind/desktop-appearance`, one commit per task, not pushed.
   (`wrapper.get('.snap-x')`), `wrapper.classes()` returns `[]`.
 
 ## Next
-1. Final whole-branch review of lot 1, then finish the branch (no push without the user's OK).
+1. Lot 1 reviewed and fixed. User decides: push + PR, or keep going on the branch with lot 2.
 2. Plans for lot 2 (home), lot 3 (library), lot 4 (detail).
 3. Deferred: mobile cover sizes, mobile A–Z index, desktop full-screen music player.

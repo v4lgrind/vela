@@ -5,9 +5,9 @@ import DetailHero from './DetailHero.vue';
 
 function mountHero(props: Record<string, unknown> = {}) {
   return mount(DetailHero, {
-    props: { backdrop: 'https://srv/bd.jpg', cover: 'https://srv/cover.jpg', coverShape: 'poster', ...props },
+    props: { backdrop: 'https://srv/bd.jpg', cover: 'https://srv/cover.jpg', coverShape: 'poster', kind: 'movie', ...props },
     slots: { top: '<button data-top>back</button>', default: '<h1>Dune</h1>' },
-    global: { stubs: { LazyImg: { props: ['src'], template: '<img :src="src" />' } } },
+    global: { stubs: { LazyImg: { props: ['src', 'kind'], template: '<img :src="src" :data-kind="kind" />' } } },
   });
 }
 
@@ -40,5 +40,15 @@ describe('DetailHero', () => {
     const hero = mountHero();
     expect(hero.find('[data-top]').exists()).toBe(true);
     expect(hero.get('h1').text()).toBe('Dune');
+  });
+
+  it('an item without artwork keeps the cover slot, showing the kind placeholder', () => {
+    const cover = mountHero({ cover: '', coverShape: 'square', kind: 'playlist' }).get('[data-cover] img');
+    expect(cover.attributes('src')).toBe('');
+    expect(cover.attributes('data-kind')).toBe('playlist');
+  });
+
+  it('the backdrop placeholder matches the item kind', () => {
+    expect(mountHero({ kind: 'album' }).get('[data-backdrop] img').attributes('data-kind')).toBe('album');
   });
 });

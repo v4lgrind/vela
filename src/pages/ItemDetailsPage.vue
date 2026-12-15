@@ -64,7 +64,7 @@
             </DefineHeroTitle>
             <DefineHeroActions>
                         <!-- Actions -->
-                        <div class="flex flex-wrap items-center gap-2.5 mb-4">
+                        <div class="flex flex-wrap items-center gap-2.5 mb-4 xl:gap-3">
                             <button v-if="isPlayable(item)" @click="playMedia()"
                                 class="flex-1 min-w-[180px] md:flex-none md:min-w-[280px] md:px-8 flex items-center justify-center gap-2 h-[50px] rounded-2xl xl:rounded-full bg-accent-purple text-accent-ink font-semibold text-body active:scale-[0.98] transition cursor-pointer">
                                 <Play class="size-4 fill-current stroke-none" />
@@ -96,7 +96,7 @@
                             <!-- Download (single item) -->
                             <button v-if="isItemDownloaded && !isDownloading" @click="deleteDownload"
                                 :aria-label="t('detail.downloadedDelete')"
-                                class="flex items-center justify-center size-[50px] rounded-2xl xl:rounded-full bg-accent-purple/15 border border-accent-purple/40 text-accent-purple active:scale-95 transition cursor-pointer">
+                                class="flex items-center justify-center size-[50px] rounded-2xl xl:rounded-full bg-accent-purple/15 border border-accent-purple/40 text-accent-purple active:scale-95 xl:border-transparent xl:bg-text-heading/12 xl:backdrop-blur-md transition cursor-pointer">
                                 <Check class="size-5" />
                             </button>
                             <button v-else-if="canDownload(item) && !isItemDownloaded && !isDownloading" @click="handleDownload"
@@ -106,7 +106,7 @@
                             </button>
                             <button v-if="isDownloading" @click="cancelDownload"
                                 :aria-label="t('detail.downloadingCancel', { percent: downloadProgress })"
-                                class="flex items-center justify-center size-[50px] rounded-2xl xl:rounded-full bg-surface border border-border-default text-accent-purple active:scale-95 transition cursor-pointer">
+                                class="flex items-center justify-center size-[50px] rounded-2xl xl:rounded-full bg-surface border border-border-default text-accent-purple active:scale-95 xl:border-transparent xl:bg-text-heading/12 xl:backdrop-blur-md transition cursor-pointer">
                                 <Loader2 class="size-5 animate-spin" />
                             </button>
 
@@ -128,7 +128,7 @@
                                 :aria-label="item.user.played ? t('detail.markAllUnwatched') : t('detail.markAllWatched')"
                                 class="flex items-center justify-center size-[50px] rounded-2xl xl:rounded-full border active:scale-95 transition cursor-pointer"
                                 :class="item.user.played
-                                    ? 'bg-accent-purple/15 border-accent-purple/40 text-accent-purple'
+                                    ? 'bg-accent-purple/15 border-accent-purple/40 text-accent-purple xl:border-transparent xl:bg-text-heading/12 xl:backdrop-blur-md'
                                     : 'bg-surface border-border-default text-text-heading xl:border-transparent xl:bg-text-heading/12 xl:backdrop-blur-md'">
                                 <Loader2 v-if="togglingWatched" class="size-5 animate-spin" />
                                 <Check v-else class="size-5" />
@@ -141,7 +141,7 @@
                                 :aria-label="item.user.played ? t('common.markUnwatched') : t('common.markWatched')"
                                 class="flex items-center justify-center size-[50px] rounded-2xl xl:rounded-full border active:scale-95 transition cursor-pointer"
                                 :class="item.user.played
-                                    ? 'bg-accent-purple/15 border-accent-purple/40 text-accent-purple'
+                                    ? 'bg-accent-purple/15 border-accent-purple/40 text-accent-purple xl:border-transparent xl:bg-text-heading/12 xl:backdrop-blur-md'
                                     : 'bg-surface border-border-default text-text-heading xl:border-transparent xl:bg-text-heading/12 xl:backdrop-blur-md'">
                                 <Loader2 v-if="togglingWatched" class="size-5 animate-spin" />
                                 <Check v-else class="size-5" />
@@ -170,7 +170,7 @@
                         <!-- Genres -->
                         <div v-if="genres.length" class="flex flex-wrap gap-2 mb-4">
                             <span v-for="g in genres" :key="g"
-                                class="px-3.5 py-1.5 rounded-full text-xs font-medium text-text-primary bg-surface-hover xl:inline-flex xl:h-8 xl:items-center xl:px-3 xl:py-0 xl:text-[13px] xl:border xl:border-border-default xl:bg-text-heading/8">
+                                class="px-3.5 py-1.5 rounded-full text-xs font-medium text-text-primary bg-surface-hover xl:inline-flex xl:h-8 xl:items-center xl:px-3 xl:py-0 xl:text-[13px] xl:border xl:border-border-default xl:bg-text-heading/8 xl:text-text-body">
                                 {{ g }}
                             </span>
                         </div>
@@ -190,8 +190,8 @@
 
             <!-- ── CINEMATIC HERO ────────────────────────────── -->
             <Dialog v-model:open="showMediaInfo">
-                <DetailHero v-if="desktop" :backdrop="desktopBackdrop" :cover="desktopCover"
-                    :cover-shape="heroCover(item.kind)" :blur-backdrop="!backdropUrl">
+                <DetailHero v-if="desktop" :backdrop="desktopBackdrop.src" :cover="desktopCover"
+                    :cover-shape="heroCover(item.kind)" :blur-backdrop="desktopBackdrop.blur" :kind="item.kind">
                     <template #top><TopButtons /></template>
                     <HeroTitle />
                     <div class="mt-6"><HeroActions /></div>
@@ -534,7 +534,7 @@ import type { Album, Credit, Episode, ImageRef, ImageSize, LibraryQuery, MediaIt
 import { useBackend, useImageUrl } from '@/composables/useBackend';
 import { useDesktopLayout } from '@/composables/useDesktopLayout';
 import { detailHeroSizes } from '@/utils/imageSize';
-import { heroCover, playerQuery } from '@/utils/detailView';
+import { heroBackdrop, heroCover, playerQuery } from '@/utils/detailView';
 import DetailHero from '@/components/detail/DetailHero.vue';
 import { useOfflineStore } from '@/store/offline-store';
 import { useAudioPlayerStore, type AudioTrack } from '@/store/audio-player-store';
@@ -824,8 +824,7 @@ watch(() => route.params.id, load);
 
 // ── Hero ─────────────────────────────────────────────────────────────────────
 
-const SQUARE_KINDS = new Set<MediaItem['kind']>(['album', 'track', 'artist', 'playlist']);
-const isSquareArtwork = computed(() => !!item.value && SQUARE_KINDS.has(item.value.kind));
+const isSquareArtwork = computed(() => !!item.value && heroCover(item.value.kind) === 'square');
 
 const posterUrl = computed(() => {
     const media = item.value;
@@ -849,11 +848,12 @@ const heroImageUrl = computed(() => backdropUrl.value || posterUrl.value);
 /** Desktop: the cover left of the info (none for episodes); without fan art the cover, blurred, is the backdrop. */
 const desktopCover = computed(() => {
     const media = item.value;
-    const shape = media && heroCover(media.kind);
-    if (!media || !shape || shape === 'none') return '';
+    if (!media) return '';
+    const shape = heroCover(media.kind);
+    if (shape === 'none') return '';
     return artUrl(media.id, media.images.poster, DESKTOP_COVER[shape]);
 });
-const desktopBackdrop = computed(() => backdropUrl.value || desktopCover.value || posterUrl.value);
+const desktopBackdrop = computed(() => heroBackdrop({ backdrop: backdropUrl.value, cover: desktopCover.value, fallback: posterUrl.value }));
 
 // Square cover art cropped to a 16:10 hero looks broken; show it whole over a
 // blurred copy of itself instead.

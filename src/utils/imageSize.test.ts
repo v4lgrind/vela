@@ -50,6 +50,7 @@ describe('detailHeroSizes', () => {
     const { still, backdrop, poster } = detailHeroSizes(true);
     expect(still).toEqual({ width: 1920, height: 1080 });
     expect(backdrop).toEqual({ width: 1920, height: 1080 });
-    expect(poster).toEqual({ width: 1280, height: 1920 });
+    // The desktop hero shows its own 320 px cover; the poster only backs phones.
+    expect(poster).toEqual({ width: 640, height: 960 });
   });
 });

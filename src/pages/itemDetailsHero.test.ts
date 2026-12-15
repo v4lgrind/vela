@@ -24,8 +24,8 @@ describe('ItemDetailsPage hero', () => {
     const src = readFileSync(resolve(__dirname, 'ItemDetailsPage.vue'), 'utf8');
     const desktop = src.slice(src.indexOf('<DetailHero v-if="desktop"'), src.indexOf('</DetailHero>'));
     for (const block of ['<TopButtons />', '<HeroTitle />', '<HeroActions />', '<HeroDetails />']) expect(desktop).toContain(block);
-    const sections = src.slice(src.indexOf('SECTIONS'), src.indexOf('SECTIONS') + 200);
-    expect(sections).toContain('xl:max-w-none xl:px-gutter-desktop');
+    // The div right after the SECTIONS marker holds the rails.
+    expect(src).toMatch(/SECTIONS[^\n]*\n\s*<div class="[^"]*xl:max-w-none xl:px-gutter-desktop[^"]*">/);
   });
 });
 

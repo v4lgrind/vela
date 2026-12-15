@@ -13,3 +13,13 @@ export function playerQuery(resumeMs: number, fromStart: boolean): { startMs?: s
   if (fromStart) return { startMs: '0' };
   return resumeMs > 0 ? { startMs: String(Math.round(resumeMs)) } : {};
 }
+
+/**
+ * Desktop hero background: the fan art; without it the cover blurred into a colour wash; without a cover
+ * (episodes) the fallback (their still) stays sharp, being the page's only picture.
+ */
+export function heroBackdrop(art: { backdrop: string; cover: string; fallback: string }): { src: string; blur: boolean } {
+  if (art.backdrop) return { src: art.backdrop, blur: false };
+  if (art.cover) return { src: art.cover, blur: true };
+  return { src: art.fallback, blur: false };
+}

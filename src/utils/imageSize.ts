@@ -35,6 +35,6 @@ export function homeImageSizes(desktop: boolean): { poster: ImageSize; resume: I
  */
 export function detailHeroSizes(desktop: boolean): { still: ImageSize; backdrop: ImageSize; poster: ImageSize } {
   return desktop
-    ? { still: { width: 1920, height: 1080 }, backdrop: { width: 1920, height: 1080 }, poster: { width: 1280, height: 1920 } }
+    ? { still: { width: 1920, height: 1080 }, backdrop: { width: 1920, height: 1080 }, poster: { width: 640, height: 960 } }
     : { still: { width: 960, height: 540 }, backdrop: { width: 960, height: 540 }, poster: { width: 640, height: 960 } };
 }

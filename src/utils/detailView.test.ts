@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { heroCover, playerQuery } from './detailView';
+import { heroBackdrop, heroCover, playerQuery } from './detailView';
 
 describe('heroCover', () => {
   it('episodes have no cover: the info sits on the gutter', () => {
@@ -27,5 +27,19 @@ describe('playerQuery', () => {
 
   it('nothing to resume: no start position', () => {
     expect(playerQuery(0, false)).toEqual({});
+  });
+});
+
+describe('heroBackdrop', () => {
+  it('fan art wins, sharp', () => {
+    expect(heroBackdrop({ backdrop: 'bd', cover: 'cv', fallback: 'fb' })).toEqual({ src: 'bd', blur: false });
+  });
+
+  it('no fan art: the cover, blurred into a colour wash', () => {
+    expect(heroBackdrop({ backdrop: '', cover: 'cv', fallback: 'fb' })).toEqual({ src: 'cv', blur: true });
+  });
+
+  it('no fan art and no cover (episodes): their still, sharp — it is the only picture', () => {
+    expect(heroBackdrop({ backdrop: '', cover: '', fallback: 'still' })).toEqual({ src: 'still', blur: false });
   });
 });

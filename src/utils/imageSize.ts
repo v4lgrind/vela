@@ -18,3 +18,13 @@ export function deviceImageSize(cssSize: ImageSize, devicePixelRatio = globalThi
   if (cssSize.height) scaled.height = Math.round(cssSize.height * scale);
   return scaled;
 }
+
+/**
+ * Home rail artwork, in CSS px. Phones: fixed w-36 posters and w-52 resume cards. Desktop: the fluid
+ * rails fill the content width, ~295 px posters and ~423 px resume cards at 2560 px.
+ */
+export function homeImageSizes(desktop: boolean): { poster: ImageSize; resume: ImageSize } {
+  return desktop
+    ? { poster: { width: 300, height: 450 }, resume: { width: 448, height: 252 } }
+    : { poster: { width: 144, height: 216 }, resume: { width: 208, height: 117 } };
+}

@@ -160,7 +160,7 @@
             <div data-art :class="lib.kind === 'music' && 'xl:aspect-square'"
               class="relative rounded-xl overflow-hidden bg-surface-raised mb-1.5 aspect-[2/3]
                         group-hover:-translate-y-1 group-hover:shadow-xl transition-all duration-200">
-              <LazyImg :src="imageUrl(item.images.poster, POSTER)" :alt="item.title" :kind="item.kind"
+              <LazyImg :src="imageUrl(item.images.poster, imageSizes.poster)" :alt="item.title" :kind="item.kind"
                 class="block w-full h-full object-cover" />
               <!-- Download badge -->
               <div v-if="offlineStore.isItemDownloaded(item.id)"
@@ -206,8 +206,10 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { playedPercent, remainingMs } from '@/domain';
-import type { Episode, ImageSize, Library, MediaItem } from '@/domain';
+import type { Episode, Library, MediaItem } from '@/domain';
 import { useBackend, useImageUrl } from '@/composables/useBackend';
+import { useDesktopLayout } from '@/composables/useDesktopLayout';
+import { homeImageSizes } from '@/utils/imageSize';
 import { useHomeStore } from '@/store/home-store';
 import { useLibrariesStore } from '@/store/libraries-store';
 import { useSessionStore } from '@/store/session-store';
@@ -233,8 +235,8 @@ const downloadStore = useDownloadStore();
 const router = useRouter();
 
 // Rendered sizes in CSS px (useImageUrl scales them to the screen density).
-const POSTER: ImageSize = { width: 144, height: 216 }; // w-36 rail card
-const RESUME_IMAGE: ImageSize = { width: 208, height: 117 }; // w-52 16:9 card
+const { desktop } = useDesktopLayout();
+const imageSizes = computed(() => homeImageSizes(desktop.value));
 const RESUME_LIMIT = 12;
 const UP_NEXT_LIMIT = 20;
 const LATEST_LIMIT = 10;
@@ -314,7 +316,7 @@ async function loadMedia(force = false) {
 
 /** Wide art for the resume rows: the item's backdrop (series backdrop for episodes), else its still or poster. */
 function resumeImageUrl(item: MediaItem): string {
-  return imageUrl(item.images.backdrop ?? item.images.thumb ?? item.images.poster, RESUME_IMAGE);
+  return imageUrl(item.images.backdrop ?? item.images.thumb ?? item.images.poster, imageSizes.value.resume);
 }
 
 function resumeTitle(item: MediaItem): string {

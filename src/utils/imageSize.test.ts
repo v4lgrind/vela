@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { deviceImageSize } from './imageSize';
+import { deviceImageSize, homeImageSizes } from './imageSize';
 
 describe('deviceImageSize', () => {
   it('scales CSS pixels by the screen density', () => {
@@ -22,5 +22,19 @@ describe('deviceImageSize', () => {
 
   it('leaves an empty size empty (original image)', () => {
     expect(deviceImageSize({}, 3)).toEqual({});
+  });
+});
+
+describe('homeImageSizes', () => {
+  it('phones and tablets: the w-36 poster and w-52 resume card', () => {
+    expect(homeImageSizes(false)).toEqual({ poster: { width: 144, height: 216 }, resume: { width: 208, height: 117 } });
+  });
+
+  it('desktop: the fluid rail cards at 2560 px (~295 px posters, ~423 px resume cards)', () => {
+    const { poster, resume } = homeImageSizes(true);
+    expect(poster.width).toBeGreaterThanOrEqual(295);
+    expect(resume.width).toBeGreaterThanOrEqual(423);
+    expect(poster.height! / poster.width!).toBeCloseTo(1.5);
+    expect(resume.width! / resume.height!).toBeCloseTo(16 / 9, 1);
   });
 });

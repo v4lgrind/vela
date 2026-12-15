@@ -298,6 +298,13 @@ Soft and touchable: comfortable to press, with quiet press feedback.
 - **Tables (list view):** films and series `Titre · Genre · Année · Durée · Ajouté le`; albums `Album · Artiste · Année`; playlists and artists add their count column only when the server sends it. 40px thumbnails (2:3, square, round for artists), hairline rows, `surface-hover` on hover, the whole row opens the item.
 - **Songs table:** `# · Titre (cover, artist) · Album · ♥ · Durée` (clock header). Titre, Album and Durée headers sort (second click flips the order). On hover or keyboard focus the number becomes ▶; double-click or Enter plays from that song; the playing song is Star Blue; ♥ shows on hover (always when liked) and is hidden offline; right click keeps the music menu. No sort menu nor view switch on that tab.
 
+### Detail (desktop, ≥ 1280px)
+- **Hero:** full-bleed backdrop, `min-height: clamp(520px, 72vh, 900px)`, faded into the background from the bottom and behind the info on the left (theme tokens). Without fan art the cover, blurred, is the backdrop; an episode keeps its still sharp. Cover on the left (`clamp(220px, 14vw, 320px)`: 2:3 poster, square for music, none for episodes), then breadcrumb, title `clamp(40px, 3.2vw, 64px)`, facts with outlined tags, actions (pill primary, 50px glass round buttons, accent when on), progress, overview ≤ 70ch, 32px genre pills, uppercase credit labels. The blocks are the phone ones (`createReusableTemplate`), laid out by `DetailHero`.
+- **« Depuis le début »:** next to « Reprendre à … » for a started movie or episode, on every size; opens the player at 0 (offline too).
+- **Series:** season tabs (the next-up season open first) and the episode grid inline, « Télécharger la saison N » on the section head. Cards: 16:9 still `clamp(200px, 12vw, 280px)`, É#, title, duration, 3-line synopsis, watched/downloaded marks, progress; ▶, download and watched show on hover with a mouse and stay visible on touch tablets. The season page uses the same grid.
+- **Album / playlist:** the songs table, album mode for albums (`# · Titre · ♥ · Durée`, track numbers, no cover, no sorting), playlists keep covers in their own order. « Autres albums de <artiste> » is a square rail on every size.
+- **Rails:** cast as round photos (10 per row of 120px+, then 8, 6, 5, 4 so every photo stays whole; faces framed at 30 % of the portrait), « Dans la même veine » shaped like the home poster rails.
+
 ### Empty State
 - A centered 48px Lucide icon in Dust Text (stroke 1.5), a title-size heading, body text in Haze Text (max ~24rem) and an optional action.
 

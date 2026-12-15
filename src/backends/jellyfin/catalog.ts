@@ -35,6 +35,10 @@ const SORT_BY: Record<SortField, string> = {
   rating: 'CommunityRating',
   playCount: 'PlayCount',
   random: 'Random',
+  album: 'Album',
+  duration: 'Runtime',
+  // Albums grouped by artist, each artist's albums by name.
+  artist: 'AlbumArtist,SortName',
 };
 
 const TYPES_BY_VIEW: Partial<Record<LibraryView, string[]>> = {
@@ -72,8 +76,10 @@ function queryFilters(query: LibraryQuery): Query {
     filters,
     genres: query.filter.genres,
     nameStartsWith: query.filter.letter,
-    sortBy: [SORT_BY[query.sort.by]],
+    sortBy: SORT_BY[query.sort.by].split(','),
     sortOrder: [query.sort.order === 'asc' ? 'Ascending' : 'Descending'],
+    // Shown by the desktop library table.
+    fields: ['Genres', 'DateCreated'],
     startIndex: query.offset,
     limit: query.limit,
   };
@@ -100,7 +106,11 @@ export function createJellyfinCatalog(client: JellyfinClient): CatalogPort {
       return toPage(await client.get('/Artists/AlbumArtists', { userId, parentId: libraryId, enableUserData: true, ...common }));
     }
     if (query.view === 'playlists') {
-      return toPage(await items({ recursive: true, includeItemTypes: ['Playlist'], mediaTypes: ['Audio'], ...common, filters: undefined, genres: undefined }));
+      // The playlists table shows a track count; ChildCount costs a query per item, so only here.
+      return toPage(await items({
+        recursive: true, includeItemTypes: ['Playlist'], mediaTypes: ['Audio'], ...common,
+        fields: [...(common.fields as string[]), 'ChildCount'], filters: undefined, genres: undefined,
+      }));
     }
     return toPage(await items({ parentId: libraryId, recursive: true, includeItemTypes: TYPES_BY_VIEW[query.view], ...common }));
   }

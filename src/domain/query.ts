@@ -2,7 +2,8 @@ import type { ItemKind } from './media';
 
 export type LibraryView = 'items' | 'artists' | 'albums' | 'tracks' | 'playlists';
 
-export type SortField = 'title' | 'releaseDate' | 'dateAdded' | 'rating' | 'playCount' | 'random';
+/** `album` and `duration` sort songs (the desktop songs table headers). */
+export type SortField = 'title' | 'releaseDate' | 'dateAdded' | 'rating' | 'playCount' | 'random' | 'album' | 'duration' | 'artist';
 
 export interface LibraryQuery {
   view: LibraryView;

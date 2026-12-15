@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark" data-side="auto" data-panel="none" data-active="films" data-kind="movie">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette desktop · 4 · Fiche détail</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_desktop.css">
+</head>
+<body>
+<div class="app" id="app">
+  <main class="page page--detail" id="page"></main>
+</div>
+<div class="dialog-scrim" id="mediaInfo" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="infoT">
+    <h2 id="infoT">Infos média</h2>
+    <p class="sub">Dune : Deuxième partie</p>
+    <h4>Vidéo</h4>
+    <div class="kv"><div><span>Codec</span><b>HEVC Main 10</b></div><div><span>Résolution</span><b>3840 × 1606</b></div><div><span>HDR</span><b>HDR10</b></div><div><span>Débit</span><b>42,3 Mb/s</b></div></div>
+    <h4>Source</h4>
+    <div class="kv"><div><span>Conteneur</span><b>MKV</b></div><div><span>Taille</span><b>54,8 Go</b></div><div><span>Audio</span><b>TrueHD Atmos 7.1 · Anglais</b></div><div><span>Sous-titres</span><b>Français, Anglais</b></div></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:24px"><button class="btn btn-secondary" data-close-info style="height:44px">Fermer</button></div>
+  </div>
+</div>
+<script src="_desktop.js"></script>
+<script>
+const root = document.documentElement;
+const icon = (id, cls = '') => `<svg class="i ${cls}"><use href="#i-${id}"/></svg>`;
+const S = { season: 2, watched: false, liked: true };
+
+const people = [['Timothée Chalamet','Paul Atréides'],['Zendaya','Chani'],['Rebecca Ferguson','Jessica'],['Javier Bardem','Stilgar'],['Josh Brolin','Gurney Halleck'],['Austin Butler','Feyd-Rautha'],['Florence Pugh','Irulan'],['Dave Bautista','Rabban'],['Christopher Walken','L\'Empereur'],['Léa Seydoux','Margot Fenring'],['Stellan Skarsgård','Baron Harkonnen'],['Charlotte Rampling','Mohiam']];
+const similar = ['Blade Runner 2049','Arrival','Interstellar','Annihilation','Prisoners','Sicario','Gravity','Tenet','Moon','Ex Machina','Children of Men','Solaris'];
+
+const sectionRail = (title, cls, items) => `
+  <section class="section">
+    <div class="section-head"><h3>${title}</h3></div>
+    <div class="rail-wrap">
+      <button class="rail-btn prev" aria-label="Précédent" hidden>${icon('left')}</button>
+      <div class="rail ${cls}">${items}</div>
+      <button class="rail-btn next" aria-label="Suivant">${icon('right')}</button>
+    </div>
+  </section>`;
+const castRail = () => sectionRail('Distribution', 'people', people.map(([n, r], i) => `<div class="person"><div class="art" style="background:${art(i + 4)}"></div><div class="t">${n}</div><div class="m">${r}</div></div>`).join(''));
+const similarRail = () => sectionRail('Dans la même veine', '', similar.map((t, i) => `<div class="card poster"><div class="art" style="background:${art(i + 2)}"></div><div class="t">${t}</div><div class="m">${2010 + (i * 3) % 15}</div></div>`).join(''));
+
+const topBar = `<div class="top">
+  <button class="over-btn" aria-label="Retour">${icon('left')}</button>
+  <div>
+    <button class="over-btn" aria-label="Cast" title="Cast / AirPlay">${icon('cast')}</button>
+    <button class="over-btn" data-open-info aria-label="Infos média" title="Infos média">${icon('info')}</button>
+  </div>
+</div>`;
+
+const KINDS = {
+  movie: () => `
+    <section class="dhero">
+      <div class="bd" style="background:${backdrop(9)}"></div>${topBar}
+      <div class="inner">
+        <div class="cover-lg" style="background:${art(0)}"></div>
+        <div class="dinfo">
+          <div class="crumb"><a href="#">Films</a></div>
+          <h1>Dune : Deuxième partie</h1>
+          <div class="facts"><span>2024</span><span>2 h 46</span><span class="tag">PG-13</span><span class="star">★ 8,1</span><span class="tag">4K</span><span class="tag">HDR10</span><span class="tag">Atmos</span></div>
+          <div class="dactions">
+            <button class="btn btn-primary">${icon('play', 'fill')}Reprendre à 1:02:14</button>
+            <button class="btn btn-secondary">Depuis le début</button>
+            <button class="glass on" aria-label="Téléchargé — supprimer" title="Téléchargé">${icon('download')}</button>
+            <button class="glass ${S.watched ? 'on' : ''}" data-watched aria-pressed="${S.watched}" aria-label="Marquer comme vu" title="Marquer comme vu">${icon('check')}</button>
+          </div>
+          <div class="dprog"><span class="t2"><i style="width:37%"></i></span>1 h 44 restantes</div>
+          <p class="doverview">Paul Atréides s'unit à Chani et aux Fremen pour mener la révolte contre ceux qui ont anéanti sa famille. Hanté par de sombres prémonitions, il se trouve confronté au plus grand des dilemmes : choisir entre l'amour de sa vie et le destin de l'univers.</p>
+          <div class="gchips"><span>Science-fiction</span><span>Aventure</span><span>Drame</span></div>
+          <div class="credits"><span><b>Réalisation</b>Denis Villeneuve</span><span><b>Studio</b>Legendary Pictures</span></div>
+        </div>
+      </div>
+    </section>
+    ${castRail()}${similarRail()}`,
+
+  series: () => {
+    const eps = [['Bonjour, Mme Cobel',52],['Goodbye, Mrs. Selvig',48],['Qui est vivant ?',55],['Des cœurs et des tirelires',49],['Une triste fête',52],['Attila',51],['Chikhai Bardo',46],['Doux Vitriol',53],['Le Bout du tunnel',57],['Cold Harbor',76]];
+    return `
+    <section class="dhero">
+      <div class="bd" style="background:${backdrop(3)}"></div>${topBar}
+      <div class="inner">
+        <div class="cover-lg" style="background:${art(5)}"></div>
+        <div class="dinfo">
+          <div class="crumb"><a href="#">Séries</a></div>
+          <h1>Severance</h1>
+          <div class="facts"><span>2022 – 2025</span><span>2 saisons</span><span class="tag">TV-MA</span><span class="star">★ 8,7</span><span class="tag">4K</span><span class="tag">Dolby Vision</span></div>
+          <div class="dactions">
+            <button class="btn btn-primary">${icon('play', 'fill')}Reprendre S2 · É5</button>
+            <button class="glass" aria-label="Tout télécharger" title="Télécharger la série">${icon('download')}</button>
+            <button class="glass ${S.watched ? 'on' : ''}" data-watched aria-pressed="${S.watched}" aria-label="Tout marquer comme vu" title="Tout marquer comme vu">${icon('check')}</button>
+          </div>
+          <p class="doverview">Les employés de Lumon Industries ont subi une procédure qui sépare chirurgicalement leurs souvenirs professionnels de leur vie privée. Quand un mystérieux collègue apparaît hors du bureau, Mark commence un voyage pour découvrir la vérité sur son travail.</p>
+          <div class="gchips"><span>Thriller</span><span>Science-fiction</span><span>Drame</span></div>
+          <div class="credits"><span><b>Création</b>Dan Erickson</span><span><b>Studio</b>Apple TV+</span></div>
+        </div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="section-head"><h3>Épisodes</h3><a class="see-all" href="#">Télécharger la saison ${S.season}${icon('download')}</a></div>
+      <div class="season-tabs">${[1, 2].map(n => `<button class="tgl" data-season="${n}" aria-pressed="${S.season === n}">Saison ${n}</button>`).join('')}</div>
+      <div class="ep-grid">${eps.slice(0, S.season === 1 ? 9 : 10).map(([t, d], i) => {
+        const seen = S.season === 1 || i < 4, cur = S.season === 2 && i === 4;
+        return `<div class="ep"><div class="art" style="background:${backdrop(i + S.season * 10)}">
+          ${cur ? '<div class="card"><div class="pbar"><i style="width:38%"></i></div></div>' : ''}
+          ${seen ? `<span class="watched">${icon('check')}</span>` : ''}</div>
+          <div class="tx"><div class="hd"><span class="n">É${i + 1}</span><span class="tt">${t}</span><span class="d">${d} min</span></div>
+          <p>Mark et ses collègues découvrent que les couloirs de Lumon cachent bien plus que des bureaux, pendant qu'à l'extérieur, leurs « externes » tentent de comprendre ce qui leur échappe.</p>
+          <div class="ic">${i % 3 === 0 ? `<span class="on" title="Téléchargé">${icon('download')}</span>` : ''}</div></div></div>`;
+      }).join('')}</div>
+    </section>
+    ${castRail()}${similarRail()}`;
+  },
+
+  album: () => {
+    const tracks = [['Give Life Back to Music','4:34'],['The Game of Love','5:21'],['Giorgio by Moroder','9:04'],['Within','3:48'],['Instant Crush','5:37'],['Lose Yourself to Dance','5:53'],['Touch','8:18'],['Get Lucky','6:09'],['Beyond','4:50'],['Motherboard','5:41'],['Fragments of Time','4:39'],['Doin\' It Right','4:11'],['Contact','6:21']];
+    return `
+    <section class="dhero">
+      <div class="bd" style="background:${backdrop(14)}"></div>${topBar}
+      <div class="inner">
+        <div class="cover-lg sq" style="background:${art(13)}"></div>
+        <div class="dinfo">
+          <div class="crumb"><a href="#">Musique</a> · Album</div>
+          <h1>Random Access Memories</h1>
+          <div class="by"><a href="#">Daft Punk</a></div>
+          <div class="facts"><span>2013</span><span>13 titres</span><span>1 h 14</span><span class="tag">FLAC 24 bits</span></div>
+          <div class="dactions">
+            <button class="btn btn-primary">${icon('play', 'fill')}Lire l'album</button>
+            <button class="glass" aria-label="Aléatoire" title="Aléatoire">${icon('shuffle')}</button>
+            <button class="glass ${S.liked ? 'on' : ''}" data-like aria-pressed="${S.liked}" aria-label="J'aime" title="J'aime">${icon('heart', S.liked ? 'fill' : '')}</button>
+            <button class="glass" aria-label="Télécharger l'album" title="Télécharger l'album">${icon('download')}</button>
+          </div>
+          <div class="gchips"><span>Électronique</span><span>Disco</span><span>Funk</span></div>
+        </div>
+      </div>
+    </section>
+    <section class="section">
+      <table class="table"><thead><tr><th class="num">#</th><th>Titre</th><th class="like"></th><th class="dur">${icon('clock')}</th></tr></thead><tbody>
+        ${tracks.map(([t, d], i) => `<tr class="r ${i === 7 ? 'now' : ''}">
+          <td class="num"><span class="n">${i + 1}</span><span class="pl">${icon('play', 'fill')}</span></td>
+          <td><div class="who"><div class="tx"><div class="tt">${t}</div><div class="ss">Daft Punk${i === 7 ? ', Pharrell Williams, Nile Rodgers' : ''}</div></div></div></td>
+          <td class="like"><button class="${i === 7 ? 'on' : ''}" aria-label="J'aime">${icon('heart', i === 7 ? 'fill' : '')}</button></td>
+          <td class="dur">${d}</td></tr>`).join('')}</tbody></table>
+    </section>
+    ${sectionRail('Autres albums de Daft Punk', '', [['Discovery',2001],['Homework',1997],['Human After All',2005],['Alive 2007',2007],['TRON: Legacy',2010]].map(([t, y], i) => `<div class="card square"><div class="art" style="background:${art(i + 16)}"></div><div class="t">${t}</div><div class="m">${y}</div></div>`).join(''))}`;
+  },
+};
+
+function render() {
+  const page = document.getElementById('page');
+  page.innerHTML = KINDS[root.dataset.kind]();
+  document.querySelectorAll('.rail-wrap').forEach(w => {
+    const rail = w.querySelector('.rail'), prev = w.querySelector('.prev'), next = w.querySelector('.next');
+    const update = () => {
+      const a = rail.querySelector('.art');
+      if (a) w.style.setProperty('--arrow-top', (6 + a.offsetHeight / 2) + 'px');
+      prev.hidden = rail.scrollLeft <= 2;
+      next.hidden = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 2;
+    };
+    prev.onclick = () => rail.scrollBy({ left: -rail.clientWidth - 24 });
+    next.onclick = () => rail.scrollBy({ left: rail.clientWidth + 24 });
+    rail.addEventListener('scroll', update, { passive: true });
+    new ResizeObserver(update).observe(rail);
+  });
+}
+
+document.addEventListener('click', e => {
+  let el;
+  if ((el = e.target.closest('[data-season]'))) { S.season = +el.dataset.season; render(); }
+  else if (e.target.closest('[data-watched]')) { S.watched = !S.watched; render(); }
+  else if (e.target.closest('[data-like]')) { S.liked = !S.liked; render(); }
+  else if (e.target.closest('[data-open-info]')) document.getElementById("mediaInfo").hidden = false;
+  else if (e.target.closest('[data-close-info]') || e.target.id === "mediaInfo") document.getElementById("mediaInfo").hidden = true;
+});
+addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById("mediaInfo").hidden = true; });
+
+document.getElementById('hide').insertAdjacentHTML('beforebegin',
+  '<span>Type</span><div class="g" data-attr="kind"><button data-v="movie">Film</button><button data-v="series">Série</button><button data-v="album">Album</button></div>');
+const NAV = { movie: 'films', series: 'series', album: 'music' };
+let lastKind;
+document.addEventListener('mock:sync', () => {
+  if (root.dataset.kind === lastKind) return;
+  lastKind = root.dataset.kind;
+  document.querySelectorAll('[data-nav]').forEach(a => a.dataset.nav === NAV[lastKind] ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  render();
+});
+mockSync();
+</script>
+</body>
+</html>

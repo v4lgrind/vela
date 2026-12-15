@@ -479,6 +479,8 @@ class DownloadService {
     itemId: string,
     imageType: OfflineArtworkType = 'Primary',
   ): Promise<string | null> {
+    // A plain browser (dev preview) keeps files in IndexedDB: no URL an <img> can load.
+    if (!isDesktop && !Capacitor.isNativePlatform()) return null;
     const imgPath = `Vela/Images/${itemId}_${imageType}.jpg`;
     try {
       await this.statFile(imgPath);

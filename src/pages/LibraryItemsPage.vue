@@ -19,8 +19,14 @@
 
     <MusicCharts v-if="showCharts" :library-id="libraryId" class="flex-1" />
 
-    <!-- Quick toggle, active filters summary, view mode, sort & filter sheet -->
-    <section v-if="!showCharts" class="mb-4 flex items-center gap-2">
+    <LibraryToolbar v-if="desktop && !showCharts" :music="isMusicLibrary" :songs="showSongList" :offline="isOffline"
+      :downloaded="downloadedOnly" :unplayed="unplayedOnly" :favorites="favoritesOnly"
+      :genres="availableGenres" :selected-genres="selectedGenres" :sort-by="sortBy" :sort-order="sortOrder" :view-mode="viewMode"
+      :sort-choices="sortOptions(sortScope)" @toggle-downloaded="toggleDownloaded" @toggle-unplayed="toggleUnplayed" @toggle-favorites="toggleFavorites"
+      @toggle-genre="toggleGenre" @reset="resetQuickFilters" @sort="setSort" @order="setOrder" @view="setViewMode" />
+
+    <!-- Phones and tablets: quick toggle, active filters summary, view mode, sort & filter sheet -->
+    <section v-else-if="!showCharts" class="mb-4 flex items-center gap-2">
       <Toggle variant="outline" class="shrink-0 gap-1.5" :model-value="localMode" :disabled="isOffline"
         @update:model-value="toggleDownloaded">
         <WifiOff v-if="isOffline" /><DownloadIcon v-else /> {{ t('library.downloaded') }}
@@ -68,7 +74,7 @@
 
           <h3 class="text-label font-semibold uppercase tracking-wide text-text-muted">{{ t('library.sortBy') }}</h3>
           <div class="flex flex-wrap gap-2">
-            <Toggle v-for="option in SORT_OPTIONS" :key="option.value" variant="outline" size="sm"
+            <Toggle v-for="option in sortOptions(sortScope)" :key="option.value" variant="outline" size="sm"
               :model-value="sortBy === option.value" @update:model-value="setSort(option.value)">
               {{ t(option.label) }}
             </Toggle>
@@ -110,8 +116,11 @@
     </Drawer>
 
     <section v-if="!showCharts" class="flex-1 relative">
-      <!-- Songs: tap plays this page from that song -->
-      <ul v-if="showSongList" class="list-none p-0 m-0 flex flex-col">
+      <!-- Songs: a sortable table on desktop; on phones a tap plays this page from that song -->
+      <SongTable v-if="showSongList && desktop" :songs="songs" :current-id="audioStore.currentTrack?.id"
+        :sort-by="sortBy" :sort-order="sortOrder" :can-favorite="canFavorite"
+        @play="playSongs" @sort="sortSongs" @favorite="toggleSongFavorite" />
+      <ul v-else-if="showSongList" class="list-none p-0 m-0 flex flex-col">
         <MusicContextMenu v-for="(song, i) in songs" :key="song.id" :target="trackTarget(song)" :track="song">
         <li
           class="flex items-center gap-3 py-2 px-1 border-b border-border-default cursor-pointer active:opacity-80 select-none"
@@ -135,7 +144,8 @@
       </ul>
 
       <!-- Grid view -->
-      <ul v-else-if="viewMode === 'grid'" class="list-none p-0 m-0 grid grid-cols-3 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] sm:gap-4">
+      <ul v-else-if="viewMode === 'grid'" class="list-none p-0 m-0 grid grid-cols-3 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] sm:gap-4
+          xl:grid-cols-[repeat(auto-fill,minmax(max(180px,calc((100%-144px)/7)),1fr))] xl:gap-6">
         <MusicContextMenu v-for="item in items" :key="item.id" :target="item.kind === 'album' ? albumTarget(item) : undefined">
         <li class="group select-none">
           <!-- Poster with overlay -->
@@ -187,14 +197,15 @@
           </div>
 
           <div class="mt-1.5 px-0.5">
-            <div class="text-caption font-medium text-text-heading truncate" :title="item.title">{{ item.title }}</div>
-            <div v-if="item.year" class="text-label font-normal text-text-muted">{{ item.year }}</div>
+            <div class="text-caption font-medium text-text-heading truncate xl:mt-0.5 xl:text-body xl:font-semibold" :title="item.title">{{ item.title }}</div>
+            <div v-if="item.year" class="text-label font-normal text-text-muted xl:text-caption">{{ item.year }}</div>
           </div>
         </li>
         </MusicContextMenu>
       </ul>
 
-      <!-- List view -->
+      <!-- List view: a table on desktop, rows on phones and tablets -->
+      <LibraryTable v-else-if="desktop" :items="items" :variant="tableVariant" />
       <ul v-else class="list-none p-0 m-0 flex flex-col">
         <MusicContextMenu v-for="item in items" :key="item.id" :target="item.kind === 'album' ? albumTarget(item) : undefined">
         <li class="select-none">
@@ -291,6 +302,11 @@ import { Toggle } from '@/components/ui/toggle';
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer';
 import { AppPage, PageHeader } from '@/components/layout';
 import AlphaIndex from '@/components/AlphaIndex.vue';
+import LibraryTable from '@/components/library/LibraryTable.vue';
+import LibraryToolbar from '@/components/library/LibraryToolbar.vue';
+import SongTable from '@/components/library/SongTable.vue';
+import { useDesktopLayout } from '@/composables/useDesktopLayout';
+import { useSongFavorite } from '@/composables/useSongFavorite';
 import { formatDuration } from '@/i18n/format';
 import { Play, Check, Download as DownloadIcon, Loader2, SlidersHorizontal, LayoutGrid, List, Shuffle, EyeOff, Heart, Star, WifiOff } from 'lucide-vue-next';
 import { useOfflineStore } from '@/store/offline-store';
@@ -299,6 +315,10 @@ import { useMetadataCacheStore } from '@/store/metadata-cache-store';
 import { useOfflineArtwork } from '@/composables/useOfflineArtwork';
 import { shuffleAround } from '@/utils/audioQueue';
 import { downloadedTracks, downloadsInLibrary, localGenres, localLibraryPage } from '@/utils/offlineLibrary';
+import { itemRoute, letterOnLayout, showAlphaIndex, sortForView, sortLabel, sortOptions, type SortScope } from '@/utils/libraryView';
+
+// Every sort a saved state may hold (each tab's extra ones included).
+const KNOWN_SORTS = new Set([...sortOptions('songs'), ...sortOptions('albums')].map((option) => option.value));
 
 const { t } = useI18n();
 const backend = useBackend();
@@ -312,6 +332,7 @@ const audioStore = useAudioPlayerStore();
 const toast = useToast();
 const prefs = usePreferencesStore();
 const route = useRoute();
+const { desktop } = useDesktopLayout();
 const router = useRouter();
 // Fixed for this instance: App.vue keeps it alive (keyed by path) while an
 // item opened from it changes the route.
@@ -338,14 +359,6 @@ const sortOrder = ref<'asc' | 'desc'>('asc');
 const unplayedOnly = ref(false);
 const favoritesOnly = ref(false);
 const selectedGenres = ref<string[]>([]);
-const SORT_OPTIONS: { value: SortField; label: string }[] = [
-  { value: 'title', label: 'library.sort.name' },
-  { value: 'releaseDate', label: 'library.sort.releaseDate' },
-  { value: 'dateAdded', label: 'library.sort.dateAdded' },
-  { value: 'rating', label: 'library.sort.rating' },
-  { value: 'playCount', label: 'library.sort.playCount' },
-  { value: 'random', label: 'library.sort.random' },
-];
 const SORT_ORDERS = [
   { value: 'asc' as const, label: 'library.ascending', arrow: '↑' },
   { value: 'desc' as const, label: 'library.descending', arrow: '↓' },
@@ -354,6 +367,9 @@ const SORT_ORDERS = [
 // are up to ~200px wide: 3 columns on phones, auto-fill 150px+ on foldables/tablets.
 const POSTER: ImageSize = { width: 200, height: 300 };
 const SQUARE: ImageSize = { width: 200, height: 200 };
+// Desktop grid cells reach ~290px (7 columns of a wide screen).
+const POSTER_DESKTOP: ImageSize = { width: 300, height: 450 };
+const SQUARE_DESKTOP: ImageSize = { width: 300, height: 300 };
 const SONG_THUMB: ImageSize = { width: 48, height: 48 };
 const RANDOM_TRACKS = 300;
 
@@ -401,10 +417,23 @@ const showSongList = computed(() => isMusicLibrary.value && musicTab.value === '
 /** The Tops tab shows its own charts instead of the paged list and its filters. */
 const showCharts = computed(() => isMusicLibrary.value && musicTab.value === 'tops');
 
+/** Songs and albums tabs each have their own extra sorts (album/duration, album artist). */
+function scopeOf(tab: MusicTab): SortScope {
+  if (!isMusicLibrary.value) return 'other';
+  return tab === 'songs' || tab === 'albums' ? tab : 'other';
+}
+const sortScope = computed(() => scopeOf(musicTab.value));
+
 function selectMusicTab(tab: MusicTab) {
   musicTab.value = tab;
+  sortBy.value = sortForView(scopeOf(tab), sortBy.value);
   onFilterChange();
 }
+
+const tableVariant = computed(() => {
+  if (!isMusicLibrary.value) return 'video' as const;
+  return musicTab.value === 'artists' || musicTab.value === 'playlists' ? musicTab.value : 'albums' as const;
+});
 
 const SQUARE_KINDS = new Set<MediaItem['kind']>(['track', 'album', 'artist', 'playlist']);
 
@@ -412,11 +441,6 @@ function isSquare(item: MediaItem): boolean {
   return SQUARE_KINDS.has(item.kind);
 }
 
-function itemRoute(item: MediaItem) {
-  return item.kind === 'collection'
-    ? { name: 'libraryItem', params: { id: item.id, name: item.title } }
-    : { name: 'ItemDetails', params: { id: item.id } };
-}
 
 function playSongs(index: number) {
   audioStore.playAlbum(songs.value.map((song) => trackToAudioTrack(song)), index);
@@ -448,6 +472,17 @@ async function shuffleLibrary() {
   }
 }
 
+/** Songs table headers: one click sorts by the column, a second flips the order. */
+function sortSongs(sort: { by: SortField; order: 'asc' | 'desc' }) {
+  sortBy.value = sort.by;
+  sortOrder.value = sort.order;
+  onFilterChange();
+}
+
+const canFavorite = computed(() => !isOffline.value && !!session.backend?.capabilities.favorites && !!session.backend.userData.setFavorite);
+
+const { toggle: toggleSongFavorite } = useSongFavorite();
+
 function enqueueSong(song: Track, where: 'next' | 'end') {
   if (where === 'next') audioStore.playNext([trackToAudioTrack(song)]);
   else audioStore.addToQueue([trackToAudioTrack(song)]);
@@ -461,8 +496,7 @@ const activeFilterCount = computed(() =>
 const filterSummary = computed(() => {
   const parts: string[] = [];
   if (sortChanged.value) {
-    const sort = SORT_OPTIONS.find((o) => o.value === sortBy.value);
-    parts.push(`${sort ? t(sort.label) : sortBy.value} ${sortOrder.value === 'asc' ? '↑' : '↓'}`);
+    parts.push(`${t(sortLabel(sortBy.value))} ${sortOrder.value === 'asc' ? '↑' : '↓'}`);
   }
   if (!isMusicLibrary.value && favoritesOnly.value) parts.push(t('library.favorites'));
   if (selectedGenres.value.length) parts.push(selectedGenres.value.join(', '));
@@ -499,7 +533,7 @@ function restoreLibraryState() {
     const saved = sessionStorage.getItem(stateKey(libraryId.value));
     if (saved) {
       const state = JSON.parse(saved) as Partial<LibraryState>;
-      if (SORT_OPTIONS.some((option) => option.value === state.sortBy)) sortBy.value = state.sortBy!;
+      if (KNOWN_SORTS.has(state.sortBy!)) sortBy.value = state.sortBy!;
       if (state.sortOrder === 'asc' || state.sortOrder === 'desc') sortOrder.value = state.sortOrder;
       unplayedOnly.value = state.unplayedOnly === true;
       favoritesOnly.value = state.favoritesOnly === true;
@@ -535,12 +569,17 @@ const viewMode = computed(() => prefs.libraryViewMode);
 function toggleViewMode() {
   prefs.libraryViewMode = prefs.libraryViewMode === 'grid' ? 'list' : 'grid';
 }
+function setViewMode(mode: 'grid' | 'list') {
+  prefs.libraryViewMode = mode;
+}
 
 // A-Z sidebar
 const alphabet = ['#', ...Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i))];
 // Short lists don't need an index; keep it while a letter is applied so it can be changed or cleared.
-const showIndex = computed(() => !showCharts.value &&
-  sortBy.value === 'title' && (items.value.length >= 30 || hasMore.value || nameStartsWith.value !== ''));
+const showIndex = computed(() => showAlphaIndex({
+  desktop: desktop.value, charts: showCharts.value, sortBy: sortBy.value,
+  count: items.value.length, hasMore: hasMore.value, letter: nameStartsWith.value,
+}));
 
 function jumpToLetter(letter: string) {
   if (nameStartsWith.value === letter) {
@@ -560,7 +599,8 @@ const countLabel = computed(() => {
 
 /** Offline, the copy cached with the download (keyed by item id) wins. */
 function itemImageUrl(item: MediaItem) {
-  return artworkUrl(item.id, imageUrl(item.images.poster, isSquare(item) ? SQUARE : POSTER));
+  const size = isSquare(item) ? (desktop.value ? SQUARE_DESKTOP : SQUARE) : (desktop.value ? POSTER_DESKTOP : POSTER);
+  return artworkUrl(item.id, imageUrl(item.images.poster, size));
 }
 
 /** Songs show their album cover, cached offline under the album id. */
@@ -577,7 +617,7 @@ const VIEW_BY_TAB: Record<Exclude<MusicTab, 'tops'>, LibraryQuery['view']> = { a
 function libraryQuery(offset: number): LibraryQuery {
   return {
     view: isMusicLibrary.value && musicTab.value !== 'tops' ? VIEW_BY_TAB[musicTab.value] : 'items',
-    sort: { by: sortBy.value, order: sortOrder.value },
+    sort: { by: sortForView(sortScope.value, sortBy.value), order: sortOrder.value },
     filter: {
       unplayed: unplayedOnly.value && !isMusicLibrary.value,
       favorites: favoritesOnly.value,
@@ -709,6 +749,17 @@ function resetFilters() {
   loadPage();
 }
 
+/** Desktop "Réinitialiser": the filters shown in the toolbar; sort and view stay. */
+function resetQuickFilters() {
+  const leaveDownloaded = downloadedOnly.value && !isOffline.value;
+  if (leaveDownloaded) downloadedOnly.value = false;
+  unplayedOnly.value = false;
+  favoritesOnly.value = false;
+  selectedGenres.value = [];
+  if (leaveDownloaded) loadGenres();
+  onFilterChange();
+}
+
 /** A series plays its next episode (details page offline or when none is left). */
 async function playItem(item: MediaItem) {
   if (playingId.value) return;
@@ -748,6 +799,14 @@ onActivated(() => {
   if (!loading.value) loadPage();
 });
 
+// Desktop has no A–Z index to show or clear a letter: drop it when the window grows past 1280px.
+watch(desktop, (isDesktop) => {
+  const letter = letterOnLayout(isDesktop, nameStartsWith.value);
+  if (letter === nameStartsWith.value) return;
+  nameStartsWith.value = letter;
+  loadPage();
+});
+
 // Losing or getting back the connection switches between local and server data.
 watch(isOffline, () => {
   leavePlaylistsTab();
@@ -758,6 +817,7 @@ watch(items, (list) => { void preload(list.flatMap((item) => [item.id, item.kind
 
 onMounted(async () => {
   restoreLibraryState();
+  nameStartsWith.value = letterOnLayout(desktop.value, nameStartsWith.value);
   leavePlaylistsTab();
   loadGenres();
   // Needed to tell a music library apart (deep link / reload).

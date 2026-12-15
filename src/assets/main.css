@@ -40,6 +40,7 @@
   /* ── Layout & type scale (UI consolidation) ── */
   --spacing-gutter: 16px; /* page side gutter, phone */
   --spacing-gutter-wide: 24px; /* page side gutter, >= 768px */
+  --spacing-gutter-desktop: clamp(24px, 2.5vw, 48px); /* page side gutter, desktop >= 1280px */
   --spacing-section: 32px; /* vertical gap between page sections */
 
   --text-page: 28px;
@@ -48,6 +49,8 @@
   --text-page-wide--line-height: 1.15;
   --text-section: 17px;
   --text-section--line-height: 1.3;
+  --text-section-desktop: 22px; /* section titles, desktop >= 1280px */
+  --text-section-desktop--line-height: 1.25;
   --text-body: 15px;
   --text-body--line-height: 1.45;
   --text-caption: 13px;

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark" data-side="auto" data-panel="none" data-active="films" data-lib="films">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette desktop · 3 · Bibliothèque</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_desktop.css">
+</head>
+<body>
+<div class="app" id="app">
+  <main class="page" id="page"></main>
+</div>
+<script src="_desktop.js"></script>
+<script>
+const root = document.documentElement;
+const icon = (id, cls = '') => `<svg class="i ${cls}"><use href="#i-${id}"/></svg>`;
+
+// ── Data ──
+const GENRES = ['Action','Animation','Aventure','Comédie','Drame','Documentaire','Fantastique','Horreur','Policier','Romance','Science-fiction','Thriller'];
+const FILMS = ['Dune','Blade Runner 2049','Arrival','Interstellar','Her','Drive','Prisoners','Sicario','Enemy','Incendies','The Batman','Oppenheimer','Tenet','Gravity','Moon','Ex Machina','Annihilation','Children of Men','Mad Max: Fury Road','Parasite','Le Samouraï','Heat','Zodiac','Memento','Inception','Alien','Gattaca','Solaris']
+  .map((t, i) => ({ t, y: 1995 + (i * 7) % 30, g: GENRES[(i * 5) % GENRES.length], d: `${1 + (i % 2)} h ${10 + (i * 13) % 50}`, added: `${1 + (i * 3) % 28} nov. 2026`, dl: i % 6 === 2, seen: i % 4 === 1 }));
+const ALBUMS = [['Random Access Memories','Daft Punk'],['OutRun','Kavinsky'],['Currents','Tame Impala'],['Discovery','Daft Punk'],['Kid A','Radiohead'],['Blonde','Frank Ocean'],['Cross','Justice'],['Melodrama','Lorde'],['In Rainbows','Radiohead'],['Moon Safari','Air'],['Mezzanine','Massive Attack'],['Since I Left You','The Avalanches'],['Untrue','Burial'],['Vespertine','Björk'],['Homework','Daft Punk'],['Lonerism','Tame Impala'],['Talkie Walkie','Air'],['Woman','Justice'],['Dummy','Portishead'],['Selected Ambient Works','Aphex Twin'],['Ágætis byrjun','Sigur Rós']];
+const ARTISTS = ['Daft Punk','Kavinsky','Tame Impala','Radiohead','Frank Ocean','Justice','Lorde','Air','Massive Attack','The Avalanches','Burial','Björk','Portishead','Aphex Twin','Sigur Rós','Chromatics','Carpenter Brut','College','Desire','HOME','M83'];
+const SONGS = [['Nightcall','Kavinsky','OutRun','4:18'],['Get Lucky','Daft Punk','Random Access Memories','6:09'],['The Less I Know the Better','Tame Impala','Currents','3:36'],['One More Time','Daft Punk','Discovery','5:20'],['Everything in Its Right Place','Radiohead','Kid A','4:11'],['Nights','Frank Ocean','Blonde','5:07'],['D.A.N.C.E.','Justice','Cross','4:02'],['Green Light','Lorde','Melodrama','3:54'],['Reckoner','Radiohead','In Rainbows','4:50'],['La femme d\'argent','Air','Moon Safari','7:10'],['Teardrop','Massive Attack','Mezzanine','5:30'],['Since I Left You','The Avalanches','Since I Left You','4:21'],['Archangel','Burial','Untrue','3:58'],['Hidden Place','Björk','Vespertine','5:28'],['Around the World','Daft Punk','Homework','7:09'],['Feels Like We Only Go Backwards','Tame Impala','Lonerism','3:13'],['Cherry Blossom Girl','Air','Talkie Walkie','3:49'],['Roads','Portishead','Dummy','5:05'],['Xtal','Aphex Twin','Selected Ambient Works','4:54'],['Svefn-g-englar','Sigur Rós','Ágætis byrjun','10:04']];
+
+// ── State ──
+const S = { tab: 'albums', view: 'grid', sort: 'dateAdded', order: 'desc', dl: false, unseen: false, fav: false, genres: new Set(), menu: null, songSort: null };
+const SORTS = [['title','Titre'],['releaseDate','Date de sortie'],['dateAdded','Date d\'ajout'],['rating','Note'],['playCount','Nombre de lectures'],['random','Aléatoire']];
+const sortLabel = () => SORTS.find(s => s[0] === S.sort)[1];
+const isMusic = () => root.dataset.lib === 'music';
+
+// ── Pieces ──
+function header() {
+  const count = isMusic() ? ({ albums: '21 albums', artists: '21 artistes', songs: '1 284 morceaux', playlists: '8 playlists', tops: 'Tops' })[S.tab] : (S.genres.size || S.dl || S.unseen ? '37 titres sur 248' : '248 titres');
+  return `<div class="lib-head">
+    <button class="back" aria-label="Retour">${icon('left')}</button>
+    <div class="titles"><h1>${isMusic() ? 'Musique' : 'Films'}</h1><p>${count}</p></div>
+    ${isMusic() ? `<button class="round-2nd" aria-label="Lecture aléatoire de toute la bibliothèque" title="Tout en aléatoire">${icon('shuffle')}</button>` : ''}
+  </div>`;
+}
+function tabs() {
+  if (!isMusic()) return '';
+  return `<div class="tabs" role="tablist">${[['albums','Albums'],['artists','Artistes'],['songs','Morceaux'],['playlists','Playlists'],['tops','Tops']]
+    .map(([v, l]) => `<button role="tab" data-tab="${v}" aria-selected="${S.tab === v}">${l}</button>`).join('')}</div>`;
+}
+function toolbar() {
+  if (isMusic() && S.tab === 'tops') return '';
+  const g = [...S.genres];
+  const gLabel = g.length === 0 ? 'Genres' : g.length === 1 ? g[0] : `${g[0]} <span class="sub">+${g.length - 1}</span>`;
+  const any = S.dl || S.unseen || S.fav || g.length;
+  const showView = !(isMusic() && S.tab === 'songs');
+  return `<div class="toolbar">
+    <button class="tgl" data-flag="dl" aria-pressed="${S.dl}">${icon('download')}Téléchargés</button>
+    ${isMusic() ? `<button class="tgl" data-flag="fav" aria-pressed="${S.fav}">${icon('heart')}Favoris</button>`
+                : `<button class="tgl" data-flag="unseen" aria-pressed="${S.unseen}">${icon('eye-off')}Non vus</button>`}
+    <div class="menu-anchor">
+      <button class="tgl" data-menu="genres" aria-pressed="${g.length > 0}" aria-haspopup="menu" aria-expanded="${S.menu === 'genres'}">${icon('tag')}${gLabel}${icon('down', 'caret')}</button>
+      <div class="menu genres" role="menu" ${S.menu === 'genres' ? '' : 'hidden'}>
+        ${GENRES.map(x => `<button class="item" role="menuitemcheckbox" data-genre="${x}" aria-checked="${S.genres.has(x)}">${icon('check', 'ck')}${x}</button>`).join('')}
+      </div>
+    </div>
+    ${any ? '<button class="clear" data-clear>Réinitialiser</button>' : ''}
+    <span class="spacer"></span>
+    ${S.tab === 'songs' && isMusic() ? '' : `
+    <div class="menu-anchor">
+      <button class="tgl" data-menu="sort" aria-haspopup="menu" aria-expanded="${S.menu === 'sort'}"><span class="sub">Trier :</span>${sortLabel()}${icon('down', 'caret')}</button>
+      <div class="menu right" role="menu" ${S.menu === 'sort' ? '' : 'hidden'}>
+        ${SORTS.map(([v, l]) => `<button class="item" role="menuitemradio" data-sort="${v}" aria-checked="${S.sort === v}">${icon('check', 'ck')}${l}</button>`).join('')}
+      </div>
+    </div>
+    <button class="tgl" data-order title="${S.order === 'desc' ? 'Décroissant' : 'Croissant'}" aria-label="Ordre : ${S.order === 'desc' ? 'décroissant' : 'croissant'}">${icon(S.order === 'desc' ? 'sort-desc' : 'sort-asc')}</button>`}
+    ${showView ? `<div class="view-seg" role="group" aria-label="Affichage">
+      <button data-view="grid" aria-pressed="${S.view === 'grid'}" aria-label="Grille" title="Grille">${icon('grid')}</button>
+      <button data-view="list" aria-pressed="${S.view === 'list'}" aria-label="Liste" title="Liste">${icon('list')}</button>
+    </div>` : ''}
+  </div>`;
+}
+
+const posterCard = (f, i) => `<div class="poster"><div class="art" style="background:${art(i)}">
+    ${f.dl ? `<span class="badge">${icon('download')}</span>` : ''}${f.seen ? `<span class="watched">${icon('check')}</span>` : ''}
+  </div><div class="t">${f.t}</div><div class="m">${f.y}</div></div>`;
+
+function body() {
+  if (!isMusic()) {
+    const films = FILMS.filter(f => (!S.dl || f.dl) && (!S.unseen || !f.seen));
+    if (S.view === 'grid') return `<div class="grid">${films.map((f, i) => posterCard(f, FILMS.indexOf(f))).join('')}</div>`;
+    return `<table class="table"><thead><tr><th>Titre</th><th style="width:20%">Genre</th><th class="yr">Année</th><th class="dur">Durée</th><th style="width:160px">Ajouté le</th></tr></thead><tbody>
+      ${films.map(f => `<tr class="r"><td><div class="who"><div class="c p" style="background:${art(FILMS.indexOf(f))}"></div><div class="tx"><div class="tt">${f.t}</div></div></div></td>
+        <td>${f.g}</td><td class="yr">${f.y}</td><td class="dur">${f.d}</td><td>${f.added}</td></tr>`).join('')}</tbody></table>`;
+  }
+  if (S.tab === 'albums' || S.tab === 'playlists') {
+    const list = S.tab === 'albums' ? ALBUMS : [['Dans la voiture','42 titres'],['Concentration','118 titres'],['Synthwave','63 titres'],['Dimanche matin','27 titres'],['Sport','51 titres'],['Années 2000','88 titres'],['Découvertes','34 titres'],['Endormissement','19 titres']];
+    if (S.view === 'grid') return `<div class="grid square">${list.map(([t, a], i) => `<div class="poster"><div class="art" style="background:${art(i + 13)}"></div><div class="t">${t}</div><div class="m">${a}</div></div>`).join('')}</div>`;
+    return `<table class="table"><thead><tr><th>${S.tab === 'albums' ? 'Album' : 'Playlist'}</th><th style="width:30%">${S.tab === 'albums' ? 'Artiste' : 'Contenu'}</th><th class="yr">${S.tab === 'albums' ? 'Année' : ''}</th></tr></thead><tbody>
+      ${list.map(([t, a], i) => `<tr class="r"><td><div class="who"><div class="c" style="background:${art(i + 13)}"></div><div class="tx"><div class="tt">${t}</div></div></div></td><td>${a}</td><td class="yr">${S.tab === 'albums' ? 1995 + (i * 7) % 30 : ''}</td></tr>`).join('')}</tbody></table>`;
+  }
+  if (S.tab === 'artists' && S.view === 'list') return `<table class="table"><thead><tr><th>Artiste</th><th class="yr">Albums</th><th class="dur">Morceaux</th></tr></thead><tbody>
+      ${ARTISTS.map((t, i) => `<tr class="r"><td><div class="who"><div class="c" style="border-radius:9999px;background:${art(i + 3)}"></div><div class="tx"><div class="tt">${t}</div></div></div></td><td class="yr">${2 + (i % 5)}</td><td class="dur">${18 + (i * 11) % 90}</td></tr>`).join('')}</tbody></table>`;
+  if (S.tab === 'artists') return `<div class="grid round">${ARTISTS.map((t, i) => `<div class="poster"><div class="art" style="background:${art(i + 3)}"></div><div class="t">${t}</div><div class="m">${2 + (i % 5)} albums</div></div>`).join('')}</div>`;
+  if (S.tab === 'songs') {
+    const th = (k, l, cls = '') => `<th class="${cls}" ${S.songSort === k ? 'aria-sort="ascending"' : ''}><button data-songsort="${k}">${l}${S.songSort === k ? icon('down') : ''}</button></th>`;
+    return `<table class="table"><thead><tr><th class="num">#</th>${th('title', 'Titre')}${th('album', 'Album', '')}<th class="like"></th>${th('dur', icon('clock'), 'dur')}</tr></thead><tbody>
+      ${SONGS.map(([t, a, al, d], i) => `<tr class="r ${i === 0 ? 'now' : ''}" title="Double-clic pour lire">
+        <td class="num"><span class="n">${i + 1}</span><span class="pl">${icon('play', 'fill')}</span></td>
+        <td><div class="who"><div class="c" style="background:${art(ALBUMS.findIndex(x => x[0] === al) + 13)}"></div><div class="tx"><div class="tt">${t}</div><div class="ss">${a}</div></div></div></td>
+        <td style="width:32%">${al}</td>
+        <td class="like"><button class="${i % 5 === 0 ? 'on' : ''}" aria-label="J'aime">${icon('heart', i % 5 === 0 ? 'fill' : '')}</button></td>
+        <td class="dur">${d}</td></tr>`).join('')}</tbody></table>`;
+  }
+  return `<div class="note">Tops : écran existant (graphiques), hors de cette maquette.</div>`;
+}
+
+function render() {
+  document.getElementById('page').innerHTML = header() + tabs() + toolbar() + body();
+}
+
+// ── Interactions ──
+document.getElementById('page').addEventListener('click', e => {
+  const q = s => e.target.closest(s);
+  let el;
+  if ((el = q('[data-tab]'))) { S.tab = el.dataset.tab; S.menu = null; }
+  else if ((el = q('[data-flag]'))) S[el.dataset.flag] = !S[el.dataset.flag];
+  else if ((el = q('[data-menu]'))) S.menu = S.menu === el.dataset.menu ? null : el.dataset.menu;
+  else if ((el = q('[data-genre]'))) { S.genres.has(el.dataset.genre) ? S.genres.delete(el.dataset.genre) : S.genres.add(el.dataset.genre); }
+  else if ((el = q('[data-sort]'))) { S.sort = el.dataset.sort; S.menu = null; }
+  else if (q('[data-order]')) S.order = S.order === 'desc' ? 'asc' : 'desc';
+  else if ((el = q('[data-view]'))) S.view = el.dataset.view;
+  else if (q('[data-clear]')) { S.dl = S.unseen = S.fav = false; S.genres.clear(); }
+  else if ((el = q('[data-songsort]'))) S.songSort = S.songSort === el.dataset.songsort ? null : el.dataset.songsort;
+  else if (!q('.menu')) { if (!S.menu) return; S.menu = null; }
+  else return;
+  render();
+});
+addEventListener('keydown', e => { if (e.key === 'Escape' && S.menu) { S.menu = null; render(); } });
+
+// Mock toggle: which library.
+document.getElementById('hide').insertAdjacentHTML('beforebegin',
+  '<span>Biblio.</span><div class="g" data-attr="lib"><button data-v="films">Films</button><button data-v="music">Musique</button></div>');
+let lastLib;
+document.addEventListener('mock:sync', () => {
+  if (root.dataset.lib === lastLib) return;
+  lastLib = root.dataset.lib;
+  document.querySelectorAll('[data-nav]').forEach(a => a.toggleAttribute('aria-current', a.dataset.nav === lastLib));
+  document.querySelectorAll('[aria-current]').forEach(a => a.setAttribute('aria-current', 'page'));
+  S.menu = null; render();
+});
+mockSync();
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark" data-side="auto" data-panel="queue" data-active="films">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette desktop · 1 · Coque</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_desktop.css">
+</head>
+<body>
+<div class="app" id="app">
+  <!-- Placeholder page: the library grid (mockup 3 details it). -->
+  <main class="page">
+    <div class="page-head">
+      <div><h1>Films</h1><p>248 titres</p></div>
+    </div>
+    <div class="chips">
+      <span class="chip on">Tous</span><span class="chip">Non vus</span><span class="chip">Favoris</span><span class="chip">Ajout récent</span><span class="chip">A → Z</span>
+    </div>
+    <div class="grid" id="grid"></div>
+  </main>
+</div>
+<script src="_desktop.js"></script>
+<script>
+const titles = ['Dune','Blade Runner 2049','Arrival','Interstellar','Her','Drive','Prisoners','Sicario','Enemy','Incendies','The Batman','Oppenheimer','Tenet','Gravity','Moon','Ex Machina','Annihilation','Children of Men','Mad Max: Fury Road','Parasite','Le Samouraï'];
+document.getElementById('grid').innerHTML = titles.map((t, i) =>
+  `<div class="poster"><div class="art" style="background:${art(i)}"></div><div class="t">${t}</div><div class="m">${2010 + (i % 15)}</div></div>`).join('');
+</script>
+</body>
+</html>

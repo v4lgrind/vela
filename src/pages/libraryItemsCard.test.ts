@@ -16,3 +16,12 @@ describe('LibraryItemsPage card actions', () => {
     }
   });
 });
+
+describe('LibraryItemsPage grid on desktop', () => {
+  it('fills 7 columns of at least 180px with a 24px gap', () => {
+    const src = readFileSync(resolve(__dirname, 'LibraryItemsPage.vue'), 'utf8');
+    const grid = src.slice(src.indexOf('<!-- Grid view -->'), src.indexOf('<MusicContextMenu', src.indexOf('<!-- Grid view -->')));
+    expect(grid).toContain('xl:grid-cols-[repeat(auto-fill,minmax(max(180px,calc((100%-144px)/7)),1fr))]');
+    expect(grid).toContain('xl:gap-6');
+  });
+});

@@ -2,36 +2,9 @@
   <AppPage class="bg-background pb-6 text-text-primary">
     <PageHeader :title="t('home.title')" class="mb-4">
       <template #actions>
-        <!-- Pick the music output before playing anything -->
-        <Button
-          v-if="audioStore.airplaySupported && !audioStore.castDevice"
-          variant="ghost" size="icon" class="rounded-full"
-          :title="audioStore.airplayDevice ?? 'AirPlay'"
-          aria-label="AirPlay"
-          :class="audioStore.airplayDevice ? 'text-accent-purple' : 'text-text-muted'"
-          @click="showAirPlay = true">
-          <Airplay class="size-5" />
-        </Button>
-        <Button
-          v-if="(audioStore.castAvailable || audioStore.castDevice) && !audioStore.airplayDevice"
-          variant="ghost" size="icon" class="rounded-full"
-          :title="audioStore.castDevice ?? 'Cast'"
-          aria-label="Cast"
-          :class="audioStore.castDevice ? 'text-accent-purple' : 'text-text-muted'"
-          @click="audioPlayerService.openCastDialog()">
-          <Cast class="size-5" />
-        </Button>
-        <Button
-          variant="ghost" size="icon" class="rounded-full text-text-muted"
-          :title="t('home.refresh')"
-          :aria-label="t('home.refresh')"
-          :disabled="refreshing"
-          @click="loadMedia(true)">
-          <RefreshCw class="size-5" :class="{ 'animate-spin': refreshing }" />
-        </Button>
+        <HomeActions :refreshing="refreshing" @refresh="loadMedia(true)" />
       </template>
     </PageHeader>
-    <AirPlayDialog v-model:open="showAirPlay" />
 
     <!-- Offline: what is on the device -->
     <OfflineHome v-if="isOffline" />
@@ -51,10 +24,10 @@
 
     <!-- Continue Watching -->
     <Section v-if="resumeItems.length" :title="t('home.continueWatching')">
-      <MediaRail>
+      <MediaRail shape="landscape">
         <div v-for="item in resumeItems" :key="item.id" class="shrink-0 w-44 sm:w-52 group">
           <!-- Thumbnail -->
-          <div class="relative rounded-xl overflow-hidden bg-surface-raised aspect-video mb-1.5
+          <div data-art class="relative rounded-xl overflow-hidden bg-surface-raised aspect-video mb-1.5
                       group-hover:-translate-y-1 group-hover:shadow-xl transition-all duration-200 cursor-pointer active:scale-[0.97] active:opacity-75"
                @click="playResume(item)">
             <LazyImg :src="resumeImageUrl(item)" :alt="item.title" :kind="item.kind"
@@ -97,14 +70,14 @@
 
           <!-- Title -->
           <div class="px-0.5 cursor-pointer" @click="goToItem(item)">
-            <div class="text-xs font-semibold text-text-heading truncate hover:text-accent-purple-light transition-colors"
+            <div class="text-xs font-semibold text-text-heading truncate hover:text-accent-purple-light transition-colors xl:mt-2 xl:text-body"
                  :title="resumeTitle(item)">
               {{ resumeTitle(item) }}
             </div>
-            <div v-if="item.kind === 'episode'" class="text-xs text-text-muted truncate mt-0.5">
+            <div v-if="item.kind === 'episode'" class="text-xs text-text-muted truncate mt-0.5 xl:text-caption">
               S{{ item.seasonNumber }}E{{ item.episodeNumber }}
             </div>
-            <div v-if="remainingTime(item)" class="text-xs text-text-muted mt-0.5">
+            <div v-if="remainingTime(item)" class="text-xs text-text-muted mt-0.5 xl:text-caption">
               {{ remainingTime(item) }}
             </div>
           </div>
@@ -114,10 +87,10 @@
 
     <!-- Next Up -->
     <Section v-if="nextUpItems.length" :title="t('home.nextUp')">
-      <MediaRail>
+      <MediaRail shape="landscape">
         <div v-for="item in nextUpItems" :key="item.id" class="shrink-0 w-44 sm:w-52 group">
           <!-- Thumbnail -->
-          <div class="relative rounded-xl overflow-hidden bg-surface-raised aspect-video mb-1.5
+          <div data-art class="relative rounded-xl overflow-hidden bg-surface-raised aspect-video mb-1.5
                       group-hover:-translate-y-1 group-hover:shadow-xl transition-all duration-200 cursor-pointer active:scale-[0.97] active:opacity-75"
                @click="playResume(item)">
             <LazyImg :src="resumeImageUrl(item)" :alt="item.title" :kind="item.kind"
@@ -154,11 +127,11 @@
 
           <!-- Title -->
           <div class="px-0.5 cursor-pointer" @click="goToItem(item)">
-            <div class="text-xs font-semibold text-text-heading truncate hover:text-accent-purple-light transition-colors"
+            <div class="text-xs font-semibold text-text-heading truncate hover:text-accent-purple-light transition-colors xl:mt-2 xl:text-body"
                  :title="item.seriesTitle || item.title">
               {{ item.seriesTitle || item.title }}
             </div>
-            <div class="text-xs text-text-muted truncate mt-0.5">
+            <div class="text-xs text-text-muted truncate mt-0.5 xl:text-caption">
               S{{ item.seasonNumber }}E{{ item.episodeNumber }} · {{ item.title }}
             </div>
           </div>
@@ -178,14 +151,16 @@
     <template v-else>
       <Section v-for="lib in libraries" :key="'latest-' + lib.id"
         v-show="latestByLibrary[lib.id]?.length"
-        :title="t('home.recentlyAdded', { library: lib.title })">
-        <MediaRail>
+        :title="t('home.recentlyAdded', { library: lib.title })"
+        :see-all-desktop="{ name: 'libraryItem', params: { id: lib.id, name: lib.title } }">
+        <MediaRail :shape="lib.kind === 'music' ? 'square' : 'poster'">
           <div v-for="item in latestByLibrary[lib.id]" :key="item.id"
             class="shrink-0 w-32 sm:w-36 group cursor-pointer active:scale-[0.97] active:opacity-75 transition-all duration-200"
             @click="goToItem(item)">
-            <div class="relative rounded-xl overflow-hidden bg-surface-raised mb-1.5 aspect-[2/3]
+            <div data-art :class="lib.kind === 'music' && 'xl:aspect-square'"
+              class="relative rounded-xl overflow-hidden bg-surface-raised mb-1.5 aspect-[2/3]
                         group-hover:-translate-y-1 group-hover:shadow-xl transition-all duration-200">
-              <LazyImg :src="imageUrl(item.images.poster, POSTER)" :alt="item.title" :kind="item.kind"
+              <LazyImg :src="imageUrl(item.images.poster, imageSizes.poster)" :alt="item.title" :kind="item.kind"
                 class="block w-full h-full object-cover" />
               <!-- Download badge -->
               <div v-if="offlineStore.isItemDownloaded(item.id)"
@@ -197,12 +172,12 @@
                 <Loader2 class="size-3 text-white animate-spin" />
               </div>
             </div>
-            <div class="px-0.5 text-xs font-semibold text-text-heading truncate
+            <div class="px-0.5 text-xs font-semibold text-text-heading truncate xl:mt-2 xl:text-body
                         group-hover:text-accent-purple-light transition-colors"
               :title="item.title">
               {{ item.title }}
             </div>
-            <div v-if="item.year" class="px-0.5 text-xs text-text-muted mt-0.5">
+            <div v-if="item.year" class="px-0.5 text-xs text-text-muted mt-0.5 xl:text-caption">
               {{ item.year }}
             </div>
           </div>
@@ -210,7 +185,7 @@
           <!-- View all button -->
           <router-link
             :to="{ name: 'libraryItem', params: { id: lib.id, name: lib.title } }"
-            class="shrink-0 w-32 sm:w-36 flex flex-col items-center justify-center gap-2
+            class="shrink-0 w-32 sm:w-36 flex flex-col items-center justify-center gap-2 xl:hidden
                    aspect-[2/3] rounded-xl border border-white/10 bg-white/5
                    hover:bg-white/10 hover:border-white/20 transition-colors group">
             <ArrowRight class="size-6 text-text-muted group-hover:text-accent-purple-light transition-colors" />
@@ -231,20 +206,19 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { playedPercent, remainingMs } from '@/domain';
-import type { Episode, ImageSize, Library, MediaItem } from '@/domain';
+import type { Episode, Library, MediaItem } from '@/domain';
 import { useBackend, useImageUrl } from '@/composables/useBackend';
+import { useDesktopLayout } from '@/composables/useDesktopLayout';
+import { homeImageSizes } from '@/utils/imageSize';
 import { useHomeStore } from '@/store/home-store';
 import { useLibrariesStore } from '@/store/libraries-store';
 import { useSessionStore } from '@/store/session-store';
 import LazyImg from '@/components/LazyImg.vue';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Button } from '@/components/ui/button';
+import HomeActions from '@/components/home/HomeActions.vue';
 import { AppPage, MediaRail, PageHeader, Section } from '@/components/layout';
 import { formatRemaining } from '@/i18n/format';
-import { Airplay, ArrowRight, Cast, Check, Download as DownloadIcon, Loader2, Play, RefreshCw } from 'lucide-vue-next';
-import AirPlayDialog from '@/components/AirPlayDialog.vue';
-import { useAudioPlayerStore } from '@/store/audio-player-store';
-import { audioPlayerService } from '@/services/audioPlayerService';
+import { ArrowRight, Check, Download as DownloadIcon, Loader2, Play } from 'lucide-vue-next';
 import { useOfflineStore } from '@/store/offline-store';
 import { useDownloadStore } from '@/store/download-store';
 import { useRetryWhileFailed } from '@/composables/useRetryWhileFailed';
@@ -261,8 +235,8 @@ const downloadStore = useDownloadStore();
 const router = useRouter();
 
 // Rendered sizes in CSS px (useImageUrl scales them to the screen density).
-const POSTER: ImageSize = { width: 144, height: 216 }; // w-36 rail card
-const RESUME_IMAGE: ImageSize = { width: 208, height: 117 }; // w-52 16:9 card
+const { desktop } = useDesktopLayout();
+const imageSizes = computed(() => homeImageSizes(desktop.value));
 const RESUME_LIMIT = 12;
 const UP_NEXT_LIMIT = 20;
 const LATEST_LIMIT = 10;
@@ -275,8 +249,6 @@ const latestByLibrary = ref<Record<string, MediaItem[]>>({});
 const loading = ref(true);
 const latestLoading = ref(false);
 const refreshing = ref(false);
-const audioStore = useAudioPlayerStore();
-const showAirPlay = ref(false);
 const error = ref<string | null>(null);
 
 function restoreCachedHome(): boolean {
@@ -344,7 +316,7 @@ async function loadMedia(force = false) {
 
 /** Wide art for the resume rows: the item's backdrop (series backdrop for episodes), else its still or poster. */
 function resumeImageUrl(item: MediaItem): string {
-  return imageUrl(item.images.backdrop ?? item.images.thumb ?? item.images.poster, RESUME_IMAGE);
+  return imageUrl(item.images.backdrop ?? item.images.thumb ?? item.images.poster, imageSizes.value.resume);
 }
 
 function resumeTitle(item: MediaItem): string {

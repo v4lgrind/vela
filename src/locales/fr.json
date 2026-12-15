@@ -11,7 +11,9 @@
     "cancel": "Annuler",
     "delete": "Supprimer",
     "yes": "Oui",
-    "no": "Non"
+    "no": "Non",
+    "previous": "Précédent",
+    "next": "Suivant"
   },
   "duration": {
     "hoursMinutes": "{h} h {m} min",
@@ -36,6 +38,14 @@
     "MusicAlbum": "Album",
     "Audio": "Audio",
     "Person": "Personne"
+  },
+  "desktop": {
+    "search": "Rechercher",
+    "searchShortcut": "Ctrl K",
+    "searchShortcutMac": "⌘ K",
+    "myLibraries": "Mes bibliothèques",
+    "collapseSidebar": "Réduire la barre",
+    "expandSidebar": "Agrandir la barre"
   },
   "nav": {
     "home": "Accueil",
@@ -75,6 +85,7 @@
     "loadError": "Impossible de charger les éléments",
     "sort": {
       "name": "Nom",
+      "albumArtist": "Artiste",
       "releaseDate": "Date de sortie",
       "dateAdded": "Date d'ajout",
       "rating": "Note",
@@ -103,7 +114,31 @@
       "shuffleFailed": "Impossible de lancer la lecture aléatoire"
     },
     "downloaded": "Téléchargés",
-    "offlineLocked": "Hors ligne : le filtre reste activé."
+    "offlineLocked": "Hors ligne : le filtre reste activé.",
+    "sortLabel": "Trier :",
+    "order": "Ordre : {order}",
+    "genresMore": "+{n}",
+    "view": {
+      "label": "Affichage",
+      "grid": "Grille",
+      "list": "Liste"
+    },
+    "table": {
+      "title": "Titre",
+      "genre": "Genre",
+      "year": "Année",
+      "duration": "Durée",
+      "added": "Ajouté le",
+      "album": "Album",
+      "artist": "Artiste",
+      "playlist": "Playlist",
+      "content": "Contenu",
+      "albums": "Albums",
+      "watched": "Vu",
+      "number": "#",
+      "like": "J'aime",
+      "likeFailed": "Impossible de modifier le favori"
+    }
   },
   "audio": {
     "sleep": {
@@ -123,6 +158,14 @@
     "cover": "Pochette",
     "closePlayer": "Fermer le lecteur",
     "nowPlaying": "Lecture en cours",
+    "upNext": "Suivant",
+    "repeat": "Répéter",
+    "openPlayer": "Ouvrir le lecteur",
+    "mute": "Couper le son",
+    "unmute": "Rétablir le son",
+    "volume": "Volume",
+    "position": "Position de lecture",
+    "noLyrics": "Pas de paroles pour ce titre",
     "queue": "File d'attente",
     "lyrics": "Paroles",
     "dragToReorder": "Glisser pour réordonner",
@@ -146,6 +189,15 @@
     "castToTv": "Diffuser sur la TV",
     "mediaInfo": "Infos du média",
     "resume": "Reprendre · {time}",
+    "episodeShort": "É{n}",
+    "downloadSeason": "Télécharger la saison {n}",
+    "noEpisodes": "Aucun épisode dans cette saison",
+    "downloadSeasonNamed": "Télécharger « {name} »",
+    "specials": "Spéciaux",
+    "seasonNumber": "Saison {n}",
+    "watchedFailed": "Impossible de changer l'état « vu »",
+    "moreFrom": "Autres albums de {artist}",
+    "fromStart": "Depuis le début",
     "playAlbum": "Lire l'album",
     "playAll": "Tout lire",
     "shuffle": "Aléatoire",

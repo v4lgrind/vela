@@ -11,6 +11,7 @@ vi.mock('@capacitor/filesystem', () => ({
     stat: vi.fn(async () => { throw new Error('not cached'); }),
     mkdir: vi.fn(async () => undefined),
     downloadFile: vi.fn(async () => ({ path: 'p' })),
+    getUri: vi.fn(async ({ path }: { path: string }) => ({ uri: `/DATA/${path}` })),
   },
 }));
 
@@ -74,5 +75,12 @@ describe('cacheImage', () => {
     const options = vi.mocked(Filesystem.downloadFile).mock.calls[0][0];
     expect(options.connectTimeout).toBeGreaterThan(0);
     expect(options.readTimeout).toBeGreaterThan(0);
+  });
+});
+
+describe('getCachedImageUrl', () => {
+  it('has no local copy to show in a plain browser: the web Filesystem has no file URL', async () => {
+    vi.mocked(Filesystem.stat).mockResolvedValueOnce({} as never);
+    expect(await downloadService.getCachedImageUrl('library-1')).toBeNull();
   });
 });

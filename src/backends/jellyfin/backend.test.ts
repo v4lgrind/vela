@@ -61,6 +61,21 @@ describe('Jellyfin backend: catalog', () => {
     expect(params.getAll('includeItemTypes')).toEqual(['Movie', 'Series', 'MusicAlbum', 'BoxSet']);
     expect(params.getAll('filters')).toEqual(['IsUnplayed', 'IsFavorite']);
     expect(params.getAll('genres')).toEqual(['Drame', 'Thriller']);
+    // The desktop table shows the genre, the date added and the counts.
+    expect(params.getAll('fields')).toEqual(['Genres', 'DateCreated']);
+  });
+
+  it('sorts songs by album and by duration', async () => {
+    await backend().catalog.browse('music', query({ view: 'tracks', sort: { by: 'album', order: 'asc' } }));
+    await backend().catalog.browse('music', query({ view: 'tracks', sort: { by: 'duration', order: 'desc' } }));
+    expect(requests[0].params.get('sortBy')).toBe('Album');
+    expect(requests[1].params.get('sortBy')).toBe('Runtime');
+    expect(requests[1].params.get('sortOrder')).toBe('Descending');
+  });
+
+  it('sorts albums by album artist, then by name', async () => {
+    await backend().catalog.browse('music', query({ view: 'albums', sort: { by: 'artist', order: 'asc' } }));
+    expect(requests[0].params.getAll('sortBy').join(',')).toBe('AlbumArtist,SortName');
   });
 
   it('uses the album artists endpoint and audio playlists for music views', async () => {
@@ -69,6 +84,8 @@ describe('Jellyfin backend: catalog', () => {
     expect(requests[0].path).toBe('/Artists/AlbumArtists');
     expect(requests[1].params.get('includeItemTypes')).toBe('Playlist');
     expect(requests[1].params.get('mediaTypes')).toBe('Audio');
+    // Only the playlists table shows a count: ChildCount costs the server a query per item.
+    expect(requests[1].params.getAll('fields')).toEqual(['Genres', 'DateCreated', 'ChildCount']);
     expect(requests[1].params.has('parentId')).toBe(false);
     expect(requests[1].params.has('genres')).toBe(false);
   });

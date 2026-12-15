@@ -1,7 +1,8 @@
 // Space the app shell (nav bar or rail, mini player) takes around the routed page.
 // --sab/--sal are the measured insets (MainActivity), env() is the web fallback.
 const SAB = 'var(--sab, env(safe-area-inset-bottom, 0px))';
-const RAIL = 'calc(72px + var(--sal, env(safe-area-inset-left, 0px)))';
+const SAL = 'var(--sal, env(safe-area-inset-left, 0px))';
+const RAIL = `calc(72px + ${SAL})`;
 // Floating bar: 66px tall, 4px offset, 8px gap. Mini player: 64px.
 const BAR_CLEAR = '86px';
 const MINI = '64px';
@@ -27,4 +28,21 @@ export function contentStyle({ navVisible, wide, miniVisible }: Shell): Record<s
 export function miniPlayerStyle({ navVisible, wide }: Omit<Shell, 'miniVisible'>): Record<string, string> | undefined {
   if (!navVisible) return undefined;
   return wide ? { left: RAIL, bottom: SAB } : { bottom: `calc(78px + ${SAB})` };
+}
+
+// Desktop shell (>= 1280px): sidebar, full-width player bar, queue/lyrics panel.
+export const SIDEBAR_WIDE = 240;
+export const SIDEBAR_ICONS = 72;
+export const PLAYER_BAR = 88;
+export const SIDE_PANEL = 360;
+
+type DesktopShell = { sidebarWide: boolean; panelOpen: boolean; playerVisible: boolean };
+
+/** Margins of the routed page on desktop, so it never sits under the sidebar, panel or player bar. */
+export function desktopContentStyle({ sidebarWide, panelOpen, playerVisible }: DesktopShell): Record<string, string> {
+  return {
+    marginLeft: `calc(${sidebarWide ? SIDEBAR_WIDE : SIDEBAR_ICONS}px + ${SAL})`,
+    marginRight: panelOpen ? `${SIDE_PANEL}px` : '0px',
+    paddingBottom: playerVisible ? `calc(${PLAYER_BAR}px + ${SAB})` : SAB,
+  };
 }

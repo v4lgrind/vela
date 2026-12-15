@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark" data-side="auto" data-panel="none" data-active="home" data-hero="resume">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette desktop · 2 · Accueil</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_desktop.css">
+</head>
+<body>
+<div class="app" id="app">
+  <main class="page page--home">
+
+    <!-- Hero: the latest "Continue watching" item, or the latest addition when there is nothing to resume. -->
+    <section class="hero" aria-label="À la une">
+      <div class="bd" id="heroBd"></div>
+      <div class="tools">
+        <button class="over-btn" aria-label="Cast" title="Cast / AirPlay"><svg class="i"><use href="#i-cast"/></svg></button>
+        <button class="over-btn" aria-label="Actualiser" title="Actualiser"><svg class="i"><use href="#i-refresh"/></svg></button>
+      </div>
+      <div class="content" id="heroContent"></div>
+    </section>
+
+    <div id="sections"></div>
+  </main>
+</div>
+<script src="_desktop.js"></script>
+<script>
+const root = document.documentElement;
+
+// ── Hero, two states (mock toggle "Bannière") ──
+const HERO = {
+  resume: {
+    bd: 3,
+    html: `
+      <div class="eyebrow">Reprendre</div>
+      <h2>Severance</h2>
+      <div class="ep">S2 · É5 — Une triste fête</div>
+      <div class="meta">2025 · Thriller · Science-fiction · 52 min</div>
+      <p class="overview">Mark et Helly cherchent des réponses dans les couloirs de Lumon, pendant qu'à l'extérieur leurs doubles tentent de recoller les morceaux d'une vie qu'ils ne se rappellent pas avoir choisie.</p>
+      <div class="prog"><span class="t2"><i style="width:38%"></i></span>32 min restantes</div>
+      <div class="actions">
+        <button class="btn btn-primary"><svg class="i fill"><use href="#i-play"/></svg>Reprendre</button>
+        <button class="btn btn-secondary"><svg class="i"><use href="#i-info"/></svg>Détails</button>
+      </div>`,
+  },
+  latest: {
+    bd: 9,
+    html: `
+      <div class="eyebrow">Nouveau dans Films</div>
+      <h2>Dune : Deuxième partie</h2>
+      <div class="meta">2024 · Science-fiction · Aventure · 2 h 46</div>
+      <p class="overview">Paul Atréides s'unit à Chani et aux Fremen pour mener la révolte contre ceux qui ont anéanti sa famille, tout en tentant d'empêcher un terrible futur qu'il est le seul à entrevoir.</p>
+      <div class="actions">
+        <button class="btn btn-primary"><svg class="i fill"><use href="#i-play"/></svg>Lire</button>
+        <button class="btn btn-secondary"><svg class="i"><use href="#i-info"/></svg>Détails</button>
+      </div>`,
+  },
+};
+function renderHero() {
+  const h = HERO[root.dataset.hero];
+  document.getElementById('heroBd').style.background = backdrop(h.bd);
+  document.getElementById('heroContent').innerHTML = h.html;
+}
+
+// ── Sections ──
+const wideCard = (t, m, p, i) => `<div class="card wide"><div class="art" style="background:${backdrop(i)}">
+  <div class="hover-play"><span><svg class="i fill"><use href="#i-play"/></svg></span></div>
+  ${p ? `<div class="pbar"><i style="width:${p}%"></i></div>` : ''}</div><div class="t">${t}</div><div class="m">${m}</div></div>`;
+const poster = (t, m, i, shape = 'poster') => `<div class="card ${shape}"><div class="art" style="background:${art(i)}"></div><div class="t">${t}</div><div class="m">${m}</div></div>`;
+
+const resume = [['The Bear','S3 · É2 · 18 min restantes',60],['Andor','S2 · É8 · 41 min restantes',22],['Oppenheimer','1 h 12 restantes',61],['Shōgun','S1 · É6 · 9 min restantes',85],['Arcane','S2 · É3 · 27 min restantes',30],['Slow Horses','S4 · É1 · 35 min restantes',20]];
+const nextUp = [['The Last of Us','S2 · É4'],['Silo','S2 · É7'],['Foundation','S3 · É1'],['Fallout','S1 · É5'],['Pachinko','S2 · É2'],['Dark','S3 · É6'],['Mr. Robot','S4 · É9'],['Better Call Saul','S6 · É10']];
+const films = ['Dune','Blade Runner 2049','Arrival','Interstellar','Her','Drive','Prisoners','Sicario','Enemy','Incendies','The Batman','Oppenheimer','Tenet','Gravity'];
+const series = ['Severance','The Bear','Andor','Shōgun','Arcane','Slow Horses','Silo','Fallout','Dark','Pachinko','Foundation','Mr. Robot'];
+const albums = [['Random Access Memories','Daft Punk'],['OutRun','Kavinsky'],['Currents','Tame Impala'],['Discovery','Daft Punk'],['Kid A','Radiohead'],['Blonde','Frank Ocean'],['Cross','Justice'],['Melodrama','Lorde'],['In Rainbows','Radiohead'],['Moon Safari','Air'],['Mezzanine','Massive Attack'],['Since I Left You','The Avalanches'],['Untrue','Burial'],['Vespertine','Björk']];
+
+const section = (title, rail, cls = '') => `
+  <section class="section">
+    <div class="section-head"><h3>${title}</h3><a class="see-all" href="#">Tout voir<svg class="i"><use href="#i-arrow-right"/></svg></a></div>
+    <div class="rail-wrap">
+      <button class="rail-btn prev" aria-label="Précédent" hidden><svg class="i"><use href="#i-left"/></svg></button>
+      <div class="rail ${cls}">${rail}</div>
+      <button class="rail-btn next" aria-label="Suivant"><svg class="i"><use href="#i-right"/></svg></button>
+    </div>
+  </section>`;
+
+function renderSections() {
+  const withResume = root.dataset.hero === 'resume';
+  document.getElementById('sections').innerHTML =
+    (withResume ? section('Reprendre', resume.map(([t, m, p], i) => wideCard(t, m, p, i + 11)).join(''), 'landscape') : '') +
+    section('À suivre', nextUp.map(([t, m], i) => wideCard(t, m, 0, i + 20)).join(''), 'landscape') +
+    section('Ajouts récents · Films', films.map((t, i) => poster(t, 2010 + (i % 15), i)).join('')) +
+    section('Ajouts récents · Séries', series.map((t, i) => poster(t, (i % 4 ? `${1 + (i % 4)} saisons` : '1 saison'), i + 5)).join('')) +
+    section('Ajouts récents · Musique', albums.map(([t, a], i) => poster(t, a, i + 13, 'square')).join(''));
+  wireRails();
+}
+
+// Arrows: centered on the artwork, shown on hover, hidden at either end; one click = one page.
+function wireRails() {
+  document.querySelectorAll('.rail-wrap').forEach(w => {
+    const rail = w.querySelector('.rail'), prev = w.querySelector('.prev'), next = w.querySelector('.next');
+    const update = () => {
+      const art = rail.querySelector('.art');
+      if (art) w.style.setProperty('--arrow-top', (6 + art.offsetHeight / 2) + 'px');
+      prev.hidden = rail.scrollLeft <= 2;
+      next.hidden = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 2;
+    };
+    prev.onclick = () => rail.scrollBy({ left: -rail.clientWidth - 24 });
+    next.onclick = () => rail.scrollBy({ left: rail.clientWidth + 24 });
+    rail.addEventListener('scroll', update, { passive: true });
+    new ResizeObserver(update).observe(rail);
+    update();
+  });
+}
+
+// Mock toggle: hero state.
+document.getElementById('hide').insertAdjacentHTML('beforebegin',
+  '<span>Bannière</span><div class="g" data-attr="hero"><button data-v="resume">Reprendre</button><button data-v="latest">Rien à reprendre</button></div>');
+let lastHero;
+document.addEventListener('mock:sync', () => {
+  if (root.dataset.hero === lastHero) return;
+  lastHero = root.dataset.hero; renderHero(); renderSections();
+});
+mockSync();
+</script>
+</body>
+</html>

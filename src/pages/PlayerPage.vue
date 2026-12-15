@@ -282,6 +282,7 @@ import { useAudioPlayerStore } from '@/store/audio-player-store';
 import { usePreferencesStore } from '@/store/preferences-store';
 import { useOfflineStore } from '@/store/offline-store';
 import { offlineDatabase } from '@/services/offlineDatabase';
+import { fromStartRequested } from '@/utils/detailView';
 import { offlineResumeSeconds } from '@/utils/watchProgress';
 import { NativeVideo } from '@/plugins/NativeVideoPlugin';
 import { usePlatform } from '@/composables/usePlatform';
@@ -477,7 +478,10 @@ onMounted(async () => {
         // (user data refreshed while online). Starting from an older local
         // position would later overwrite the newer one on the server.
         const offlineProgress = await offlineDatabase.getWatchProgress(itemId);
-        const resumeSeconds = offlineResumeSeconds(cachedDownload.item, offlineProgress ?? undefined);
+        // « Depuis le début » (startMs=0) overrides the saved position.
+        const resumeSeconds = fromStartRequested(route.query.startMs)
+            ? undefined
+            : offlineResumeSeconds(cachedDownload.item, offlineProgress ?? undefined);
 
         mediaTitle.value = buildMediaTitle(cachedDownload.item);
         await offlinePlayer.initOfflinePlayer(cachedDownload, resumeSeconds, mediaTitle.value);

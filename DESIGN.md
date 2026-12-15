@@ -76,6 +76,7 @@ spacing:
   rail-gap: "12px"
   gutter: "16px"
   gutter-wide: "24px"
+  gutter-desktop: "clamp(24px, 2.5vw, 48px)"
   section: "32px"
   target: "44px"
 components:
@@ -203,7 +204,7 @@ A near-monochrome night palette with a single star-blue accent; the media artwor
 
 ### Hierarchy
 - **Headline** (700, 28px, 1.15; 34px at ≥ 1024px): page titles (`text-page` / `text-page-wide`). Clamped to two lines, or one line in compact headers (20px).
-- **Title** (600, 17px, 1.3): section headings above rails and lists (`text-section`), empty-state titles.
+- **Title** (600, 17px, 1.3; 22px / 1.25 at ≥ 1280px): section headings above rails and lists (`text-section`, `text-section-desktop`), empty-state titles.
 - **Body** (400, 15px, 1.45): list rows, descriptions, settings labels (`text-body`). Overviews keep to about 65ch.
 - **Control** (500, 14px): button and input text.
 - **Caption** (400–500, 13px, 1.35): metadata lines, subtitles under page titles, "See all" links, chips (`text-caption`).
@@ -216,11 +217,12 @@ A near-monochrome night palette with a single star-blue accent; the media artwor
 
 ## Layout
 
-- **Page frame:** `AppPage` adds a 16px side gutter on phones and 24px at ≥ 768px, plus top padding of the status-bar inset + 12px. Content pages can cap at 1200px centered.
+- **Page frame:** `AppPage` adds a 16px side gutter on phones, 24px at ≥ 768px and `clamp(24px, 2.5vw, 48px)` at ≥ 1280px (`gutter-desktop`), plus top padding of the status-bar inset + 12px. Content pages can cap at 1200px centered.
 - **Sections:** `Section` stacks with a 32px gap (`spacing-section`); the header row has the title on the left and an optional action or "See all" link (44px tall) on the right.
-- **Media rails:** `MediaRail` bleeds out to the screen edges (`-mx-gutter`), keeps a 12px gap between cards and snaps each card to the gutter (`snap-x`, `scroll-px-gutter`). Rails swipe; they have no arrow buttons.
+- **Media rails:** `MediaRail` bleeds out to the screen edges (`-mx-gutter`), keeps a 12px gap between cards and snaps each card to the gutter (`snap-x`, `scroll-px-gutter`). On phones and tablets rails swipe and have no arrow buttons. At ≥ 1280px a rail given a `shape` stops bleeding and shows whole cards only: posters and squares 7 per row, at least 180px; 16:9 cards 5 per row, at least 280px; 24px gap; the count steps down with the content width (container queries). Every desktop rail gets 44px round arrows on hover (Night Surface, hairline, floating shadow), centered on the artwork, hidden at either end; one click scrolls one page. Section headers then carry a "See all" link with an arrow on the right.
 - **Grids:** library grids use 2:3 poster cells (128px wide in rails, 144px at ≥ 640px). Library tiles on Home are 16:9.
 - **Navigation chrome:** on phones and portrait tablets, a floating bottom bar inset 12px from each side and floating 4px above the gesture inset. At ≥ 1024px (landscape tablet) it becomes a 72px left rail that starts below the status bar.
+- **Desktop shell (≥ 1280px):** a left sidebar (240px wide from 1440px, a 72px icon rail below; the user can force either, remembered), a full-width 88px player bar at the bottom in place of the mini player, and a 360px queue/lyrics panel on the right that pushes the page instead of covering it. The page keeps clear of all three (`desktopContentStyle`).
 - **Safe areas:** always use `safe-pt / safe-pb / safe-pl / safe-pr` or `var(--sat|--sab|--sal|--sar)`. The native activity injects the measured insets; `env()` is only the fallback.
 - **Edge-to-edge:** hero backdrops run under the status bar. Page content never does.
 
@@ -269,7 +271,7 @@ Soft and touchable: comfortable to press, with quiet press feedback.
 - **Segmented control:** a pill track (Night Hover with a 4px inset) holding 36px pill segments; the selected segment fills.
 
 ### Cards / Containers
-- **Poster card:** a 2:3 image, 12px corners, Night Raised placeholder behind the lazy-loaded image, title below in caption size. Badges sit in the top corners: a Star Blue circle for "downloaded" or "watched", a spinner while downloading.
+- **Poster card:** a 2:3 image, 12px corners, Night Raised placeholder behind the lazy-loaded image (an item without artwork keeps that Night Raised tile with its kind's Lucide icon centered in Dust Text at 60%, stroke 1.5: no emoji, no "No Image" text), title below in caption size. Badges sit in the top corners: a Star Blue circle for "downloaded" or "watched", a spinner while downloading.
 - **Library tile:** 16:9 artwork with 12px corners and the library name over a bottom fade.
 - **"See all" tile:** the last cell of a rail, a translucent white fill at 5% with a 10% white border, an arrow and a caption label.
 - **Shadow strategy:** flat (see the Floating Chrome Rule). Pressing scales to 0.97; hover lift is for desktop only.
@@ -282,11 +284,26 @@ Soft and touchable: comfortable to press, with quiet press feedback.
 ### Navigation
 - **Bottom bar (phones, portrait tablets):** a floating pill bar (66px, 25px radius) with frosted Night Surface at 65% opacity, an extra-large backdrop blur, a hairline border and the floating shadow. It has five equal tabs (Home, Library, Search, Downloads, Settings): a 22px Lucide icon (stroke 1.8) over an 11px label. Inactive tabs use Dust Text; the active tab uses Star Blue.
 - **Rail (≥ 1024px):** 72px wide with the same frosted fill and a right hairline. The active tab gets a 56×32 Star Blue pill highlight at 12% opacity behind the icon only.
+- **Desktop sidebar (≥ 1280px):** brand and collapse button, a search field (`Ctrl K`, replaces the Search tab), Home, Library, Downloads, Settings, then a "My libraries" group linking each library grid. Collapsed, it shows icons only with tooltips. Inside a library grid only that library is active.
+- **Desktop player bar:** Night Surface fill and a top hairline, three zones: cover (opens the full-screen player), title, artist · album links and favorite; transport (44px play button) over a seekable progress bar; lyrics, queue, Cast/AirPlay, sleep timer and volume. Lyrics and queue toggle the side panel and turn Star Blue when open.
 - **Active section:** the tab of the section you came from stays active on detail pages.
 - **Page header:** a round ghost back button (44px), then the title and an optional caption subtitle, with actions on the right.
 
 ### List Rows
 - **Style:** at least 48px tall with 16px side padding: an optional 20px icon (stroke 1.8), a body-size label, a caption-size value in Haze Text and a Dust Text chevron when the row is tappable. Destructive rows use Alert Coral and drop the chevron.
+
+### Library (desktop, ≥ 1280px)
+- **Toolbar:** sticky under the header, instead of the phone chips and sort/filter sheet. Left: Téléchargés, Non vus (Favoris in music), a Genres menu (checkbox items; the button reads "Thriller +1") and a Réinitialiser link while a filter is on (sort and view stay). Right: a "Trier : …" menu, the order toggle (↑/↓ icon) and a grid/list segmented switch. Chips and menu buttons share the outline toggle style; menu highlight uses `surface-hover` so it reads in both themes.
+- **Grid:** 7 columns of at least 180px with a 24px gap (`repeat(auto-fill, minmax(max(180px, (100% - 144px) / 7), 1fr))`); titles 15px, years 13px. No A–Z index on desktop: it stays a phone/tablet control.
+- **Tables (list view):** films and series `Titre · Genre · Année · Durée · Ajouté le`; albums `Album · Artiste · Année`; playlists and artists add their count column only when the server sends it. 40px thumbnails (2:3, square, round for artists), hairline rows, `surface-hover` on hover, the whole row opens the item.
+- **Songs table:** `# · Titre (cover, artist) · Album · ♥ · Durée` (clock header). Titre, Album and Durée headers sort (second click flips the order). On hover or keyboard focus the number becomes ▶; double-click or Enter plays from that song; the playing song is Star Blue; ♥ shows on hover (always when liked) and is hidden offline; right click keeps the music menu. No sort menu nor view switch on that tab.
+
+### Detail (desktop, ≥ 1280px)
+- **Hero:** full-bleed backdrop, `min-height: clamp(520px, 72vh, 900px)`, faded into the background from the bottom and behind the info on the left (theme tokens). Without fan art the cover, blurred, is the backdrop; an episode keeps its still sharp. Cover on the left (`clamp(220px, 14vw, 320px)`: 2:3 poster, square for music, none for episodes), then breadcrumb, title `clamp(40px, 3.2vw, 64px)`, facts with outlined tags, actions (pill primary, 50px glass round buttons, accent when on), progress, overview ≤ 70ch, 32px genre pills, uppercase credit labels. The blocks are the phone ones (`createReusableTemplate`), laid out by `DetailHero`.
+- **« Depuis le début »:** next to « Reprendre à … » for a started movie or episode, on every size; opens the player at 0 (offline too).
+- **Series:** season tabs (the next-up season open first) and the episode grid inline, « Télécharger la saison N » on the section head. Cards: 16:9 still `clamp(200px, 12vw, 280px)`, É#, title, duration, 3-line synopsis, watched/downloaded marks, progress; ▶, download and watched show on hover with a mouse and stay visible on touch tablets. The season page uses the same grid.
+- **Album / playlist:** the songs table, album mode for albums (`# · Titre · ♥ · Durée`, track numbers, no cover, no sorting), playlists keep covers in their own order. « Autres albums de <artiste> » is a square rail on every size.
+- **Rails:** cast as round photos (10 per row of 120px+, then 8, 6, 5, 4 so every photo stays whole; faces framed at 30 % of the portrait), « Dans la même veine » shaped like the home poster rails.
 
 ### Empty State
 - A centered 48px Lucide icon in Dust Text (stroke 1.5), a title-size heading, body text in Haze Text (max ~24rem) and an optional action.
@@ -299,7 +316,7 @@ Soft and touchable: comfortable to press, with quiet press feedback.
 ### Do:
 - **Do** keep the night background pure black (#000000) and separate surfaces by tone (#121417 → #1a1e23).
 - **Do** use Star Blue only for state, selection, progress and the primary action, with Harbor Ink on top of it.
-- **Do** use the named type tokens (`text-page`, `text-section`, `text-body`, `text-caption`, `text-label`) and the spacing tokens (`gutter`, `gutter-wide`, `section`).
+- **Do** use the named type tokens (`text-page`, `text-section`, `text-body`, `text-caption`, `text-label`) and the spacing tokens (`gutter`, `gutter-wide`, `gutter-desktop`, `section`).
 - **Do** give every tap target at least 44px, expanding the hit area with `after:` insets when the visual is smaller.
 - **Do** use 12px corners for media and pills for buttons, chips and badges.
 - **Do** check every change in both themes; use theme tokens rather than literal white or black for text.
@@ -311,5 +328,5 @@ Soft and touchable: comfortable to press, with quiet press feedback.
 - **Don't** put shadows or blur on content cards, rows or sections; only floating chrome gets them.
 - **Don't** add a second typeface or weights outside 400–700.
 - **Don't** hard-code white text on hero art; the day theme fades to a light background.
-- **Don't** add arrow buttons to media rails; they swipe and snap.
+- **Don't** add arrow buttons to media rails on phones and tablets; they swipe and snap (desktop rails get hover arrows).
 - **Don't** write user-visible text in components; all copy goes through i18n.

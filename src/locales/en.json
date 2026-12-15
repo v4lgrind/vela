@@ -11,7 +11,9 @@
     "cancel": "Cancel",
     "delete": "Delete",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "previous": "Previous",
+    "next": "Next"
   },
   "duration": {
     "hoursMinutes": "{h}h {m}m",
@@ -36,6 +38,14 @@
     "MusicAlbum": "Album",
     "Audio": "Audio",
     "Person": "Person"
+  },
+  "desktop": {
+    "search": "Search",
+    "searchShortcut": "Ctrl K",
+    "searchShortcutMac": "⌘ K",
+    "myLibraries": "My libraries",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar"
   },
   "nav": {
     "home": "Home",
@@ -75,6 +85,7 @@
     "loadError": "Could not load items",
     "sort": {
       "name": "Name",
+      "albumArtist": "Artist",
       "releaseDate": "Release date",
       "dateAdded": "Date added",
       "rating": "Rating",
@@ -103,7 +114,31 @@
       "shuffleFailed": "Could not start shuffle"
     },
     "downloaded": "Downloaded",
-    "offlineLocked": "Offline: the filter stays on."
+    "offlineLocked": "Offline: the filter stays on.",
+    "sortLabel": "Sort:",
+    "order": "Order: {order}",
+    "genresMore": "+{n}",
+    "view": {
+      "label": "View",
+      "grid": "Grid",
+      "list": "List"
+    },
+    "table": {
+      "title": "Title",
+      "genre": "Genre",
+      "year": "Year",
+      "duration": "Duration",
+      "added": "Added",
+      "album": "Album",
+      "artist": "Artist",
+      "playlist": "Playlist",
+      "content": "Content",
+      "albums": "Albums",
+      "watched": "Watched",
+      "number": "#",
+      "like": "Like",
+      "likeFailed": "Couldn't update the favorite"
+    }
   },
   "audio": {
     "sleep": {
@@ -123,6 +158,14 @@
     "cover": "Cover",
     "closePlayer": "Close player",
     "nowPlaying": "Now playing",
+    "upNext": "Up next",
+    "repeat": "Repeat",
+    "openPlayer": "Open player",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "volume": "Volume",
+    "position": "Playback position",
+    "noLyrics": "No lyrics for this track",
     "queue": "Queue",
     "lyrics": "Lyrics",
     "dragToReorder": "Drag to reorder",
@@ -146,6 +189,15 @@
     "castToTv": "Cast to TV",
     "mediaInfo": "Media info",
     "resume": "Resume · {time}",
+    "episodeShort": "E{n}",
+    "downloadSeason": "Download season {n}",
+    "noEpisodes": "No episodes in this season",
+    "downloadSeasonNamed": "Download “{name}”",
+    "specials": "Specials",
+    "seasonNumber": "Season {n}",
+    "watchedFailed": "Couldn't change the watched state",
+    "moreFrom": "More by {artist}",
+    "fromStart": "From the start",
     "playAlbum": "Play album",
     "playAll": "Play all",
     "shuffle": "Shuffle",

@@ -1,8 +1,8 @@
 <template>
   <!-- --shell-bottom: space the nav bar and mini player take, for fixed page parts (A–Z index). -->
   <!-- inert behind the full-screen music player: out of reach of taps, focus and TalkBack. -->
-  <div :style="{ marginLeft: shellStyle.marginLeft, '--shell-bottom': shellStyle.paddingBottom ?? '0px' }"
-    :inert="(isAuthenticated && audioStore.isExpanded) || undefined">
+  <div :style="{ marginLeft: shellStyle.marginLeft, marginRight: shellStyle.marginRight, '--shell-bottom': shellStyle.paddingBottom ?? '0px' }"
+    :inert="behindPlayer">
     <!-- Library lists stay alive while an item opened from them is shown, so
          going back keeps their loaded pages and scroll position. -->
     <router-view v-slot="{ Component }">
@@ -11,11 +11,20 @@
       </keep-alive>
     </router-view>
   </div>
-  <MiniAudioPlayer
-    v-if="isAuthenticated && audioStore.isMiniPlayerVisible && !audioStore.isExpanded"
-  />
+  <!-- Desktop (>= 1280px): sidebar, full-width player bar and queue/lyrics panel replace the nav and mini player. -->
+  <!-- They stay mounted behind the full-screen player (inert), so the page keeps its width and scroll. -->
+  <template v-if="desktop">
+    <DesktopSidebar v-if="desktopShell.sidebarVisible.value" :style="{ '--player-bar': desktopShell.playerBarSpace.value }" :inert="behindPlayer" />
+    <DesktopSidePanel v-if="desktopShell.panelOpen.value" :style="{ '--player-bar': desktopShell.playerBarSpace.value }" :inert="behindPlayer" />
+    <DesktopPlayerBar v-if="desktopShell.playerVisible.value" :inert="behindPlayer" />
+  </template>
+  <template v-else>
+    <MiniAudioPlayer
+      v-if="isAuthenticated && audioStore.isMiniPlayerVisible && !audioStore.isExpanded"
+    />
+    <AppNav v-if="showBottomNav" />
+  </template>
   <ExpandedAudioPlayer v-if="isAuthenticated && audioStore.isExpanded" />
-  <AppNav v-if="showBottomNav" />
   <AppUpdatePrompt v-if="isNative || isDesktop" />
   <AppToast />
 </template>
@@ -26,6 +35,9 @@ import { useRoute, useRouter } from "vue-router";
 import MiniAudioPlayer from "@/components/MiniAudioPlayer.vue";
 import ExpandedAudioPlayer from "@/components/ExpandedAudioPlayer.vue";
 import AppNav from "@/components/AppNav.vue";
+import DesktopPlayerBar from "@/components/desktop/DesktopPlayerBar.vue";
+import DesktopSidebar from "@/components/desktop/DesktopSidebar.vue";
+import DesktopSidePanel from "@/components/desktop/DesktopSidePanel.vue";
 import AppToast from "@/components/ui/toast/AppToast.vue";
 import AppUpdatePrompt from "@/components/update/AppUpdatePrompt.vue";
 import { useSessionStore } from "@/store/session-store";
@@ -37,6 +49,7 @@ import { useDpadNavigation } from "@/composables/useDpadNavigation";
 import { usePlatform } from "@/composables/usePlatform";
 import { useBottomNavVisible } from "@/composables/useBottomNav";
 import { useWideLayout } from "@/composables/useWideLayout";
+import { useDesktopShell } from "@/composables/useDesktopShell";
 import { contentStyle } from "@/utils/shellLayout";
 import { App as CapacitorApp } from "@capacitor/app";
 import { StatusBar, Style } from "@capacitor/status-bar";
@@ -184,9 +197,17 @@ onMounted(async () => {
   }
 });
 
-const shellStyle = computed(() => contentStyle({
-  navVisible: showBottomNav.value,
-  wide: wide.value,
-  miniVisible: audioStore.isMiniPlayerVisible && !audioStore.isExpanded,
-}));
+const desktopShell = useDesktopShell();
+const desktop = desktopShell.desktop;
+// Behind the full-screen music player: out of reach of taps, focus and TalkBack.
+const behindPlayer = computed(() => (isAuthenticated.value && audioStore.isExpanded) || undefined);
+
+const shellStyle = computed<Record<string, string>>(() => {
+  if (desktop.value) return desktopShell.style.value;
+  return contentStyle({
+    navVisible: showBottomNav.value,
+    wide: wide.value,
+    miniVisible: audioStore.isMiniPlayerVisible && !audioStore.isExpanded,
+  });
+});
 </script>

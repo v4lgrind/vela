@@ -85,6 +85,7 @@
     "loadError": "Impossible de charger les éléments",
     "sort": {
       "name": "Nom",
+      "albumArtist": "Artiste",
       "releaseDate": "Date de sortie",
       "dateAdded": "Date d'ajout",
       "rating": "Note",

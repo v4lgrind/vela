@@ -84,6 +84,11 @@ describe('Plex catalog', () => {
     expect(last().searchParams.get('sort')).toBe('duration:desc');
   });
 
+  it('sorts albums by album artist', async () => {
+    await catalog().browse(movieSection, query({ view: 'albums', sort: { by: 'artist', order: 'desc' } }));
+    expect(last().searchParams.get('sort')).toBe('artist.titleSort:desc');
+  });
+
   it('browses shows as type 2 and filters by letter through firstCharacter', async () => {
     routes[`/library/sections/${showSection}/firstCharacter/%23`] = fixture('shows-page');
     await catalog().browse(showSection, query({ filter: { letter: '#' }, sort: { by: 'dateAdded', order: 'desc' } }));

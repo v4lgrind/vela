@@ -37,6 +37,8 @@ const SORT_BY: Record<SortField, string> = {
   random: 'Random',
   album: 'Album',
   duration: 'Runtime',
+  // Albums grouped by artist, each artist's albums by name.
+  artist: 'AlbumArtist,SortName',
 };
 
 const TYPES_BY_VIEW: Partial<Record<LibraryView, string[]>> = {
@@ -74,7 +76,7 @@ function queryFilters(query: LibraryQuery): Query {
     filters,
     genres: query.filter.genres,
     nameStartsWith: query.filter.letter,
-    sortBy: [SORT_BY[query.sort.by]],
+    sortBy: SORT_BY[query.sort.by].split(','),
     sortOrder: [query.sort.order === 'asc' ? 'Ascending' : 'Descending'],
     // Shown by the desktop library table.
     fields: ['Genres', 'DateCreated'],

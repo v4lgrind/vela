@@ -22,7 +22,7 @@
     <LibraryToolbar v-if="desktop && !showCharts" :music="isMusicLibrary" :songs="showSongList" :offline="isOffline"
       :downloaded="downloadedOnly" :unplayed="unplayedOnly" :favorites="favoritesOnly"
       :genres="availableGenres" :selected-genres="selectedGenres" :sort-by="sortBy" :sort-order="sortOrder" :view-mode="viewMode"
-      @toggle-downloaded="toggleDownloaded" @toggle-unplayed="toggleUnplayed" @toggle-favorites="toggleFavorites"
+      :sort-choices="sortOptions(sortScope)" @toggle-downloaded="toggleDownloaded" @toggle-unplayed="toggleUnplayed" @toggle-favorites="toggleFavorites"
       @toggle-genre="toggleGenre" @reset="resetQuickFilters" @sort="setSort" @order="setOrder" @view="setViewMode" />
 
     <!-- Phones and tablets: quick toggle, active filters summary, view mode, sort & filter sheet -->
@@ -74,7 +74,7 @@
 
           <h3 class="text-label font-semibold uppercase tracking-wide text-text-muted">{{ t('library.sortBy') }}</h3>
           <div class="flex flex-wrap gap-2">
-            <Toggle v-for="option in sortOptions(showSongList)" :key="option.value" variant="outline" size="sm"
+            <Toggle v-for="option in sortOptions(sortScope)" :key="option.value" variant="outline" size="sm"
               :model-value="sortBy === option.value" @update:model-value="setSort(option.value)">
               {{ t(option.label) }}
             </Toggle>
@@ -315,7 +315,10 @@ import { useMetadataCacheStore } from '@/store/metadata-cache-store';
 import { useOfflineArtwork } from '@/composables/useOfflineArtwork';
 import { shuffleAround } from '@/utils/audioQueue';
 import { downloadedTracks, downloadsInLibrary, localGenres, localLibraryPage } from '@/utils/offlineLibrary';
-import { itemRoute, letterOnLayout, showAlphaIndex, SONG_SORTS, SORT_OPTIONS, sortForView, sortLabel, sortOptions } from '@/utils/libraryView';
+import { itemRoute, letterOnLayout, showAlphaIndex, sortForView, sortLabel, sortOptions, type SortScope } from '@/utils/libraryView';
+
+// Every sort a saved state may hold (each tab's extra ones included).
+const KNOWN_SORTS = new Set([...sortOptions('songs'), ...sortOptions('albums')].map((option) => option.value));
 
 const { t } = useI18n();
 const backend = useBackend();
@@ -414,9 +417,16 @@ const showSongList = computed(() => isMusicLibrary.value && musicTab.value === '
 /** The Tops tab shows its own charts instead of the paged list and its filters. */
 const showCharts = computed(() => isMusicLibrary.value && musicTab.value === 'tops');
 
+/** Songs and albums tabs each have their own extra sorts (album/duration, album artist). */
+function scopeOf(tab: MusicTab): SortScope {
+  if (!isMusicLibrary.value) return 'other';
+  return tab === 'songs' || tab === 'albums' ? tab : 'other';
+}
+const sortScope = computed(() => scopeOf(musicTab.value));
+
 function selectMusicTab(tab: MusicTab) {
   musicTab.value = tab;
-  sortBy.value = sortForView(tab === 'songs', sortBy.value);
+  sortBy.value = sortForView(scopeOf(tab), sortBy.value);
   onFilterChange();
 }
 
@@ -523,7 +533,7 @@ function restoreLibraryState() {
     const saved = sessionStorage.getItem(stateKey(libraryId.value));
     if (saved) {
       const state = JSON.parse(saved) as Partial<LibraryState>;
-      if (SORT_OPTIONS.some((option) => option.value === state.sortBy) || SONG_SORTS.includes(state.sortBy!)) sortBy.value = state.sortBy!;
+      if (KNOWN_SORTS.has(state.sortBy!)) sortBy.value = state.sortBy!;
       if (state.sortOrder === 'asc' || state.sortOrder === 'desc') sortOrder.value = state.sortOrder;
       unplayedOnly.value = state.unplayedOnly === true;
       favoritesOnly.value = state.favoritesOnly === true;
@@ -607,7 +617,7 @@ const VIEW_BY_TAB: Record<Exclude<MusicTab, 'tops'>, LibraryQuery['view']> = { a
 function libraryQuery(offset: number): LibraryQuery {
   return {
     view: isMusicLibrary.value && musicTab.value !== 'tops' ? VIEW_BY_TAB[musicTab.value] : 'items',
-    sort: { by: sortForView(showSongList.value, sortBy.value), order: sortOrder.value },
+    sort: { by: sortForView(sortScope.value, sortBy.value), order: sortOrder.value },
     filter: {
       unplayed: unplayedOnly.value && !isMusicLibrary.value,
       favorites: favoritesOnly.value,

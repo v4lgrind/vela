@@ -5,11 +5,15 @@ import type { MediaItem, SortField } from '@/domain';
 /** Sorts the songs tab offers (its table headers). */
 export const SONG_SORTS: SortField[] = ['title', 'album', 'duration'];
 
-const SONG_ONLY = new Set<SortField>(['album', 'duration']);
+/** Which list a sort applies to: the songs tab, the albums tab, or anything else (videos, artists, playlists). */
+export type SortScope = 'songs' | 'albums' | 'other';
 
-/** A song-only sort never reaches a tab that lists albums, artists or videos. */
-export function sortForView(songs: boolean, by: SortField): SortField {
-  return !songs && SONG_ONLY.has(by) ? 'title' : by;
+const SCOPED: Partial<Record<SortField, SortScope>> = { album: 'songs', duration: 'songs', artist: 'albums' };
+
+/** A sort made for one tab (song album/duration, album artist) never reaches another: it falls back to the title. */
+export function sortForView(scope: SortScope, by: SortField): SortField {
+  const only = SCOPED[by];
+  return only && only !== scope ? 'title' : by;
 }
 
 /** The sorts every library offers (sheet on phones, "Trier" menu on desktop). */
@@ -45,14 +49,21 @@ const SONG_SORT_OPTIONS: { value: SortField; label: string }[] = [
   { value: 'duration', label: 'library.table.duration' },
 ];
 
-/** Label key of any sort, the songs-table ones included. */
+const ARTIST_SORT = { value: 'artist' as SortField, label: 'library.sort.albumArtist' };
+
+/** Label key of any sort, the tab-specific ones included. */
 export function sortLabel(by: SortField): string {
-  return [...SORT_OPTIONS, ...SONG_SORT_OPTIONS].find((option) => option.value === by)?.label ?? 'library.sort.name';
+  return [...SORT_OPTIONS, ...SONG_SORT_OPTIONS, ARTIST_SORT].find((option) => option.value === by)?.label ?? 'library.sort.name';
 }
 
-/** Sorts the phone sheet offers: the songs tab adds Album and Duration (set from the desktop table). */
-export function sortOptions(songs: boolean): { value: SortField; label: string }[] {
-  return songs ? [...SORT_OPTIONS, ...SONG_SORT_OPTIONS] : SORT_OPTIONS;
+/**
+ * Sorts a tab offers (phone sheet, desktop "Trier" menu): the songs tab adds Album and Duration (set from the
+ * desktop table), the albums tab adds the album artist right after the name.
+ */
+export function sortOptions(scope: SortScope): { value: SortField; label: string }[] {
+  if (scope === 'songs') return [...SORT_OPTIONS, ...SONG_SORT_OPTIONS];
+  if (scope === 'albums') return [SORT_OPTIONS[0], ARTIST_SORT, ...SORT_OPTIONS.slice(1)];
+  return SORT_OPTIONS;
 }
 
 /** The A–Z letter only filters where the index can show and clear it (not on desktop). */

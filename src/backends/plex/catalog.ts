@@ -27,6 +27,7 @@ const SORT_FIELD: Record<Exclude<SortField, 'random'>, string> = {
   playCount: 'viewCount',
   album: 'album.titleSort',
   duration: 'duration',
+  artist: 'artist.titleSort',
 };
 
 const TYPE_BY_VIEW: Partial<Record<LibraryView, number>> = {

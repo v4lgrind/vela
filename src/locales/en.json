@@ -85,6 +85,7 @@
     "loadError": "Could not load items",
     "sort": {
       "name": "Name",
+      "albumArtist": "Artist",
       "releaseDate": "Release date",
       "dateAdded": "Date added",
       "rating": "Rating",

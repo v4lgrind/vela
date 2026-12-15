@@ -44,7 +44,7 @@
         <DropdownMenuPortal>
           <DropdownMenuContent align="end" :side-offset="6" :collision-padding="menuCollisionPadding()" :class="MENU_CONTENT_CLASS">
             <DropdownMenuRadioGroup :model-value="sortBy" @update:model-value="emit('sort', $event as SortField)">
-              <DropdownMenuRadioItem v-for="option in SORT_OPTIONS" :key="option.value" :value="option.value" :class="ITEM">
+              <DropdownMenuRadioItem v-for="option in sortChoices ?? SORT_OPTIONS" :key="option.value" :value="option.value" :class="ITEM">
                 <span class="grid size-4 shrink-0 place-items-center">
                   <DropdownMenuItemIndicator><Check class="size-4 text-accent-purple" :stroke-width="1.8" /></DropdownMenuItemIndicator>
                 </span>
@@ -94,6 +94,8 @@ const props = defineProps<{
   downloaded: boolean; unplayed: boolean; favorites: boolean;
   genres: string[]; selectedGenres: string[];
   sortBy: SortField; sortOrder: 'asc' | 'desc'; viewMode: 'grid' | 'list';
+  /** The sorts this tab offers (the albums tab adds « Artiste »); every library's sorts by default. */
+  sortChoices?: { value: SortField; label: string }[];
 }>();
 const emit = defineEmits<{
   toggleDownloaded: []; toggleUnplayed: []; toggleFavorites: []; toggleGenre: [string]; reset: [];

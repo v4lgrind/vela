@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { i18n } from '@/i18n';
 
+import { sortOptions } from '@/utils/libraryView';
+
 import LibraryToolbar from './LibraryToolbar.vue';
 
 const { t } = i18n.global;
@@ -72,6 +74,15 @@ describe('LibraryToolbar', () => {
     menuItem(t('library.sort.dateAdded'))!.click();
     await flushPromises();
     expect(bar.emitted('sort')).toEqual([['dateAdded']]);
+  });
+
+  it('sort menu lists the sorts the page gives (« Artiste » on the albums tab)', async () => {
+    const bar = mountToolbar({ music: true, sortChoices: sortOptions('albums') });
+    await openMenu(bar, '[data-sort]');
+    expect(menuItem(t('library.sort.albumArtist'))).toBeDefined();
+    menuItem(t('library.sort.albumArtist'))!.click();
+    await flushPromises();
+    expect(bar.emitted('sort')).toEqual([['artist']]);
   });
 
   it('order toggle flips the order', async () => {

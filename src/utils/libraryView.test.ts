@@ -5,10 +5,16 @@ import { genresLabel, letterOnLayout, showAlphaIndex, SONG_SORTS, sortForView, s
 describe('sortForView', () => {
   it('keeps song-only sorts on the songs tab and falls back to the title elsewhere', () => {
     expect(SONG_SORTS).toEqual(['title', 'album', 'duration']);
-    expect(sortForView(true, 'album')).toBe('album');
-    expect(sortForView(false, 'album')).toBe('title');
-    expect(sortForView(false, 'duration')).toBe('title');
-    expect(sortForView(false, 'dateAdded')).toBe('dateAdded');
+    expect(sortForView('songs', 'album')).toBe('album');
+    expect(sortForView('other', 'album')).toBe('title');
+    expect(sortForView('albums', 'duration')).toBe('title');
+    expect(sortForView('other', 'dateAdded')).toBe('dateAdded');
+  });
+
+  it('keeps the album-artist sort on the albums tab only', () => {
+    expect(sortForView('albums', 'artist')).toBe('artist');
+    expect(sortForView('songs', 'artist')).toBe('title');
+    expect(sortForView('other', 'artist')).toBe('title');
   });
 });
 
@@ -40,11 +46,18 @@ describe('sort labels and options', () => {
     expect(sortLabel('dateAdded')).toBe('library.sort.dateAdded');
     expect(sortLabel('album')).toBe('library.table.album');
     expect(sortLabel('duration')).toBe('library.table.duration');
+    expect(sortLabel('artist')).toBe('library.sort.albumArtist');
   });
 
   it('offers the song sorts in the phone sheet on the songs tab only', () => {
-    expect(sortOptions(false).map((o) => o.value)).not.toContain('album');
-    expect(sortOptions(true).map((o) => o.value)).toEqual(expect.arrayContaining(['album', 'duration', 'dateAdded']));
+    expect(sortOptions('other').map((o) => o.value)).not.toContain('album');
+    expect(sortOptions('songs').map((o) => o.value)).toEqual(expect.arrayContaining(['album', 'duration', 'dateAdded']));
+  });
+
+  it('offers « Artiste » (album artist) on the albums tab only, right after the name', () => {
+    expect(sortOptions('albums').map((o) => o.value).slice(0, 2)).toEqual(['title', 'artist']);
+    expect(sortOptions('songs').map((o) => o.value)).not.toContain('artist');
+    expect(sortOptions('other').map((o) => o.value)).not.toContain('artist');
   });
 });
 

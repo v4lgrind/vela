@@ -96,6 +96,19 @@ describe('localLibraryPage', () => {
     expect(ids('duration', 'desc')).toEqual(['s3', 's1', 's2']);
   });
 
+  it('sorts albums by album artist, then by name', () => {
+    const songs = [
+      track('s1', 'Un', { albumId: 'a1', albumTitle: 'Zénith', albumArtists: [{ id: 'r1', name: 'Bashung' }] }),
+      track('s2', 'Deux', { albumId: 'a2', albumTitle: 'Origami', albumArtists: [{ id: 'r2', name: 'NTO' }] }),
+      track('s3', 'Trois', { albumId: 'a3', albumTitle: 'Bleu pétrole', albumArtists: [{ id: 'r1', name: 'Bashung' }] }),
+      track('s4', 'Quatre', { albumId: 'a4', albumTitle: 'Inconnu' }),
+    ];
+    const ids = (order: 'asc' | 'desc') =>
+      localLibraryPage(songs, 'music', query({ view: 'albums', sort: { by: 'artist', order } }), 1).items.map((a) => a.id);
+    expect(ids('asc')).toEqual(['a4', 'a3', 'a1', 'a2']);
+    expect(ids('desc')).toEqual(['a2', 'a1', 'a3', 'a4']);
+  });
+
   it('sorts by name and date, both orders', () => {
     const movies = [
       movie('m1', 'Alpha', { sortTitle: 'zeta', premiereDate: '2001-01-01', addedAt: '2024-03-01', rating: 6, user: user({ playCount: 3 }) }),

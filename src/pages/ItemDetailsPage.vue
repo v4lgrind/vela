@@ -475,7 +475,7 @@
                             @click="navigateToPerson(p.personId)">
                             <div class="w-full aspect-[2/3] rounded-xl overflow-hidden bg-surface-raised shadow-lg mb-2 group-hover:-translate-y-1 transition-transform duration-200 xl:aspect-square xl:rounded-full xl:shadow-none">
                                 <LazyImg :src="personImageUrl(p)" :alt="p.name" kind="person"
-                                    class="w-full h-full object-cover object-top" />
+                                    class="w-full h-full object-cover object-top xl:object-[50%_30%]" />
                             </div>
                             <div class="font-medium text-text-primary truncate text-xs xl:mt-2.5 xl:text-sm xl:font-semibold xl:text-text-heading">{{ p.name }}</div>
                             <div v-if="p.character" class="text-text-subtle text-xs mt-0.5 truncate xl:text-[13px] xl:text-text-muted">{{ p.character }}</div>

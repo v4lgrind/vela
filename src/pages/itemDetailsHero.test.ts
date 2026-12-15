@@ -85,6 +85,8 @@ describe('ItemDetailsPage cast and similar rails', () => {
     const block = src.slice(src.indexOf('<!-- Cast -->'), src.indexOf('<!-- Artist albums -->'));
     expect(block).toContain('<MediaRail shape="person" role="list">');
     expect(block).toMatch(/xl:aspect-square[^"]*xl:rounded-full/);
+    // A 2:3 portrait cropped to a circle from its top puts a mid-height face low: frame it at 30 % instead.
+    expect(block).toMatch(/kind="person"\s+class="[^"]*xl:object-\[50%_30%\]/);
   });
 
   it('similar: a poster rail with home-sized posters on desktop', () => {

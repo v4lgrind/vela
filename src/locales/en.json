@@ -188,6 +188,7 @@
     "castToTv": "Cast to TV",
     "mediaInfo": "Media info",
     "resume": "Resume · {time}",
+    "fromStart": "From the start",
     "playAlbum": "Play album",
     "playAll": "Play all",
     "shuffle": "Shuffle",

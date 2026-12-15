@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { heroCover } from './detailView';
+import { heroCover, playerQuery } from './detailView';
 
 describe('heroCover', () => {
   it('episodes have no cover: the info sits on the gutter', () => {
@@ -13,5 +13,19 @@ describe('heroCover', () => {
 
   it('movies, series, seasons and collections have a 2:3 poster', () => {
     for (const kind of ['movie', 'series', 'season', 'collection'] as const) expect(heroCover(kind)).toBe('poster');
+  });
+});
+
+describe('playerQuery', () => {
+  it('resumes at the saved position, rounded to the millisecond', () => {
+    expect(playerQuery(62_134.6, false)).toEqual({ startMs: '62135' });
+  });
+
+  it('« Depuis le début » asks for 0, which the player reads as "do not resume"', () => {
+    expect(playerQuery(62_134, true)).toEqual({ startMs: '0' });
+  });
+
+  it('nothing to resume: no start position', () => {
+    expect(playerQuery(0, false)).toEqual({});
   });
 });

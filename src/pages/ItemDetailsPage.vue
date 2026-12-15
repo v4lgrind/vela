@@ -65,10 +65,14 @@
             <DefineHeroActions>
                         <!-- Actions -->
                         <div class="flex flex-wrap items-center gap-2.5 mb-4">
-                            <button v-if="isPlayable(item)" @click="playMedia"
+                            <button v-if="isPlayable(item)" @click="playMedia()"
                                 class="flex-1 min-w-[180px] md:flex-none md:min-w-[280px] md:px-8 flex items-center justify-center gap-2 h-[50px] rounded-2xl xl:rounded-full bg-accent-purple text-accent-ink font-semibold text-body active:scale-[0.98] transition cursor-pointer">
                                 <Play class="size-4 fill-current stroke-none" />
                                 {{ resumePositionLabel ? t('detail.resume', { time: resumePositionLabel }) : t('common.play') }}
+                            </button>
+                            <button v-if="canPlayFromStart" @click="playMedia(true)"
+                                class="flex-1 min-w-[140px] md:flex-none md:px-6 flex items-center justify-center h-[50px] rounded-2xl xl:rounded-full bg-surface border border-border-default text-text-heading font-semibold text-body active:scale-[0.98] transition cursor-pointer xl:border-transparent xl:bg-text-heading/12 xl:backdrop-blur-md xl:hover:bg-text-heading/20">
+                                {{ t('detail.fromStart') }}
                             </button>
 
                             <button v-if="nextEpisode" @click="playNextEpisode"
@@ -530,7 +534,7 @@ import type { Album, Credit, Episode, ImageRef, ImageSize, LibraryQuery, MediaIt
 import { useBackend, useImageUrl } from '@/composables/useBackend';
 import { useDesktopLayout } from '@/composables/useDesktopLayout';
 import { detailHeroSizes } from '@/utils/imageSize';
-import { heroCover } from '@/utils/detailView';
+import { heroCover, playerQuery } from '@/utils/detailView';
 import DetailHero from '@/components/detail/DetailHero.vue';
 import { useOfflineStore } from '@/store/offline-store';
 import { useAudioPlayerStore, type AudioTrack } from '@/store/audio-player-store';
@@ -879,6 +883,8 @@ const resumePercent = computed(() => {
 });
 
 const resumePositionLabel = computed(() => (resumeMs.value > 0 ? formatMsHuman(resumeMs.value) : null));
+/** A started video can also be played from its beginning. */
+const canPlayFromStart = computed(() => isPlayable(item.value) && item.value?.kind !== 'track' && !!resumePositionLabel.value);
 
 // Series: the server's next-up episode. Season: picked from the loaded episodes.
 const seriesNextUp = ref<Episode | null>(null);
@@ -941,18 +947,14 @@ function isPlayable(media: MediaItem | null) {
     return !!media && PLAYABLE_KINDS.has(media.kind);
 }
 
-function playMedia() {
+function playMedia(fromStart = false) {
     const media = item.value;
     if (!media) return;
     if (media.kind === 'track') {
         audioPlayerStore.playTrack(itemToAudioTrack(media));
         return;
     }
-    router.push({
-        name: 'Player',
-        params: { id: media.id },
-        query: resumeMs.value > 0 ? { startMs: String(Math.round(resumeMs.value)) } : {},
-    });
+    router.push({ name: 'Player', params: { id: media.id }, query: playerQuery(resumeMs.value, fromStart) });
 }
 
 function goToItem(id: string) {

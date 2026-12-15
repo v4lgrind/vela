@@ -7,3 +7,9 @@ export function heroCover(kind: MediaItem['kind']): 'poster' | 'square' | 'none'
   if (kind === 'episode') return 'none';
   return SQUARE_KINDS.has(kind) ? 'square' : 'poster';
 }
+
+/** Player route query: resume at the saved position, or `startMs=0` (PlayerPage reads it as "do not resume"). */
+export function playerQuery(resumeMs: number, fromStart: boolean): { startMs?: string } {
+  if (fromStart) return { startMs: '0' };
+  return resumeMs > 0 ? { startMs: String(Math.round(resumeMs)) } : {};
+}

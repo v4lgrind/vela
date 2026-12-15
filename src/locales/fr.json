@@ -188,6 +188,7 @@
     "castToTv": "Diffuser sur la TV",
     "mediaInfo": "Infos du média",
     "resume": "Reprendre · {time}",
+    "fromStart": "Depuis le début",
     "playAlbum": "Lire l'album",
     "playAll": "Tout lire",
     "shuffle": "Aléatoire",

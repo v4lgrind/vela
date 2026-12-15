@@ -28,3 +28,14 @@ describe('ItemDetailsPage hero', () => {
     expect(sections).toContain('xl:max-w-none xl:px-gutter-desktop');
   });
 });
+
+// « Depuis le début »: next to « Reprendre », for a video with a resume position (all sizes).
+describe('ItemDetailsPage play from the start', () => {
+  it('shows the button only when there is something to resume, and plays from 0', () => {
+    const src = readFileSync(resolve(__dirname, 'ItemDetailsPage.vue'), 'utf8');
+    const button = src.match(/<button v-if="canPlayFromStart"[^>]*>[\s\S]*?<\/button>/)?.[0] ?? '';
+    expect(button).toContain('@click="playMedia(true)"');
+    expect(button).toContain("t('detail.fromStart')");
+    expect(src).toMatch(/const canPlayFromStart = computed\(\(\) =>[^\n]*resumePositionLabel/);
+  });
+});

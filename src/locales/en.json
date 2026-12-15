@@ -193,6 +193,7 @@
     "downloadSeason": "Download season {n}",
     "noEpisodes": "No episodes in this season",
     "downloadSeasonNamed": "Download “{name}”",
+    "specials": "Specials",
     "seasonNumber": "Season {n}",
     "watchedFailed": "Couldn't change the watched state",
     "moreFrom": "More by {artist}",

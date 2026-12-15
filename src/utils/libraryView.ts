@@ -2,9 +2,6 @@ import type { RouteLocationRaw } from 'vue-router';
 
 import type { MediaItem, SortField } from '@/domain';
 
-/** Sorts the songs tab offers (its table headers). */
-export const SONG_SORTS: SortField[] = ['title', 'album', 'duration'];
-
 /** Which list a sort applies to: the songs tab, the albums tab, or anything else (videos, artists, playlists). */
 export type SortScope = 'songs' | 'albums' | 'other';
 

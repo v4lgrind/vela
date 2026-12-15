@@ -29,11 +29,11 @@
     <tbody>
       <MusicContextMenu v-for="(song, i) in songs" :key="song.id" :target="trackTarget(song)" :track="song">
         <tr tabindex="0" class="group select-none border-b border-border-default/60 outline-none transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover"
-          @dblclick="emit('play', i)" @keydown.enter.self="emit('play', i)">
+          @click="tapPlay(i)" @dblclick="emit('play', i)" @keydown.enter.self="emit('play', i)">
           <td class="px-3 py-1.5 text-center tabular-nums text-text-muted">
             <span class="group-hover:hidden group-focus-visible:hidden" :class="isCurrent(song) && 'text-accent-purple'">{{ album ? song.trackNumber || i + 1 : i + 1 }}</span>
-            <button type="button" class="hidden size-8 place-items-center rounded-full text-text-heading group-hover:inline-grid group-focus-visible:inline-grid"
-              :aria-label="t('common.play')" @click="emit('play', i)" @dblclick.stop>
+            <button type="button" :class="HIT_44" class="hidden size-8 place-items-center rounded-full text-text-heading group-hover:inline-grid group-focus-visible:inline-grid"
+              :aria-label="t('common.play')" @click.stop="emit('play', i)" @dblclick.stop>
               <Play class="size-4 fill-current" :stroke-width="1.8" />
             </button>
           </td>
@@ -52,9 +52,9 @@
           </td>
           <td v-if="!album" class="truncate px-3 py-1.5 text-text-muted">{{ song.albumTitle ?? '' }}</td>
           <td v-if="canFavorite" class="px-3 py-1.5 text-center">
-            <button type="button" data-like class="inline-grid size-8 place-items-center rounded-full transition-opacity"
-              :class="song.user.favorite ? 'text-accent-purple' : 'text-text-muted opacity-0 hover:text-text-heading group-hover:opacity-100 focus-visible:opacity-100'"
-              :aria-label="t('library.table.like')" :aria-pressed="song.user.favorite" @click="emit('favorite', song)" @dblclick.stop>
+            <button type="button" data-like :class="[HIT_44, song.user.favorite ? 'text-accent-purple' : 'text-text-muted opacity-0 hover:text-text-heading group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100']"
+              class="inline-grid size-8 place-items-center rounded-full transition-opacity"
+              :aria-label="t('library.table.like')" :aria-pressed="song.user.favorite" @click.stop="emit('favorite', song)" @dblclick.stop>
               <Heart class="size-4" :class="song.user.favorite && 'fill-current'" :stroke-width="1.8" />
             </button>
           </td>
@@ -104,6 +104,13 @@ const imageUrl = useImageUrl();
 const { artworkUrl } = useOfflineArtwork();
 const offlineStore = useOfflineStore();
 const COVER = { width: 40, height: 40 };
+
+/** 32 px buttons, 44 px to the finger. */
+const HIT_44 = "relative after:absolute after:-inset-1.5 after:content-['']";
+/** Touch screens (landscape tablets) have no double click: a tap plays the row. */
+function tapPlay(index: number) {
+  if (window.matchMedia?.('(pointer: coarse)').matches) emit('play', index);
+}
 
 const isCurrent = (song: Track) => song.id === props.currentId;
 const artistOf = (song: Track) => song.artists.map((a) => a.name).join(', ') || song.albumArtist || '';

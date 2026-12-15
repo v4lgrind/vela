@@ -297,7 +297,7 @@
                 <Section v-if="desktop && item.kind === 'series' && seasons.length" :title="t('detail.episodesTitle')">
                     <template #actions>
                         <!-- Tied to the season on screen (not the tab being loaded): never queues the wrong season -->
-                        <button v-if="shownSeason && tabEpisodes.length" type="button" @click="openBulkDialog('season')"
+                        <button v-if="shownSeason && seasonLeftToDownload" type="button" @click="openBulkDialog('season')"
                             class="inline-flex min-h-11 items-center gap-1.5 px-1 text-caption font-medium text-accent-purple transition-colors hover:text-accent-purple-light cursor-pointer">
                             {{ shownSeason.seasonNumber ? t('detail.downloadSeason', { n: shownSeason.seasonNumber }) : t('detail.downloadSeasonNamed', { name: shownSeason.title }) }}
                             <DownloadIcon class="size-4" :stroke-width="1.8" aria-hidden="true" />
@@ -716,6 +716,17 @@ async function loadCachedArtwork(media: MediaItem) {
     cachedArtworkUrls.value = Object.fromEntries(entries.flat());
 }
 
+/** Cached copies of items loaded after the page (season tab episodes), added to what is known. */
+async function addCachedArtwork(ids: string[]) {
+    const missing = ids.filter((id) => !(`${id}:Primary` in cachedArtworkUrls.value));
+    const entries = await Promise.all(missing.map(async (id): Promise<[string, string][]> => {
+        const url = await downloadService.getCachedImageUrl(id, 'Primary');
+        return url ? [[`${id}:Primary`, url]] : [];
+    }));
+    const found = entries.flat();
+    if (found.length) cachedArtworkUrls.value = { ...cachedArtworkUrls.value, ...Object.fromEntries(found) };
+}
+
 function cachedArtworkUrl(id: string | undefined, imageType: OfflineArtworkType): string {
     return id ? cachedArtworkUrls.value[`${id}:${imageType}`] || '' : '';
 }
@@ -770,7 +781,7 @@ function loadLocalMusic(id: string): boolean {
 }
 
 function localSeason(seasonId: string, seasonNumber: number | undefined, seriesId: string, seriesTitle: string): Season {
-    const title = seasonNumber ? t('detail.seasonNumber', { n: seasonNumber }) : t('detail.seasons');
+    const title = seasonNumber === 0 ? t('detail.specials') : seasonNumber ? t('detail.seasonNumber', { n: seasonNumber }) : t('detail.seasons');
     return { ...localItem(seasonId, title), kind: 'season', seasonNumber, seriesId, seriesTitle };
 }
 
@@ -974,6 +985,20 @@ const tabEpisodes = seasonTabs.episodes;
 const openSeason = computed(() => seasons.value.find((s) => s.id === seasonTabs.openId.value));
 /** The season whose episodes are on screen (the download link acts on it). */
 const shownSeason = computed(() => seasons.value.find((s) => s.id === seasonTabs.loadedId.value));
+/** Offline every episode shown is already downloaded: the link would do nothing. */
+const seasonLeftToDownload = computed(() => offlineStore.isFullyOnline
+    && tabEpisodes.value.some((ep) => !offlineStore.isItemDownloaded(ep.id)));
+// Offline: tab episodes arrive after the page artwork lookup; their stills come from the cache.
+watch(tabEpisodes, (eps) => void addCachedArtwork(eps.map((ep) => ep.id)));
+
+/** Series page: a watched change moves the marks in the open tab and the next-up episode. */
+async function refreshSeriesProgress() {
+    if (item.value?.kind !== 'series' || !offlineStore.isFullyOnline) return;
+    const seriesId = item.value.id;
+    void seasonTabs.refresh();
+    const next = await backend.value.catalog.nextEpisode(seriesId).catch(() => seriesNextUp.value);
+    if (item.value?.id === seriesId) seriesNextUp.value = next;
+}
 
 function episodeThumb(ep: Episode) {
     return artUrl(ep.id, ep.images.thumb ?? ep.images.poster, EPISODE_CARD);
@@ -1108,6 +1133,7 @@ async function toggleWatched() {
     togglingWatched.value = true;
     try {
         await togglePlayedState(item.value);
+        await refreshSeriesProgress();
     } finally {
         togglingWatched.value = false;
     }
@@ -1128,6 +1154,7 @@ async function toggleWatchedEpisode(ep: Episode) {
     watchingEpId.value = ep.id;
     try {
         await togglePlayedState(ep);
+        await refreshSeriesProgress();
     } catch (e) {
         logger.error('[Detail] Failed to change the watched state:', e);
         showError(t('detail.watchedFailed'));

@@ -193,6 +193,7 @@
     "downloadSeason": "Télécharger la saison {n}",
     "noEpisodes": "Aucun épisode dans cette saison",
     "downloadSeasonNamed": "Télécharger « {name} »",
+    "specials": "Spéciaux",
     "seasonNumber": "Saison {n}",
     "watchedFailed": "Impossible de changer l'état « vu »",
     "moreFrom": "Autres albums de {artist}",

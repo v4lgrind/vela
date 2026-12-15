@@ -17,6 +17,7 @@ export function useSeasonTabs(load: (seasonId: string) => Promise<Episode[]>) {
   const loading = computed(() => !!openId.value && loadedId.value !== openId.value);
 
   async function open(seasonId: string) {
+    if (seasonId === openId.value) return; // the open tab clicked again
     openId.value = seasonId;
     loadedId.value = undefined;
     episodes.value = [];
@@ -26,6 +27,14 @@ export function useSeasonTabs(load: (seasonId: string) => Promise<Episode[]>) {
     loadedId.value = seasonId;
   }
 
+  /** Reload the open season in place (watched marks changed): the grid stays until the answer. */
+  async function refresh() {
+    const seasonId = loadedId.value;
+    if (!seasonId) return;
+    const loaded = await requests(load(seasonId));
+    if (loaded && openId.value === seasonId) episodes.value = loaded;
+  }
+
   function reset() {
     requests.cancel();
     openId.value = undefined;
@@ -33,5 +42,5 @@ export function useSeasonTabs(load: (seasonId: string) => Promise<Episode[]>) {
     episodes.value = [];
   }
 
-  return { openId, loadedId, episodes, loading, open, reset };
+  return { openId, loadedId, episodes, loading, open, refresh, reset };
 }

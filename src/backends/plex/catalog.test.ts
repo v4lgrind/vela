@@ -86,7 +86,7 @@ describe('Plex catalog', () => {
 
   it('sorts albums by album artist', async () => {
     await catalog().browse(movieSection, query({ view: 'albums', sort: { by: 'artist', order: 'desc' } }));
-    expect(last().searchParams.get('sort')).toBe('artist.titleSort:desc');
+    expect(last().searchParams.get('sort')).toBe('artist.titleSort:desc,titleSort'); // ties: by album title, as Jellyfin and offline
   });
 
   it('browses shows as type 2 and filters by letter through firstCharacter', async () => {

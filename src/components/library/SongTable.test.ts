@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SortField, Track } from '@/domain';
 import { i18n } from '@/i18n';
@@ -105,5 +105,38 @@ describe('SongTable', () => {
     expect(table.findAll('th').map((h) => h.text())).toEqual(['#', t('library.table.title'), t('library.table.album'), '', '']);
     expect(table.findAll('th button')).toHaveLength(0);
     expect(table.findAll('tbody tr')[0].find('lazy-img-stub').exists()).toBe(true);
+  });
+
+  describe('touch (landscape tablets)', () => {
+    const pointer = (coarse: boolean) => vi.stubGlobal('matchMedia', (q: string) => ({ matches: coarse && q === '(pointer: coarse)' }));
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('a tap on a row plays it; a mouse needs a double click', async () => {
+      pointer(true);
+      const touch = mountTable();
+      await touch.findAll('tbody tr')[1].trigger('click');
+      expect(touch.emitted('play')).toEqual([[1]]);
+      pointer(false);
+      const mouse = mountTable();
+      await mouse.findAll('tbody tr')[1].trigger('click');
+      expect(mouse.emitted('play')).toBeUndefined();
+    });
+
+    it('a tap on ♥ or ▶ does only that', async () => {
+      pointer(true);
+      const table = mountTable();
+      await table.find('[data-like]').trigger('click');
+      expect(table.emitted('play')).toBeUndefined();
+      await table.find(`button[aria-label="${t('common.play')}"]`).trigger('click');
+      expect(table.emitted('play')).toEqual([[0]]);
+    });
+
+    it('♥ stays visible on touch and ♥ / ▶ get 44 px hit areas', () => {
+      const table = mountTable();
+      expect(table.find('[data-like]').classes()).toContain('pointer-coarse:opacity-100');
+      for (const button of [table.find('[data-like]'), table.find(`button[aria-label="${t('common.play')}"]`)]) {
+        expect(button.classes()).toEqual(expect.arrayContaining(['relative', 'after:absolute', 'after:-inset-1.5']));
+      }
+    });
   });
 });

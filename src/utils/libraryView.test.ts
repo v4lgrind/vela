@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { genresLabel, letterOnLayout, showAlphaIndex, SONG_SORTS, sortForView, sortLabel, sortOptions } from './libraryView';
+import { genresLabel, letterOnLayout, showAlphaIndex, sortForView, sortLabel, sortOptions } from './libraryView';
 
 describe('sortForView', () => {
   it('keeps song-only sorts on the songs tab and falls back to the title elsewhere', () => {
-    expect(SONG_SORTS).toEqual(['title', 'album', 'duration']);
     expect(sortForView('songs', 'album')).toBe('album');
     expect(sortForView('other', 'album')).toBe('title');
     expect(sortForView('albums', 'duration')).toBe('title');

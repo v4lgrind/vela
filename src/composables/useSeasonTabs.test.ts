@@ -57,4 +57,43 @@ describe('useSeasonTabs', () => {
     expect(tabs.openId.value).toBeUndefined();
     expect(tabs.episodes.value).toEqual([]);
   });
+
+  it('clicking the open tab again keeps the grid (no reload)', async () => {
+    let calls = 0;
+    const tabs = useSeasonTabs(async (id) => { calls++; return eps(id); });
+    await tabs.open('s1');
+    await tabs.open('s1');
+    expect(calls).toBe(1);
+    expect(tabs.episodes.value.map((e) => e.id)).toEqual(['s1-e1', 's1-e2']);
+  });
+
+  it('refresh reloads the open season in place (watched marks), without clearing the grid', async () => {
+    const { load, answer } = manualLoader();
+    const tabs = useSeasonTabs(load);
+    const opening = tabs.open('s1');
+    answer('s1');
+    await opening;
+    const refreshing = tabs.refresh();
+    expect(tabs.episodes.value).toHaveLength(2);
+    expect(tabs.loading.value).toBe(false);
+    answer('s1');
+    await refreshing;
+    expect(tabs.loadedId.value).toBe('s1');
+  });
+
+  it('a refresh answering after another tab opened is dropped', async () => {
+    const { load, answer } = manualLoader();
+    const tabs = useSeasonTabs(load);
+    const opening = tabs.open('s1');
+    answer('s1');
+    await opening;
+    const refreshing = tabs.refresh();
+    const other = tabs.open('s2');
+    answer('s1');
+    await refreshing;
+    expect(tabs.episodes.value).toEqual([]);
+    answer('s2');
+    await other;
+    expect(tabs.episodes.value.map((e) => e.id)).toEqual(['s2-e1', 's2-e2']);
+  });
 });

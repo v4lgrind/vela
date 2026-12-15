@@ -48,7 +48,8 @@ const DETAIL = { includeMarkers: 1, includeChapters: 1 };
 
 function sortParam(query: LibraryQuery): string {
   if (query.sort.by === 'random') return 'random';
-  return `${SORT_FIELD[query.sort.by]}:${query.sort.order}`;
+  const sort = `${SORT_FIELD[query.sort.by]}:${query.sort.order}`;
+  return query.sort.by === 'artist' ? `${sort},titleSort` : sort; // same artist: by album title
 }
 
 function toItems<T extends MediaItem = MediaItem>(metadata: PlexMetadata[]): T[] {

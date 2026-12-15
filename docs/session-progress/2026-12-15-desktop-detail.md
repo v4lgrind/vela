@@ -10,7 +10,11 @@ Branch `v4lgrind/desktop-appearance`, PR #57. Plan: `docs/specs/2026-12-15-deskt
 - **Rails (desktop):** cast as round photos (10/8/6 per row, faces framed at 30 %), « Dans la même veine » like the home poster rails.
 - **Extra requests:** sharp home and hero images (`homeImageSizes`, `detailHeroSizes`), sidebar libraries in alphabetical order, albums sortable by album artist (Jellyfin `AlbumArtist`, Plex `artist.titleSort`, offline).
 
+- **Final review fixes:** offline stills for season tab episodes, tap-to-play songs on touch tablets (44px ▶/♥), watched changes refresh the open tab and next-up, season download link only when useful, offline « Spéciaux », Plex artist sort tie-break.
+
 ## Review points kept as is
+- A movie poster without fan art is also used as the blurred backdrop (plan said square covers only).
+- Detail page tests read the source; no mount test for the 1 200-line page (logic lives in tested `detailView`, `useSeasonTabs`, `latestOnly`).
 - Desktop series page: no season-level « marquer vu » / season link (mockup).
 - Album table: no download spinner nor « ⋯ » button per row (right click keeps the menu, as in the library songs tab).
 - Multi-disc albums: track numbers restart per disc without a separator (same as the phone list).
@@ -18,8 +22,9 @@ Branch `v4lgrind/desktop-appearance`, PR #57. Plan: `docs/specs/2026-12-15-deskt
 
 ## Not verified
 - Plex album-artist sort on a live Plex server.
+- Offline episode grid and post-« vu » refresh on a live server (would change server data).
 - Native Android (tablet) rendering; touch-pointer (`pointer-coarse`) rendering of the episode cards.
 
 ## Next
-- Final lot 4 review, then `/ship` (user).
+- `/ship` (user).
 - Lot 5 of `docs/superpowers/specs/2026-12-14-desktop-layout.md`.

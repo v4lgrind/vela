@@ -33,8 +33,8 @@ import { cn } from '@/lib/utils';
 defineOptions({ inheritAttrs: false });
 
 defineProps<{
-  /** Card shape: turns on the desktop rule of whole cards (posters/squares 7 × ≥ 180px, landscape 5 × ≥ 280px). */
-  shape?: 'poster' | 'square' | 'landscape';
+  /** Card shape: turns on the desktop rule of whole cards (posters/squares 7 × ≥ 180px, landscape 5 × ≥ 280px, people 10 × ≥ 120px). */
+  shape?: 'poster' | 'square' | 'landscape' | 'person';
 }>();
 
 const { t } = useI18n();
@@ -81,6 +81,7 @@ onBeforeUnmount(() => observer?.disconnect());
 @media (min-width: 1280px) {
   .rail-fluid { container-type: inline-size; --n: 7; --min: 180px; }
   .rail-fluid[data-shape='landscape'] { --n: 5; --min: 280px; }
+  .rail-fluid[data-shape='person'] { --n: 10; --min: 120px; }
   .rail-fluid .rail-row {
     display: grid; grid-auto-flow: column; gap: 24px; width: auto; padding-top: 6px;
     grid-auto-columns: max(var(--min), calc((100cqw - (var(--n) - 1) * 24px) / var(--n)));
@@ -92,4 +93,7 @@ onBeforeUnmount(() => observer?.disconnect());
 @container (max-width: 995px) { .rail-row { --n: 4; } }
 @container (max-width: 1495px) { .rail-fluid[data-shape='landscape'] .rail-row { --n: 4; } }
 @container (max-width: 1191px) { .rail-fluid[data-shape='landscape'] .rail-row { --n: 3; } }
+/* After the generic steps: these win over them for people (same specificity as landscape, more than .rail-row). */
+@container (max-width: 1403px) { .rail-fluid[data-shape='person'] .rail-row { --n: 8; } }
+@container (max-width: 1019px) { .rail-fluid[data-shape='person'] .rail-row { --n: 6; } }
 </style>

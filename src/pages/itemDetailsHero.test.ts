@@ -76,3 +76,20 @@ describe('ItemDetailsPage album', () => {
     expect(block).toContain('<MediaRail shape="square"');
   });
 });
+
+// Desktop rails: cast as round photos (10 per row), similar titles shaped like the home poster rails.
+describe('ItemDetailsPage cast and similar rails', () => {
+  const src = readFileSync(resolve(__dirname, 'ItemDetailsPage.vue'), 'utf8');
+
+  it('cast: a person rail with round photos on desktop', () => {
+    const block = src.slice(src.indexOf('<!-- Cast -->'), src.indexOf('<!-- Artist albums -->'));
+    expect(block).toContain('<MediaRail shape="person" role="list">');
+    expect(block).toMatch(/xl:aspect-square[^"]*xl:rounded-full/);
+  });
+
+  it('similar: a poster rail with home-sized posters on desktop', () => {
+    const block = src.slice(src.indexOf('<!-- Similar Items -->'));
+    expect(block).toContain('<MediaRail shape="poster" role="list">');
+    expect(block).toContain('desktop ? homePoster : POSTER');
+  });
+});

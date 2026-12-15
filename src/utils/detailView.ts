@@ -8,7 +8,17 @@ export function heroCover(kind: MediaItem['kind']): 'poster' | 'square' | 'none'
   return SQUARE_KINDS.has(kind) ? 'square' : 'poster';
 }
 
-/** Player route query: resume at the saved position, or `startMs=0` (PlayerPage reads it as "do not resume"). */
+/** « Depuis le début » sits next to « Reprendre » for a started movie or episode. */
+export function fromStartAvailable(kind: MediaItem['kind'], resumeMs: number): boolean {
+  return (kind === 'movie' || kind === 'episode') && resumeMs > 0;
+}
+
+/** PlayerPage side of `playerQuery`: `startMs=0` means start from 0, even offline where the local position would win. */
+export function fromStartRequested(startMs: unknown): boolean {
+  return startMs === '0';
+}
+
+/** Player route query: resume at the saved position, or `startMs=0` (see `fromStartRequested`). */
 export function playerQuery(resumeMs: number, fromStart: boolean): { startMs?: string } {
   if (fromStart) return { startMs: '0' };
   return resumeMs > 0 ? { startMs: String(Math.round(resumeMs)) } : {};

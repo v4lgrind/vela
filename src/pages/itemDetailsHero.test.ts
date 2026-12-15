@@ -36,6 +36,6 @@ describe('ItemDetailsPage play from the start', () => {
     const button = src.match(/<button v-if="canPlayFromStart"[^>]*>[\s\S]*?<\/button>/)?.[0] ?? '';
     expect(button).toContain('@click="playMedia(true)"');
     expect(button).toContain("t('detail.fromStart')");
-    expect(src).toMatch(/const canPlayFromStart = computed\(\(\) =>[^\n]*resumePositionLabel/);
+    expect(src).toMatch(/const canPlayFromStart = computed\(\(\) =>[^\n]*fromStartAvailable\(/);
   });
 });

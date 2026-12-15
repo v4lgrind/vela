@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { heroBackdrop, heroCover, playerQuery } from './detailView';
+import { fromStartAvailable, fromStartRequested, heroBackdrop, heroCover, playerQuery } from './detailView';
 
 describe('heroCover', () => {
   it('episodes have no cover: the info sits on the gutter', () => {
@@ -41,5 +41,21 @@ describe('heroBackdrop', () => {
 
   it('no fan art and no cover (episodes): their still, sharp — it is the only picture', () => {
     expect(heroBackdrop({ backdrop: '', cover: '', fallback: 'still' })).toEqual({ src: 'still', blur: false });
+  });
+});
+
+describe('« Depuis le début »', () => {
+  it('is offered for a started movie or episode only', () => {
+    expect(fromStartAvailable('movie', 62_000)).toBe(true);
+    expect(fromStartAvailable('episode', 1)).toBe(true);
+    expect(fromStartAvailable('movie', 0)).toBe(false);
+    expect(fromStartAvailable('track', 62_000)).toBe(false);
+    expect(fromStartAvailable('series', 62_000)).toBe(false);
+  });
+
+  it('the player reads startMs=0 back as a request to start from 0 (offline included)', () => {
+    expect(fromStartRequested(playerQuery(62_000, true).startMs)).toBe(true);
+    expect(fromStartRequested(playerQuery(62_000, false).startMs)).toBe(false);
+    expect(fromStartRequested(undefined)).toBe(false);
   });
 });

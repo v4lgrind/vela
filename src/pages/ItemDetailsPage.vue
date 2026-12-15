@@ -534,7 +534,7 @@ import type { Album, Credit, Episode, ImageRef, ImageSize, LibraryQuery, MediaIt
 import { useBackend, useImageUrl } from '@/composables/useBackend';
 import { useDesktopLayout } from '@/composables/useDesktopLayout';
 import { detailHeroSizes } from '@/utils/imageSize';
-import { heroBackdrop, heroCover, playerQuery } from '@/utils/detailView';
+import { fromStartAvailable, heroBackdrop, heroCover, playerQuery } from '@/utils/detailView';
 import DetailHero from '@/components/detail/DetailHero.vue';
 import { useOfflineStore } from '@/store/offline-store';
 import { useAudioPlayerStore, type AudioTrack } from '@/store/audio-player-store';
@@ -884,7 +884,7 @@ const resumePercent = computed(() => {
 
 const resumePositionLabel = computed(() => (resumeMs.value > 0 ? formatMsHuman(resumeMs.value) : null));
 /** A started video can also be played from its beginning. */
-const canPlayFromStart = computed(() => isPlayable(item.value) && item.value?.kind !== 'track' && !!resumePositionLabel.value);
+const canPlayFromStart = computed(() => !!item.value && fromStartAvailable(item.value.kind, resumeMs.value));
 
 // Series: the server's next-up episode. Season: picked from the loaded episodes.
 const seriesNextUp = ref<Episode | null>(null);

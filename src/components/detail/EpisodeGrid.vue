@@ -1,14 +1,16 @@
 <template>
   <!-- Desktop episode cards: 16:9 still, É#, title, duration, 3-line synopsis, marks and quick actions. -->
-  <div data-episode-grid class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,620px),1fr))] gap-x-8 gap-y-4">
-    <div v-for="ep in episodes" :key="ep.id" data-episode tabindex="0"
+  <!-- Actions show on hover with a mouse only: the desktop layout also runs on touch tablets, where they stay visible. -->
+  <div data-episode-grid class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,620px),1fr))] gap-x-8 gap-y-6">
+    <div v-for="ep in episodes" :key="ep.id" data-episode tabindex="0" role="group"
+      :aria-label="`${t('detail.episodeShort', { n: ep.episodeNumber ?? '?' })} ${ep.title}`"
       class="group -m-3 grid cursor-pointer grid-cols-[clamp(200px,12vw,280px)_minmax(0,1fr)] gap-4 rounded-xl p-3 outline-none transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover"
-      @click="emit('open', ep)" @keydown.enter.self="emit('open', ep)">
+      @click="emit('open', ep)" @keydown.enter.self="emit('open', ep)" @keydown.space.self.prevent="emit('open', ep)">
       <div class="relative aspect-video overflow-hidden rounded-[10px] bg-surface-raised" :class="ep.user.played && 'opacity-60'">
         <LazyImg :src="thumbOf(ep)" :alt="ep.title" kind="episode" class="size-full object-cover" />
-        <div class="absolute inset-0 grid place-items-center bg-black/45 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+        <div class="absolute inset-0 grid place-items-center transition-opacity pointer-fine:bg-black/45 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 group-focus-visible:opacity-100 group-focus-within:opacity-100">
           <button type="button" :aria-label="t('common.play')" class="grid size-11 place-items-center rounded-full bg-white/90 text-black shadow-lg"
-            @click.stop="emit('play', ep)" @keydown.enter.stop>
+            @click.stop="emit('play', ep)">
             <Play class="size-4 fill-current" :stroke-width="1.8" />
           </button>
         </div>
@@ -38,15 +40,15 @@
             <Loader2 class="size-4 animate-spin" :stroke-width="1.8" />
           </span>
           <button v-else type="button" :aria-label="t('detail.download')" :title="t('detail.download')"
-            class="grid size-11 place-items-center rounded-full opacity-0 transition-opacity hover:text-text-heading group-hover:opacity-100 group-focus-visible:opacity-100 focus-visible:opacity-100"
-            @click.stop="emit('download', ep)" @keydown.enter.stop>
+            class="grid size-11 place-items-center rounded-full transition-opacity hover:text-text-heading pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 group-focus-visible:opacity-100 focus-visible:opacity-100"
+            @click.stop="emit('download', ep)">
             <DownloadIcon class="size-4" :stroke-width="1.8" />
           </button>
           <button type="button" :aria-pressed="ep.user.played"
             :aria-label="ep.user.played ? t('common.markUnwatched') : t('common.markWatched')" :title="ep.user.played ? t('common.markUnwatched') : t('common.markWatched')"
             class="grid size-11 place-items-center rounded-full transition-opacity hover:text-text-heading"
-            :class="ep.user.played ? 'text-accent-purple' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 focus-visible:opacity-100'"
-            @click.stop="emit('watched', ep)" @keydown.enter.stop>
+            :class="ep.user.played ? 'text-accent-purple' : 'pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 group-focus-visible:opacity-100 focus-visible:opacity-100'"
+            @click.stop="emit('watched', ep)">
             <Check class="size-4" :stroke-width="1.8" />
           </button>
         </div>

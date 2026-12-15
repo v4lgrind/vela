@@ -296,17 +296,22 @@
                 <!-- Series episodes (desktop): season tabs and the open season's episodes inline -->
                 <Section v-if="desktop && item.kind === 'series' && seasons.length" :title="t('detail.episodesTitle')">
                     <template #actions>
-                        <button v-if="openSeason && tabEpisodes.length" type="button" @click="openBulkDialog('season')"
+                        <!-- Tied to the season on screen (not the tab being loaded): never queues the wrong season -->
+                        <button v-if="shownSeason && tabEpisodes.length" type="button" @click="openBulkDialog('season')"
                             class="inline-flex min-h-11 items-center gap-1.5 px-1 text-caption font-medium text-accent-purple transition-colors hover:text-accent-purple-light cursor-pointer">
-                            {{ t('detail.downloadSeason', { n: openSeason.seasonNumber ?? openSeason.title }) }}
+                            {{ shownSeason.seasonNumber ? t('detail.downloadSeason', { n: shownSeason.seasonNumber }) : t('detail.downloadSeasonNamed', { name: shownSeason.title }) }}
                             <DownloadIcon class="size-4" :stroke-width="1.8" aria-hidden="true" />
                         </button>
                     </template>
                     <div v-if="seasons.length > 1" role="group" :aria-label="t('detail.seasons')" class="mb-5 flex flex-wrap gap-2">
-                        <Toggle v-for="season in seasons" :key="season.id" variant="outline" :model-value="season.id === seasonTabId"
-                            @update:model-value="openSeasonTab(season.id)">{{ season.title }}</Toggle>
+                        <Toggle v-for="season in seasons" :key="season.id" variant="outline" :model-value="season.id === seasonTabs.openId.value"
+                            @update:model-value="seasonTabs.open(season.id)">{{ season.title }}</Toggle>
                     </div>
-                    <EpisodeGrid :episodes="tabEpisodes" :thumb-of="episodeThumb" @open="goToItem($event.id)" @play="playEpisode"
+                    <div v-if="seasonTabs.loading.value" class="flex min-h-32 items-center justify-center text-text-muted">
+                        <Loader2 class="size-6 animate-spin" :aria-label="t('common.loading')" />
+                    </div>
+                    <p v-else-if="!tabEpisodes.length" class="m-0 py-8 text-body text-text-muted">{{ t('detail.noEpisodes') }}</p>
+                    <EpisodeGrid v-else :episodes="tabEpisodes" :thumb-of="episodeThumb" @open="goToItem($event.id)" @play="playEpisode"
                         @download="handleEpisodeDownload" @watched="toggleWatchedEpisode" />
                 </Section>
 
@@ -557,7 +562,7 @@ import { fromStartAvailable, heroBackdrop, heroCover, initialSeasonId, playerQue
 import DetailHero from '@/components/detail/DetailHero.vue';
 import EpisodeGrid from '@/components/detail/EpisodeGrid.vue';
 import { Toggle } from '@/components/ui/toggle';
-import { latestOnly } from '@/utils/latestOnly';
+import { useSeasonTabs } from '@/composables/useSeasonTabs';
 import { useOfflineStore } from '@/store/offline-store';
 import { useAudioPlayerStore, type AudioTrack } from '@/store/audio-player-store';
 import { useDownloadStore } from '@/store/download-store';
@@ -704,9 +709,7 @@ const localItem = (id: string, title: string) => ({ id, title, genres: [], studi
 function resetChildren() {
     seasons.value = [];
     episodes.value = [];
-    seasonTabId.value = undefined;
-    tabEpisodes.value = [];
-    tabRequests.cancel();
+    seasonTabs.reset();
     seriesNextUp.value = null;
     audioTracks.value = [];
     artistAlbums.value = [];
@@ -735,7 +738,8 @@ function loadLocalMusic(id: string): boolean {
 }
 
 function localSeason(seasonId: string, seasonNumber: number | undefined, seriesId: string, seriesTitle: string): Season {
-    return { ...localItem(seasonId, `Season ${seasonNumber ?? ''}`.trim()), kind: 'season', seasonNumber, seriesId, seriesTitle };
+    const title = seasonNumber ? t('detail.seasonNumber', { n: seasonNumber }) : t('detail.seasons');
+    return { ...localItem(seasonId, title), kind: 'season', seasonNumber, seriesId, seriesTitle };
 }
 
 /** Offline: a series or season known from downloaded episodes. */
@@ -916,13 +920,14 @@ const canPlayFromStart = computed(() => !!item.value && fromStartAvailable(item.
 const seriesNextUp = ref<Episode | null>(null);
 
 // ── Series page (desktop): season tabs ───────────────────────────────────────
-const seasonTabId = ref<string>();
-const tabEpisodes = ref<Episode[]>([]);
-const tabRequests = latestOnly();
-const openSeason = computed(() => seasons.value.find((s) => s.id === seasonTabId.value));
+const seasonTabs = useSeasonTabs(seasonEpisodes);
+const tabEpisodes = seasonTabs.episodes;
+const openSeason = computed(() => seasons.value.find((s) => s.id === seasonTabs.openId.value));
+/** The season whose episodes are on screen (the download link acts on it). */
+const shownSeason = computed(() => seasons.value.find((s) => s.id === seasonTabs.loadedId.value));
 
 function episodeThumb(ep: Episode) {
-    return artUrl(ep.id, ep.images.thumb ?? ep.images.poster, desktop.value ? EPISODE_CARD : EPISODE_STILL);
+    return artUrl(ep.id, ep.images.thumb ?? ep.images.poster, EPISODE_CARD);
 }
 
 /** Downloaded episodes of a season (offline series pages, or the server unreachable). */
@@ -941,18 +946,11 @@ async function seasonEpisodes(seasonId: string): Promise<Episode[]> {
     }
 }
 
-/** A late answer for a season left meanwhile is dropped (fast tab switching). */
-async function openSeasonTab(seasonId: string) {
-    seasonTabId.value = seasonId;
-    const loaded = await tabRequests(seasonEpisodes(seasonId));
-    if (loaded) tabEpisodes.value = loaded;
-}
-
 // Desktop series page: open the next-up season once the seasons are known (or when the window grows to desktop).
 watch([desktop, seasons, seriesNextUp], () => {
     if (!desktop.value || item.value?.kind !== 'series' || openSeason.value) return;
     const first = initialSeasonId(seasons.value, seriesNextUp.value);
-    if (first) void openSeasonTab(first);
+    if (first) void seasonTabs.open(first);
 });
 const nextEpisode = computed<Episode | null>(() => {
     if (item.value?.kind === 'series') return seriesNextUp.value;
@@ -970,7 +968,9 @@ const nextEpisodeLabel = computed(() => {
 });
 
 function episodeAfter(ep: Episode): Episode | undefined {
-    const sorted = [...episodes.value].sort((a, b) => (a.episodeNumber ?? 0) - (b.episodeNumber ?? 0));
+    // A desktop series page lists the open season's episodes.
+    const list = item.value?.kind === 'series' ? tabEpisodes.value : episodes.value;
+    const sorted = [...list].sort((a, b) => (a.episodeNumber ?? 0) - (b.episodeNumber ?? 0));
     const index = sorted.findIndex((e) => e.id === ep.id);
     return index >= 0 ? sorted[index + 1] : undefined;
 }
@@ -1078,6 +1078,9 @@ async function toggleWatchedEpisode(ep: Episode) {
     watchingEpId.value = ep.id;
     try {
         await togglePlayedState(ep);
+    } catch (e) {
+        logger.error('[Detail] Failed to change the watched state:', e);
+        showError(t('detail.watchedFailed'));
     } finally {
         watchingEpId.value = null;
     }
@@ -1300,8 +1303,8 @@ function cancelDownload() {
     }
 }
 
-const bulkName = computed(() => (bulkDownloadTarget.value === 'season' && item.value?.kind === 'series' && openSeason.value
-    ? `${item.value.title} · ${openSeason.value.title}` : item.value?.title ?? ''));
+const bulkName = computed(() => (bulkDownloadTarget.value === 'season' && item.value?.kind === 'series' && shownSeason.value
+    ? `${item.value.title} · ${shownSeason.value?.title ?? ''}` : item.value?.title ?? ''));
 
 function openBulkDialog(target: 'season' | 'series') {
     bulkDownloadTarget.value = target;

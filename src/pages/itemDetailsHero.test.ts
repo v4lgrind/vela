@@ -47,9 +47,11 @@ describe('ItemDetailsPage episodes on desktop', () => {
   it('series: season tabs, a download link for the open season and the episode grid', () => {
     const block = src.slice(src.indexOf('<!-- Series episodes (desktop)'), src.indexOf('<!-- Seasons -->'));
     expect(block).toContain('v-if="desktop && item.kind === \'series\' && seasons.length"');
-    expect(block).toMatch(/<Toggle v-for="season in seasons"[^>]*:model-value="season.id === seasonTabId"/);
-    expect(block).toContain("openBulkDialog('season')");
-    expect(block).toMatch(/<EpisodeGrid :episodes="tabEpisodes"/);
+    expect(block).toMatch(/<Toggle v-for="season in seasons"[^>]*:model-value="season.id === seasonTabs.openId.value"/);
+    // The download link names and queues the season on screen, not the tab still loading.
+    expect(block).toMatch(/<button v-if="shownSeason && tabEpisodes.length"[^>]*@click="openBulkDialog\('season'\)"/);
+    // Loading, then an empty season says so instead of an empty grid.
+    expect(block).toMatch(/v-if="seasonTabs.loading.value"[\s\S]*v-else-if="!tabEpisodes.length"[\s\S]*t\('detail.noEpisodes'\)[\s\S]*<EpisodeGrid v-else :episodes="tabEpisodes"/);
   });
 
   it('phones keep the seasons rail and the episode list; the season page uses the grid on desktop', () => {

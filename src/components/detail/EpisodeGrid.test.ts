@@ -1,9 +1,10 @@
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Episode } from '@/domain';
 import { i18n } from '@/i18n';
+import { useOfflineStore } from '@/store/offline-store';
 import { formatMsHuman } from '@/utils/helpers';
 
 import EpisodeGrid from './EpisodeGrid.vue';
@@ -69,5 +70,36 @@ describe('EpisodeGrid', () => {
     expect(grid.emitted('download')).toEqual([[episodes[2]]]);
     expect(grid.emitted('watched')).toEqual([[episodes[2]]]);
     expect(grid.emitted('open')).toBeUndefined();
+  });
+
+  it('shows the downloaded mark instead of the download button', () => {
+    setActivePinia(createPinia());
+    vi.spyOn(useOfflineStore(), 'isItemDownloaded').mockImplementation((id) => id === 'e1');
+    const cards = mountGrid().findAll('[data-episode]');
+    expect(cards[0].find(`[aria-label="${t('common.downloaded')}"]`).exists()).toBe(true);
+    expect(cards[0].find(`[aria-label="${t('detail.download')}"]`).exists()).toBe(false);
+    expect(cards[1].find(`[aria-label="${t('detail.download')}"]`).exists()).toBe(true);
+  });
+
+  it('each card is named after its episode and Space opens it, like Enter', async () => {
+    const grid = mountGrid();
+    const card = grid.findAll('[data-episode]')[0];
+    expect(card.attributes('aria-label')).toBe(`${t('detail.episodeShort', { n: 1 })} Episode 1`);
+    await card.trigger('keydown', { key: ' ' });
+    expect(grid.emitted('open')).toEqual([[episodes[0]]]);
+  });
+
+  // Desktop layout also runs on touch tablets in landscape: no hover there, so the actions stay visible.
+  it('hides the actions until hover only with a fine pointer, and shows ▶ when a button inside has focus', () => {
+    const card = mountGrid().findAll('[data-episode]')[2];
+    const overlay = card.get(`[aria-label="${t('common.play')}"]`).element.parentElement!;
+    expect(overlay.className).toContain('pointer-fine:opacity-0');
+    expect(overlay.className).toContain('group-focus-within:opacity-100');
+    expect(overlay.className).not.toMatch(/(^| )opacity-0/);
+    for (const label of [t('detail.download'), t('common.markWatched')]) {
+      const button = card.get(`[aria-label="${label}"]`);
+      expect(button.classes()).toContain('pointer-fine:opacity-0');
+      expect(button.classes()).not.toContain('opacity-0');
+    }
   });
 });

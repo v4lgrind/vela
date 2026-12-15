@@ -11,9 +11,189 @@
 
         <template v-else-if="item">
 
+            <!-- Each hero block is written once and laid out twice: phones (below) and the desktop DetailHero. -->
+            <DefineTopButtons>
+                            <button @click="goBack" :aria-label="t('common.back')"
+                                class="size-11 rounded-full bg-black/40 backdrop-blur-md text-white flex items-center justify-center active:scale-95 transition cursor-pointer">
+                                <ChevronLeft class="size-5" />
+                            </button>
+                            <div class="flex gap-2">
+                                <button v-if="isPlayable(item) && castState !== 'NO_DEVICES_AVAILABLE'" @click="castItem"
+                                    :aria-label="castState === 'CONNECTED' ? t('detail.casting') : t('detail.castToTv')"
+                                    class="size-11 rounded-full backdrop-blur-md flex items-center justify-center active:scale-95 transition cursor-pointer"
+                                    :class="castState === 'CONNECTED' ? 'bg-accent-purple text-accent-ink' : 'bg-black/35 text-white'">
+                                    <Tv2 class="size-[18px]" />
+                                </button>
+                                <DialogTrigger v-if="videoDetails.length || sourceDetails.length || fileSizeHuman" as-child>
+                                    <button :aria-label="t('detail.mediaInfo')"
+                                        class="size-11 rounded-full bg-black/40 backdrop-blur-md text-white flex items-center justify-center active:scale-95 transition cursor-pointer">
+                                        <Info class="size-[18px]" />
+                                    </button>
+                                </DialogTrigger>
+                            </div>
+            </DefineTopButtons>
+            <DefineHeroTitle>
+                            <!-- Breadcrumb -->
+                            <div v-if="breadcrumb"
+                                class="flex items-center gap-1.5 text-caption text-text-muted mb-1.5 xl:mb-2 xl:text-[13px]">
+                                <button v-if="breadcrumb.seriesId" @click="goToItem(breadcrumb.seriesId)"
+                                    class="hover:text-text-heading transition-colors cursor-pointer">{{ breadcrumb.seriesTitle }}</button>
+                                <span v-if="breadcrumb.seriesId && breadcrumb.seasonId" class="text-text-subtle">/</span>
+                                <button v-if="breadcrumb.seasonId" @click="goToItem(breadcrumb.seasonId)"
+                                    class="hover:text-text-heading transition-colors cursor-pointer">{{ breadcrumb.seasonTitle }}</button>
+                            </div>
+                            <h1 class="line-clamp-2 text-page lg:text-page-wide font-bold text-text-heading leading-tight tracking-tight mb-2 xl:mb-0 xl:text-[clamp(40px,3.2vw,64px)] xl:leading-[1.05] xl:tracking-[-0.025em]">{{ item.title }}</h1>
+                            <div v-if="albumArtists.length" class="flex flex-wrap gap-x-2 mb-1.5 text-body font-semibold text-text-primary xl:mt-1.5 xl:text-xl xl:text-text-heading">
+                                <button v-for="artist in albumArtists" :key="artist.id" @click="goToItem(artist.id!)"
+                                    class="hover:text-text-heading underline-offset-4 hover:underline cursor-pointer">{{ artist.name }}</button>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-caption text-text-primary xl:mt-3 xl:text-[15px] xl:text-text-muted">
+                                <template v-for="(part, i) in heroMeta" :key="part">
+                                    <span v-if="i" class="text-text-subtle">·</span>
+                                    <span>{{ part }}</span>
+                                </template>
+                                <template v-if="item.rating">
+                                    <span class="text-text-subtle">·</span>
+                                    <span class="inline-flex items-center gap-1 font-semibold text-text-heading">
+                                        <Star class="size-3 fill-current stroke-none" aria-hidden="true" />{{ item.rating.toFixed(1) }}
+                                    </span>
+                                </template>
+                                <span v-for="badge in videoBadges" :key="badge"
+                                    class="rounded-full bg-text-heading/15 px-2 text-label font-semibold leading-5 text-text-heading first-of-type:ml-1 xl:rounded-md xl:border xl:border-text-heading/25 xl:bg-transparent xl:text-xs xl:leading-[22px]">{{ badge }}</span>
+                            </div>
+            </DefineHeroTitle>
+            <DefineHeroActions>
+                        <!-- Actions -->
+                        <div class="flex flex-wrap items-center gap-2.5 mb-4">
+                            <button v-if="isPlayable(item)" @click="playMedia"
+                                class="flex-1 min-w-[180px] md:flex-none md:min-w-[280px] md:px-8 flex items-center justify-center gap-2 h-[50px] rounded-2xl xl:rounded-full bg-accent-purple text-accent-ink font-semibold text-body active:scale-[0.98] transition cursor-pointer">
+                                <Play class="size-4 fill-current stroke-none" />
+                                {{ resumePositionLabel ? t('detail.resume', { time: resumePositionLabel }) : t('common.play') }}
+                            </button>
+
+                            <button v-if="nextEpisode" @click="playNextEpisode"
+                                class="flex-1 min-w-[180px] md:flex-none md:min-w-[280px] md:px-8 flex items-center justify-center gap-2 h-[50px] rounded-2xl xl:rounded-full bg-accent-purple text-accent-ink font-semibold text-body active:scale-[0.98] transition cursor-pointer">
+                                <Play class="size-4 fill-current stroke-none" />
+                                {{ nextEpisodeLabel }}
+                            </button>
+
+                            <button v-if="isMusicCollection" @click="playAlbum"
+                                class="flex-1 min-w-[180px] md:flex-none md:min-w-[280px] md:px-8 flex items-center justify-center gap-2 h-[50px] rounded-2xl xl:rounded-full bg-accent-purple text-accent-ink font-semibold text-body active:scale-[0.98] transition cursor-pointer">
+                                <Play class="size-4 fill-current stroke-none" /> {{ item.kind === 'album' ? t('detail.playAlbum') : t('detail.playAll') }}
+                            </button>
+                            <button v-if="isMusicCollection" @click="shuffleAlbum" :aria-label="t('detail.shuffle')"
+                                class="flex items-center justify-center size-[50px] rounded-2xl xl:rounded-full bg-surface border border-border-default text-text-heading xl:border-transparent xl:bg-text-heading/12 xl:backdrop-blur-md xl:hover:bg-text-heading/20 active:scale-95 transition cursor-pointer">
+                                <Shuffle class="size-5" />
+                            </button>
+                            <TrackActionsMenu v-if="isMusicCollection" :target="item.kind === 'album' ? albumTarget(item) : undefined"
+                                trigger-class="size-[50px] rounded-2xl xl:rounded-full bg-surface border border-border-default text-text-heading xl:border-transparent xl:bg-text-heading/12 xl:backdrop-blur-md xl:hover:bg-text-heading/20"
+                                @play-next="queueAlbum('next')" @add-to-queue="queueAlbum('end')" />
+
+                            <!-- Download (single item) -->
+                            <button v-if="isItemDownloaded && !isDownloading" @click="deleteDownload"
+                                :aria-label="t('detail.downloadedDelete')"
+                                class="flex items-center justify-center size-[50px] rounded-2xl xl:rounded-full bg-accent-purple/15 border border-accent-purple/40 text-accent-purple active:scale-95 transition cursor-pointer">
+                                <Check class="size-5" />
+                            </button>
+                            <button v-else-if="canDownload(item) && !isItemDownloaded && !isDownloading" @click="handleDownload"
+                                :aria-label="t('detail.download')"
+                                class="flex items-center justify-center size-[50px] rounded-2xl xl:rounded-full bg-surface border border-border-default text-text-heading xl:border-transparent xl:bg-text-heading/12 xl:backdrop-blur-md xl:hover:bg-text-heading/20 active:scale-95 transition cursor-pointer">
+                                <DownloadIcon class="size-5" />
+                            </button>
+                            <button v-if="isDownloading" @click="cancelDownload"
+                                :aria-label="t('detail.downloadingCancel', { percent: downloadProgress })"
+                                class="flex items-center justify-center size-[50px] rounded-2xl xl:rounded-full bg-surface border border-border-default text-accent-purple active:scale-95 transition cursor-pointer">
+                                <Loader2 class="size-5 animate-spin" />
+                            </button>
+
+                            <!-- Bulk download Season / Series -->
+                            <button v-if="item.kind === 'season'" @click="openBulkDialog('season')"
+                                :aria-label="t('detail.bulkTitle', { name: item.title })"
+                                class="flex items-center justify-center size-[50px] rounded-2xl xl:rounded-full bg-surface border border-border-default text-text-heading xl:border-transparent xl:bg-text-heading/12 xl:backdrop-blur-md xl:hover:bg-text-heading/20 active:scale-95 transition cursor-pointer">
+                                <DownloadIcon class="size-5" />
+                            </button>
+                            <button v-if="item.kind === 'series'" @click="openBulkDialog('series')"
+                                :aria-label="t('detail.bulkTitle', { name: item.title })"
+                                class="flex items-center justify-center size-[50px] rounded-2xl xl:rounded-full bg-surface border border-border-default text-text-heading xl:border-transparent xl:bg-text-heading/12 xl:backdrop-blur-md xl:hover:bg-text-heading/20 active:scale-95 transition cursor-pointer">
+                                <DownloadIcon class="size-5" />
+                            </button>
+
+                            <!-- Mark all watched (Series / Season) -->
+                            <button v-if="item.kind === 'series' || item.kind === 'season'"
+                                :disabled="togglingWatched" @click="toggleWatched"
+                                :aria-label="item.user.played ? t('detail.markAllUnwatched') : t('detail.markAllWatched')"
+                                class="flex items-center justify-center size-[50px] rounded-2xl xl:rounded-full border active:scale-95 transition cursor-pointer"
+                                :class="item.user.played
+                                    ? 'bg-accent-purple/15 border-accent-purple/40 text-accent-purple'
+                                    : 'bg-surface border-border-default text-text-heading xl:border-transparent xl:bg-text-heading/12 xl:backdrop-blur-md'">
+                                <Loader2 v-if="togglingWatched" class="size-5 animate-spin" />
+                                <Check v-else class="size-5" />
+                            </button>
+
+                            <!-- Watched toggle (single playable) -->
+                            <button
+                                v-if="item.kind !== 'series' && item.kind !== 'season' && item.kind !== 'album' && item.kind !== 'artist' && item.kind !== 'playlist' && item.kind !== 'collection'"
+                                :disabled="togglingWatched" @click="toggleWatched"
+                                :aria-label="item.user.played ? t('common.markUnwatched') : t('common.markWatched')"
+                                class="flex items-center justify-center size-[50px] rounded-2xl xl:rounded-full border active:scale-95 transition cursor-pointer"
+                                :class="item.user.played
+                                    ? 'bg-accent-purple/15 border-accent-purple/40 text-accent-purple'
+                                    : 'bg-surface border-border-default text-text-heading xl:border-transparent xl:bg-text-heading/12 xl:backdrop-blur-md'">
+                                <Loader2 v-if="togglingWatched" class="size-5 animate-spin" />
+                                <Check v-else class="size-5" />
+                            </button>
+                        </div>
+            </DefineHeroActions>
+            <DefineHeroDetails>
+                        <!-- Resume progress bar -->
+                        <div v-if="resumePercent > 0 && resumePercent < 100"
+                            class="h-1 rounded-full bg-surface-hover overflow-hidden mb-4 md:max-w-[280px] xl:max-w-[320px] xl:bg-text-heading/20">
+                            <div class="h-full bg-accent-purple rounded-full" :style="{ width: resumePercent + '%' }" />
+                        </div>
+
+                        <!-- Overview -->
+                        <div v-if="item.overview" class="mb-4 max-w-2xl xl:mt-5 xl:max-w-[70ch]">
+                            <p class="text-body leading-relaxed text-text-body m-0 transition-all xl:text-base xl:leading-normal"
+                                :class="overviewExpanded ? '' : 'line-clamp-3'">
+                                {{ item.overview }}
+                            </p>
+                            <button @click="overviewExpanded = !overviewExpanded"
+                                class="mt-1 min-h-11 text-caption font-medium text-accent-purple hover:text-accent-purple-light transition-colors cursor-pointer">
+                                {{ overviewExpanded ? t('detail.showLess') : t('detail.showMore') }}
+                            </button>
+                        </div>
+
+                        <!-- Genres -->
+                        <div v-if="genres.length" class="flex flex-wrap gap-2 mb-4">
+                            <span v-for="g in genres" :key="g"
+                                class="px-3.5 py-1.5 rounded-full text-xs font-medium text-text-primary bg-surface-hover xl:inline-flex xl:h-8 xl:items-center xl:px-3 xl:py-0 xl:text-[13px] xl:border xl:border-border-default xl:bg-text-heading/8">
+                                {{ g }}
+                            </span>
+                        </div>
+
+                        <!-- Director / Studio inline -->
+                        <div class="flex flex-wrap gap-x-5 gap-y-1 text-xs xl:gap-x-8 xl:text-sm">
+                            <span v-if="directorNames.length">
+                                <span class="text-text-subtle uppercase tracking-wider text-label mr-1.5">{{ t('detail.director') }}</span>
+                                <span class="text-text-primary">{{ directorNames.join(', ') }}</span>
+                            </span>
+                            <span v-if="studioNames.length">
+                                <span class="text-text-subtle uppercase tracking-wider text-label mr-1.5">{{ t('detail.studio') }}</span>
+                                <span class="text-text-primary">{{ studioNames.join(', ') }}</span>
+                            </span>
+                        </div>
+            </DefineHeroDetails>
+
             <!-- ── CINEMATIC HERO ────────────────────────────── -->
             <Dialog v-model:open="showMediaInfo">
-                <section class="relative">
+                <DetailHero v-if="desktop" :backdrop="desktopBackdrop" :cover="desktopCover"
+                    :cover-shape="heroCover(item.kind)" :blur-backdrop="!backdropUrl">
+                    <template #top><TopButtons /></template>
+                    <HeroTitle />
+                    <div class="mt-6"><HeroActions /></div>
+                    <HeroDetails />
+                </DetailHero>
+                <section v-else class="relative">
 
                     <!-- Backdrop -->
                     <!-- A square cover needs a taller hero on phones to stay a decent size -->
@@ -39,57 +219,13 @@
                         <!-- Floating glass top buttons -->
                         <div class="absolute inset-x-0 top-0 flex items-center justify-between px-3.5 pb-2"
                             style="padding-top: calc(10px + var(--sat, env(safe-area-inset-top, 0px)))">
-                            <button @click="goBack" :aria-label="t('common.back')"
-                                class="size-11 rounded-full bg-black/40 backdrop-blur-md text-white flex items-center justify-center active:scale-95 transition cursor-pointer">
-                                <ChevronLeft class="size-5" />
-                            </button>
-                            <div class="flex gap-2">
-                                <button v-if="isPlayable(item) && castState !== 'NO_DEVICES_AVAILABLE'" @click="castItem"
-                                    :aria-label="castState === 'CONNECTED' ? t('detail.casting') : t('detail.castToTv')"
-                                    class="size-11 rounded-full backdrop-blur-md flex items-center justify-center active:scale-95 transition cursor-pointer"
-                                    :class="castState === 'CONNECTED' ? 'bg-accent-purple text-accent-ink' : 'bg-black/35 text-white'">
-                                    <Tv2 class="size-[18px]" />
-                                </button>
-                                <DialogTrigger v-if="videoDetails.length || sourceDetails.length || fileSizeHuman" as-child>
-                                    <button :aria-label="t('detail.mediaInfo')"
-                                        class="size-11 rounded-full bg-black/40 backdrop-blur-md text-white flex items-center justify-center active:scale-95 transition cursor-pointer">
-                                        <Info class="size-[18px]" />
-                                    </button>
-                                </DialogTrigger>
-                            </div>
+                            <TopButtons />
                         </div>
 
                         <!-- Title + meta overlaid on backdrop bottom -->
                         <div class="absolute inset-x-0 bottom-0 pb-1">
                           <div class="mx-auto max-w-[1200px] px-gutter md:px-gutter-wide">
-                            <!-- Breadcrumb -->
-                            <div v-if="breadcrumb"
-                                class="flex items-center gap-1.5 text-caption text-text-muted mb-1.5">
-                                <button v-if="breadcrumb.seriesId" @click="goToItem(breadcrumb.seriesId)"
-                                    class="hover:text-text-heading transition-colors cursor-pointer">{{ breadcrumb.seriesTitle }}</button>
-                                <span v-if="breadcrumb.seriesId && breadcrumb.seasonId" class="text-text-subtle">/</span>
-                                <button v-if="breadcrumb.seasonId" @click="goToItem(breadcrumb.seasonId)"
-                                    class="hover:text-text-heading transition-colors cursor-pointer">{{ breadcrumb.seasonTitle }}</button>
-                            </div>
-                            <h1 class="line-clamp-2 text-page lg:text-page-wide font-bold text-text-heading leading-tight tracking-tight mb-2">{{ item.title }}</h1>
-                            <div v-if="albumArtists.length" class="flex flex-wrap gap-x-2 mb-1.5 text-body font-semibold text-text-primary">
-                                <button v-for="artist in albumArtists" :key="artist.id" @click="goToItem(artist.id!)"
-                                    class="hover:text-text-heading underline-offset-4 hover:underline cursor-pointer">{{ artist.name }}</button>
-                            </div>
-                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-caption text-text-primary">
-                                <template v-for="(part, i) in heroMeta" :key="part">
-                                    <span v-if="i" class="text-text-subtle">·</span>
-                                    <span>{{ part }}</span>
-                                </template>
-                                <template v-if="item.rating">
-                                    <span class="text-text-subtle">·</span>
-                                    <span class="inline-flex items-center gap-1 font-semibold text-text-heading">
-                                        <Star class="size-3 fill-current stroke-none" aria-hidden="true" />{{ item.rating.toFixed(1) }}
-                                    </span>
-                                </template>
-                                <span v-for="badge in videoBadges" :key="badge"
-                                    class="rounded-full bg-text-heading/15 px-2 text-label font-semibold leading-5 text-text-heading first-of-type:ml-1">{{ badge }}</span>
-                            </div>
+                            <HeroTitle />
                           </div>
                         </div>
                     </div>
@@ -97,125 +233,11 @@
                     <!-- Body below backdrop -->
                     <div class="mx-auto max-w-[1200px] px-gutter pt-4 pb-6 md:px-gutter-wide">
 
-                        <!-- Actions -->
-                        <div class="flex flex-wrap items-center gap-2.5 mb-4">
-                            <button v-if="isPlayable(item)" @click="playMedia"
-                                class="flex-1 min-w-[180px] md:flex-none md:min-w-[280px] md:px-8 flex items-center justify-center gap-2 h-[50px] rounded-2xl bg-accent-purple text-accent-ink font-semibold text-body active:scale-[0.98] transition cursor-pointer">
-                                <Play class="size-4 fill-current stroke-none" />
-                                {{ resumePositionLabel ? t('detail.resume', { time: resumePositionLabel }) : t('common.play') }}
-                            </button>
+                        <HeroActions />
 
-                            <button v-if="nextEpisode" @click="playNextEpisode"
-                                class="flex-1 min-w-[180px] md:flex-none md:min-w-[280px] md:px-8 flex items-center justify-center gap-2 h-[50px] rounded-2xl bg-accent-purple text-accent-ink font-semibold text-body active:scale-[0.98] transition cursor-pointer">
-                                <Play class="size-4 fill-current stroke-none" />
-                                {{ nextEpisodeLabel }}
-                            </button>
-
-                            <button v-if="isMusicCollection" @click="playAlbum"
-                                class="flex-1 min-w-[180px] md:flex-none md:min-w-[280px] md:px-8 flex items-center justify-center gap-2 h-[50px] rounded-2xl bg-accent-purple text-accent-ink font-semibold text-body active:scale-[0.98] transition cursor-pointer">
-                                <Play class="size-4 fill-current stroke-none" /> {{ item.kind === 'album' ? t('detail.playAlbum') : t('detail.playAll') }}
-                            </button>
-                            <button v-if="isMusicCollection" @click="shuffleAlbum" :aria-label="t('detail.shuffle')"
-                                class="flex items-center justify-center size-[50px] rounded-2xl bg-surface border border-border-default text-text-heading active:scale-95 transition cursor-pointer">
-                                <Shuffle class="size-5" />
-                            </button>
-                            <TrackActionsMenu v-if="isMusicCollection" :target="item.kind === 'album' ? albumTarget(item) : undefined"
-                                trigger-class="size-[50px] rounded-2xl bg-surface border border-border-default text-text-heading"
-                                @play-next="queueAlbum('next')" @add-to-queue="queueAlbum('end')" />
-
-                            <!-- Download (single item) -->
-                            <button v-if="isItemDownloaded && !isDownloading" @click="deleteDownload"
-                                :aria-label="t('detail.downloadedDelete')"
-                                class="flex items-center justify-center size-[50px] rounded-2xl bg-accent-purple/15 border border-accent-purple/40 text-accent-purple active:scale-95 transition cursor-pointer">
-                                <Check class="size-5" />
-                            </button>
-                            <button v-else-if="canDownload(item) && !isItemDownloaded && !isDownloading" @click="handleDownload"
-                                :aria-label="t('detail.download')"
-                                class="flex items-center justify-center size-[50px] rounded-2xl bg-surface border border-border-default text-text-heading active:scale-95 transition cursor-pointer">
-                                <DownloadIcon class="size-5" />
-                            </button>
-                            <button v-if="isDownloading" @click="cancelDownload"
-                                :aria-label="t('detail.downloadingCancel', { percent: downloadProgress })"
-                                class="flex items-center justify-center size-[50px] rounded-2xl bg-surface border border-border-default text-accent-purple active:scale-95 transition cursor-pointer">
-                                <Loader2 class="size-5 animate-spin" />
-                            </button>
-
-                            <!-- Bulk download Season / Series -->
-                            <button v-if="item.kind === 'season'" @click="openBulkDialog('season')"
-                                :aria-label="t('detail.bulkTitle', { name: item.title })"
-                                class="flex items-center justify-center size-[50px] rounded-2xl bg-surface border border-border-default text-text-heading active:scale-95 transition cursor-pointer">
-                                <DownloadIcon class="size-5" />
-                            </button>
-                            <button v-if="item.kind === 'series'" @click="openBulkDialog('series')"
-                                :aria-label="t('detail.bulkTitle', { name: item.title })"
-                                class="flex items-center justify-center size-[50px] rounded-2xl bg-surface border border-border-default text-text-heading active:scale-95 transition cursor-pointer">
-                                <DownloadIcon class="size-5" />
-                            </button>
-
-                            <!-- Mark all watched (Series / Season) -->
-                            <button v-if="item.kind === 'series' || item.kind === 'season'"
-                                :disabled="togglingWatched" @click="toggleWatched"
-                                :aria-label="item.user.played ? t('detail.markAllUnwatched') : t('detail.markAllWatched')"
-                                class="flex items-center justify-center size-[50px] rounded-2xl border active:scale-95 transition cursor-pointer"
-                                :class="item.user.played
-                                    ? 'bg-accent-purple/15 border-accent-purple/40 text-accent-purple'
-                                    : 'bg-surface border-border-default text-text-heading'">
-                                <Loader2 v-if="togglingWatched" class="size-5 animate-spin" />
-                                <Check v-else class="size-5" />
-                            </button>
-
-                            <!-- Watched toggle (single playable) -->
-                            <button
-                                v-if="item.kind !== 'series' && item.kind !== 'season' && item.kind !== 'album' && item.kind !== 'artist' && item.kind !== 'playlist' && item.kind !== 'collection'"
-                                :disabled="togglingWatched" @click="toggleWatched"
-                                :aria-label="item.user.played ? t('common.markUnwatched') : t('common.markWatched')"
-                                class="flex items-center justify-center size-[50px] rounded-2xl border active:scale-95 transition cursor-pointer"
-                                :class="item.user.played
-                                    ? 'bg-accent-purple/15 border-accent-purple/40 text-accent-purple'
-                                    : 'bg-surface border-border-default text-text-heading'">
-                                <Loader2 v-if="togglingWatched" class="size-5 animate-spin" />
-                                <Check v-else class="size-5" />
-                            </button>
-                        </div>
-
-                        <!-- Resume progress bar -->
-                        <div v-if="resumePercent > 0 && resumePercent < 100"
-                            class="h-1 rounded-full bg-surface-hover overflow-hidden mb-4 md:max-w-[280px]">
-                            <div class="h-full bg-accent-purple rounded-full" :style="{ width: resumePercent + '%' }" />
-                        </div>
-
-                        <!-- Overview -->
-                        <div v-if="item.overview" class="mb-4 max-w-2xl">
-                            <p class="text-body leading-relaxed text-text-body m-0 transition-all"
-                                :class="overviewExpanded ? '' : 'line-clamp-3'">
-                                {{ item.overview }}
-                            </p>
-                            <button @click="overviewExpanded = !overviewExpanded"
-                                class="mt-1 min-h-11 text-caption font-medium text-accent-purple hover:text-accent-purple-light transition-colors cursor-pointer">
-                                {{ overviewExpanded ? t('detail.showLess') : t('detail.showMore') }}
-                            </button>
-                        </div>
-
-                        <!-- Genres -->
-                        <div v-if="genres.length" class="flex flex-wrap gap-2 mb-4">
-                            <span v-for="g in genres" :key="g"
-                                class="px-3.5 py-1.5 rounded-full text-xs font-medium text-text-primary bg-surface-hover">
-                                {{ g }}
-                            </span>
-                        </div>
-
-                        <!-- Director / Studio inline -->
-                        <div class="flex flex-wrap gap-x-5 gap-y-1 text-xs">
-                            <span v-if="directorNames.length">
-                                <span class="text-text-subtle uppercase tracking-wider text-label mr-1.5">{{ t('detail.director') }}</span>
-                                <span class="text-text-primary">{{ directorNames.join(', ') }}</span>
-                            </span>
-                            <span v-if="studioNames.length">
-                                <span class="text-text-subtle uppercase tracking-wider text-label mr-1.5">{{ t('detail.studio') }}</span>
-                                <span class="text-text-primary">{{ studioNames.join(', ') }}</span>
-                            </span>
-                        </div>
+                        <HeroDetails />
                     </div>
+                </section>
 
                     <!-- Media Info dialog content -->
                             <DialogContent
@@ -262,11 +284,10 @@
                                     </DialogClose>
                                 </DialogFooter>
                             </DialogContent>
-                </section>
             </Dialog>
 
             <!-- ── SECTIONS ──────────────────────────────────── -->
-            <div class="mx-auto max-w-[1200px] px-gutter pb-12 md:px-gutter-wide">
+            <div class="mx-auto max-w-[1200px] px-gutter pb-12 md:px-gutter-wide xl:max-w-none xl:px-gutter-desktop">
 
                 <!-- Seasons -->
                 <Section v-if="item.kind === 'series' && seasons.length" :title="t('detail.seasons')">
@@ -501,6 +522,7 @@
 
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, computed, watch } from 'vue';
+import { createReusableTemplate } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { playedPercent } from '@/domain';
@@ -508,6 +530,8 @@ import type { Album, Credit, Episode, ImageRef, ImageSize, LibraryQuery, MediaIt
 import { useBackend, useImageUrl } from '@/composables/useBackend';
 import { useDesktopLayout } from '@/composables/useDesktopLayout';
 import { detailHeroSizes } from '@/utils/imageSize';
+import { heroCover } from '@/utils/detailView';
+import DetailHero from '@/components/detail/DetailHero.vue';
 import { useOfflineStore } from '@/store/offline-store';
 import { useAudioPlayerStore, type AudioTrack } from '@/store/audio-player-store';
 import { useDownloadStore } from '@/store/download-store';
@@ -561,6 +585,13 @@ const PERSON: ImageSize = { width: 110, height: 165 };
 // Full-width hero: 960 px on phones, the whole content width on desktop.
 const { desktop } = useDesktopLayout();
 const hero = computed(() => detailHeroSizes(desktop.value));
+const DESKTOP_COVER = { poster: { width: 320, height: 480 }, square: { width: 320, height: 320 } } satisfies Record<string, ImageSize>;
+
+// The hero's blocks, laid out by the phone markup or by DetailHero on desktop.
+const [DefineTopButtons, TopButtons] = createReusableTemplate();
+const [DefineHeroTitle, HeroTitle] = createReusableTemplate();
+const [DefineHeroActions, HeroActions] = createReusableTemplate();
+const [DefineHeroDetails, HeroDetails] = createReusableTemplate();
 
 // Deep links (Android Auto, notifications) open a detail page with nothing behind it: land on Home.
 function goBack() {
@@ -810,6 +841,15 @@ const backdropUrl = computed(() => {
 // Cinematic hero image: prefer a wide backdrop, fall back to the poster so
 // items without a backdrop (most albums) still render a header.
 const heroImageUrl = computed(() => backdropUrl.value || posterUrl.value);
+
+/** Desktop: the cover left of the info (none for episodes); without fan art the cover, blurred, is the backdrop. */
+const desktopCover = computed(() => {
+    const media = item.value;
+    const shape = media && heroCover(media.kind);
+    if (!media || !shape || shape === 'none') return '';
+    return artUrl(media.id, media.images.poster, DESKTOP_COVER[shape]);
+});
+const desktopBackdrop = computed(() => backdropUrl.value || desktopCover.value || posterUrl.value);
 
 // Square cover art cropped to a 16:10 hero looks broken; show it whole over a
 // blurred copy of itself instead.

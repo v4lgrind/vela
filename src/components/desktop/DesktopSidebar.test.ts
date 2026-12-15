@@ -53,6 +53,15 @@ describe('DesktopSidebar', () => {
     expect(links[4].attributes('href')).toBe('/libraryItem/Films/lib1');
   });
 
+  it('sorts the libraries alphabetically, ignoring case and accents', async () => {
+    libs.libraries = [
+      MUSIC, { id: 'l3', title: 'anime', kind: 'tvshows' } as Library, FILMS,
+      { id: 'l4', title: 'Émissions', kind: 'tvshows' } as Library, { id: 'l5', title: 'Collections', kind: 'boxsets' } as Library,
+    ];
+    const { wrapper } = await mountAt('/libraries');
+    expect(wrapper.findAll('a').slice(4).map((a) => a.text())).toEqual(['anime', 'Collections', 'Émissions', 'Films', 'Musique']);
+  });
+
   it('highlights only the open library inside a library grid', async () => {
     const { wrapper } = await mountAt('/libraryItem/Films/lib1');
     const current = wrapper.findAll('[aria-current="page"]');

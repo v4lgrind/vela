@@ -66,7 +66,7 @@ import type { LibraryKind } from '@/domain';
 import { useLibrariesStore } from '@/store/libraries-store';
 import { SIDEBAR_ICONS, SIDEBAR_WIDE } from '@/utils/shellLayout';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const section = useNavSection();
@@ -86,9 +86,11 @@ const KIND_ICONS: Record<LibraryKind, Component> = { movies: Film, shows: Tv, mu
 /** Inside a library grid, the library is the active entry, not the "Library" section. */
 const openLibraryId = computed(() => (route.name === 'libraryItem' ? String(route.params.id) : null));
 const items = computed(() => SECTIONS.map((s) => ({ ...s, active: !openLibraryId.value && section.value === s.section })));
-const libraries = computed(() => librariesStore.libraries.map((lib) => ({
-  id: lib.id, title: lib.title, icon: KIND_ICONS[lib.kind] ?? Folder, active: openLibraryId.value === lib.id,
-})));
+// Alphabetical, in the app language (accents and case ignored): the server's order is arbitrary.
+const byTitle = computed(() => new Intl.Collator(locale.value, { sensitivity: 'base', numeric: true }));
+const libraries = computed(() => [...librariesStore.libraries]
+  .sort((a, b) => byTitle.value.compare(a.title, b.title))
+  .map((lib) => ({ id: lib.id, title: lib.title, icon: KIND_ICONS[lib.kind] ?? Folder, active: openLibraryId.value === lib.id })));
 
 function linkClass(active: boolean): string[] {
   return [

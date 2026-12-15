@@ -55,8 +55,8 @@ describe('DesktopSidebar', () => {
 
   it('sorts the libraries alphabetically, ignoring case and accents', async () => {
     libs.libraries = [
-      MUSIC, { id: 'l3', title: 'anime', kind: 'tvshows' } as Library, FILMS,
-      { id: 'l4', title: 'Émissions', kind: 'tvshows' } as Library, { id: 'l5', title: 'Collections', kind: 'boxsets' } as Library,
+      MUSIC, { id: 'l3', title: 'anime', kind: 'shows' } as Library, FILMS,
+      { id: 'l4', title: 'Émissions', kind: 'shows' } as Library, { id: 'l5', title: 'Collections', kind: 'other' } as Library,
     ];
     const { wrapper } = await mountAt('/libraries');
     expect(wrapper.findAll('a').slice(4).map((a) => a.text())).toEqual(['anime', 'Collections', 'Émissions', 'Films', 'Musique']);

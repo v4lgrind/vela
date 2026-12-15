@@ -74,6 +74,8 @@ describe('ItemDetailsPage album', () => {
     expect(block).toContain('<Section v-if="moreFromArtist.length"');
     expect(block).toContain("t('detail.moreFrom', { artist: moreFromArtistName })");
     expect(block).toContain('<MediaRail shape="square"');
+    // Online only (forced offline mode included): an offline album page asks the server nothing.
+    expect(src).toMatch(/const artist = moreFromArtistSource\(album\);\s*if \(!artist \|\| !offlineStore.isFullyOnline\) return;/);
   });
 });
 

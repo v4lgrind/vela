@@ -454,9 +454,10 @@
                 <Section v-if="moreFromArtist.length" :title="t('detail.moreFrom', { artist: moreFromArtistName })">
                     <MediaRail shape="square" role="list">
                         <MusicContextMenu v-for="album in moreFromArtist" :key="album.id" :target="albumTarget(album)">
-                            <div class="w-36 shrink-0 cursor-pointer select-none active:opacity-75" role="listitem" @click="goToItem(album.id)">
-                                <div class="aspect-square overflow-hidden rounded-xl bg-black/60 shadow-lg transition-transform duration-200 xl:hover:-translate-y-1">
-                                    <LazyImg :src="artUrl(album.id, album.images.poster, desktop ? RAIL_SQUARE : SQUARE)" :alt="album.title" kind="album"
+                            <div class="w-36 shrink-0 cursor-pointer select-none rounded-xl outline-none active:opacity-75 focus-visible:ring-2 focus-visible:ring-accent-purple"
+                                role="listitem" tabindex="0" :aria-label="album.title" @click="goToItem(album.id)" @keydown.enter.self="goToItem(album.id)">
+                                <div data-art class="aspect-square overflow-hidden rounded-xl bg-surface-raised shadow-lg transition-transform duration-200 xl:hover:-translate-y-1">
+                                    <LazyImg :src="artUrl(album.id, album.images.poster, desktop ? RAIL_SQUARE : RAIL_SQUARE_PHONE)" :alt="album.title" kind="album"
                                         class="h-full w-full object-cover" />
                                 </div>
                                 <div class="mt-1.5 truncate text-xs font-medium text-text-heading xl:mt-2.5 xl:text-sm">{{ album.title }}</div>
@@ -578,7 +579,7 @@ import type { Album, Credit, Episode, ImageRef, ImageSize, LibraryQuery, MediaIt
 import { useBackend, useImageUrl } from '@/composables/useBackend';
 import { useDesktopLayout } from '@/composables/useDesktopLayout';
 import { detailHeroSizes, homeImageSizes } from '@/utils/imageSize';
-import { fromStartAvailable, heroBackdrop, heroCover, initialSeasonId, otherAlbums, playerQuery } from '@/utils/detailView';
+import { fromStartAvailable, heroBackdrop, heroCover, initialSeasonId, moreFromArtistSource, otherAlbums, playerQuery } from '@/utils/detailView';
 import DetailHero from '@/components/detail/DetailHero.vue';
 import SongTable from '@/components/library/SongTable.vue';
 import { useSongFavorite } from '@/composables/useSongFavorite';
@@ -636,6 +637,7 @@ const EPISODE_STILL: ImageSize = { width: 180, height: 101 };
 const EPISODE_CARD: ImageSize = { width: 280, height: 158 }; // desktop episode grid
 const homePoster = homeImageSizes(true).poster; // desktop similar rail = home poster rails
 const RAIL_SQUARE: ImageSize = { width: 300, height: 300 }; // desktop fluid rail, ~295 px at 2560
+const RAIL_SQUARE_PHONE: ImageSize = { width: 144, height: 144 }; // w-36 rail card
 const COVER: ImageSize = { width: 512, height: 512 }; // square cover hero, max-h-[70vh]
 const PERSON: ImageSize = { width: 110, height: 165 };
 const PERSON_ROUND: ImageSize = { width: 240, height: 360 }; // desktop round photo (~200 px wide): portraits keep their 2:3, so ask for the width
@@ -825,8 +827,8 @@ async function loadChildren(media: MediaItem) {
 
 /** Online only (an offline album page knows no other albums); a failure just leaves the rail out. */
 async function loadMoreFromArtist(album: Album) {
-    const artist = album.artists.find((a) => a.id);
-    if (!artist?.id) return;
+    const artist = moreFromArtistSource(album);
+    if (!artist || !offlineStore.isFullyOnline) return; // forced offline mode included
     try {
         const albums = otherAlbums(await backend.value.music.artistAlbums(artist.id), album.id);
         if (item.value?.id !== album.id) return; // another page opened meanwhile

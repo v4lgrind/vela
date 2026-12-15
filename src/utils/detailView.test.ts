@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Album, Episode, Season } from '@/domain';
 
-import { fromStartAvailable, fromStartRequested, heroBackdrop, heroCover, initialSeasonId, otherAlbums, playerQuery } from './detailView';
+import { fromStartAvailable, fromStartRequested, heroBackdrop, heroCover, initialSeasonId, moreFromArtistSource, otherAlbums, playerQuery } from './detailView';
 
 describe('heroCover', () => {
   it('episodes have no cover: the info sits on the gutter', () => {
@@ -84,5 +84,25 @@ describe('otherAlbums', () => {
     const albums = [{ id: 'a1' }, { id: 'ram' }, { id: 'a3' }] as Album[];
     expect(otherAlbums(albums, 'ram').map((a) => a.id)).toEqual(['a1', 'a3']);
     expect(otherAlbums([{ id: 'ram' }] as Album[], 'ram')).toEqual([]);
+  });
+
+  it('keeps at most 20 (an album by « Various Artists » would list hundreds)', () => {
+    const many = Array.from({ length: 30 }, (_, i) => ({ id: `a${i}` })) as Album[];
+    expect(otherAlbums(many, 'a0')).toHaveLength(20);
+    expect(otherAlbums(many, 'a0')[0].id).toBe('a1');
+  });
+});
+
+describe('moreFromArtistSource', () => {
+  const album = (artists: { id?: string; name: string }[]) => ({ id: 'ram', kind: 'album', artists }) as unknown as Album;
+
+  it('the first album artist the server knows (with an id)', () => {
+    expect(moreFromArtistSource(album([{ name: 'Inconnu' }, { id: 'dp', name: 'Daft Punk' }, { id: 'x', name: 'X' }])))
+      .toEqual({ id: 'dp', name: 'Daft Punk' });
+  });
+
+  it('no artist with an id: no rail', () => {
+    expect(moreFromArtistSource(album([{ name: 'Inconnu' }]))).toBeUndefined();
+    expect(moreFromArtistSource(album([]))).toBeUndefined();
   });
 });

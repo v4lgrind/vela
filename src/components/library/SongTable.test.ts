@@ -95,7 +95,9 @@ describe('SongTable', () => {
     expect(table.findAll('th')[3].attributes('aria-label')).toBe(t('library.table.duration'));
     const numbers = table.findAll('tbody tr').map((row) => row.findAll('td')[0].find('span').text());
     expect(numbers).toEqual(['3', '7', '3']);
-    expect(table.find('tbody img').exists()).toBe(false);
+    expect(table.find('tbody lazy-img-stub').exists()).toBe(false);
+    // No Album cell either: # · Titre · ♥ · Durée.
+    expect(table.findAll('tbody tr')[0].findAll('td')).toHaveLength(4);
   });
 
   it('playlist: covers and the album column stay, without sorting', () => {

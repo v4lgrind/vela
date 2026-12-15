@@ -40,7 +40,15 @@ export function initialSeasonId(seasons: Season[], nextUp: Episode | null): stri
   return seasons[0]?.id;
 }
 
-/** « Autres albums de <artiste> »: the artist's albums without the one open. */
+const MORE_FROM_LIMIT = 20;
+
+/** « Autres albums de <artiste> »: the artist's albums without the one open, 20 at most (« Various Artists »…). */
 export function otherAlbums(albums: Album[], currentId: string): Album[] {
-  return albums.filter((album) => album.id !== currentId);
+  return albums.filter((album) => album.id !== currentId).slice(0, MORE_FROM_LIMIT);
+}
+
+/** Whose other albums to show: the first album artist the server knows (with an id), else none. */
+export function moreFromArtistSource(album: Album): { id: string; name: string } | undefined {
+  const artist = album.artists.find((a) => a.id);
+  return artist?.id ? { id: artist.id, name: artist.name } : undefined;
 }

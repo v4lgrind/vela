@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { detailHeroSizes, deviceImageSize, homeImageSizes } from './imageSize';
+import { detailHeroSizes, detailRailSizes, deviceImageSize, homeImageSizes } from './imageSize';
 
 describe('deviceImageSize', () => {
   it('scales CSS pixels by the screen density', () => {
@@ -52,5 +52,20 @@ describe('detailHeroSizes', () => {
     expect(backdrop).toEqual({ width: 1920, height: 1080 });
     // The desktop hero shows its own 320 px cover; the poster only backs phones.
     expect(poster).toEqual({ width: 640, height: 960 });
+  });
+});
+
+describe('detailRailSizes', () => {
+  it('desktop: round cast photos ~200 px wide, home-sized posters, 300 px squares', () => {
+    // Jellyfin fits maxWidth × maxHeight: a 2:3 portrait needs 360 px of height to come back 240 px wide.
+    expect(detailRailSizes(true)).toEqual({
+      person: { width: 240, height: 360 }, poster: homeImageSizes(true).poster, square: { width: 300, height: 300 },
+    });
+  });
+
+  it('phones: the w-[110px] and w-36 cards', () => {
+    expect(detailRailSizes(false)).toEqual({
+      person: { width: 110, height: 165 }, poster: { width: 144, height: 216 }, square: { width: 144, height: 144 },
+    });
   });
 });

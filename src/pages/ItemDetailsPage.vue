@@ -457,7 +457,7 @@
                             <div class="w-36 shrink-0 cursor-pointer select-none rounded-xl outline-none active:opacity-75 focus-visible:ring-2 focus-visible:ring-accent-purple"
                                 role="listitem" tabindex="0" :aria-label="album.title" @click="goToItem(album.id)" @keydown.enter.self="goToItem(album.id)">
                                 <div data-art class="aspect-square overflow-hidden rounded-xl bg-surface-raised shadow-lg transition-transform duration-200 xl:hover:-translate-y-1">
-                                    <LazyImg :src="artUrl(album.id, album.images.poster, desktop ? RAIL_SQUARE : RAIL_SQUARE_PHONE)" :alt="album.title" kind="album"
+                                    <LazyImg :src="artUrl(album.id, album.images.poster, railSizes.square)" :alt="album.title" kind="album"
                                         class="h-full w-full object-cover" />
                                 </div>
                                 <div class="mt-1.5 truncate text-xs font-medium text-text-heading xl:mt-2.5 xl:text-sm">{{ album.title }}</div>
@@ -469,12 +469,12 @@
 
                 <!-- Cast -->
                 <Section v-if="cast.length" :title="t('detail.cast')">
-                    <!-- Desktop: round photos, 10 per row (8 then 6 on narrower windows) -->
+                    <!-- Desktop: round photos, 10 per row (fewer, always whole, on narrower content) -->
                     <MediaRail shape="person" role="list">
                         <div v-for="p in cast" :key="p.personId || p.name"
-                            class="w-[110px] shrink-0 text-center group cursor-pointer" role="listitem" :title="p.name"
-                            @click="navigateToPerson(p.personId)">
-                            <div class="w-full aspect-[2/3] rounded-xl overflow-hidden bg-surface-raised shadow-lg mb-2 group-hover:-translate-y-1 transition-transform duration-200 xl:aspect-square xl:rounded-full xl:shadow-none">
+                            class="w-[110px] shrink-0 text-center group cursor-pointer rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent-purple" role="listitem" :title="p.name"
+                            tabindex="0" @click="navigateToPerson(p.personId)" @keydown.enter.self="navigateToPerson(p.personId)">
+                            <div data-art class="w-full aspect-[2/3] rounded-xl overflow-hidden bg-surface-raised shadow-lg mb-2 group-hover:-translate-y-1 transition-transform duration-200 xl:aspect-square xl:rounded-full xl:shadow-none">
                                 <LazyImg :src="personImageUrl(p)" :alt="p.name" kind="person"
                                     class="w-full h-full object-cover object-top xl:object-[50%_30%]" />
                             </div>
@@ -505,10 +505,10 @@
                     <!-- Desktop: shaped like the home poster rails (no card box, whole posters filling the width) -->
                     <MediaRail shape="poster" role="list">
                         <div v-for="sim in similarItems" :key="sim.id"
-                            class="w-32 shrink-0 sm:w-36 cursor-pointer group rounded-xl overflow-hidden bg-surface-raised border border-border-default hover:-translate-y-1 hover:border-border-hover transition-all duration-200 active:scale-[0.97] active:opacity-75 xl:overflow-visible xl:rounded-none xl:border-0 xl:bg-transparent xl:hover:translate-y-0"
-                            role="listitem" @click="goToItem(sim.id)">
-                            <div class="relative w-full aspect-[2/3] overflow-hidden xl:rounded-xl xl:bg-surface-raised xl:transition-transform xl:duration-200 xl:group-hover:-translate-y-1">
-                                <LazyImg :src="artUrl(sim.id, sim.images.poster, desktop ? homePoster : POSTER)" :alt="sim.title"
+                            class="w-32 shrink-0 sm:w-36 cursor-pointer group rounded-xl overflow-hidden bg-surface-raised border border-border-default hover:-translate-y-1 hover:border-border-hover transition-all duration-200 active:scale-[0.97] active:opacity-75 xl:overflow-visible xl:border-0 xl:bg-transparent xl:hover:translate-y-0 outline-none focus-visible:ring-2 focus-visible:ring-accent-purple"
+                            role="listitem" tabindex="0" @click="goToItem(sim.id)" @keydown.enter.self="goToItem(sim.id)">
+                            <div data-art class="relative w-full aspect-[2/3] overflow-hidden xl:rounded-xl xl:bg-surface-raised xl:transition-transform xl:duration-200 xl:group-hover:-translate-y-1">
+                                <LazyImg :src="artUrl(sim.id, sim.images.poster, railSizes.poster)" :alt="sim.title"
                                     :kind="sim.kind" class="w-full h-full object-cover" />
                                 <div v-if="offlineStore.isItemDownloaded(sim.id)"
                                     class="absolute top-1.5 left-1.5 bg-accent-purple/80 rounded-full p-1 shadow pointer-events-none">
@@ -519,9 +519,10 @@
                                     <Loader2 class="size-3 text-white animate-spin" />
                                 </div>
                             </div>
-                            <div class="p-2 xl:px-0.5 xl:pt-2.5 xl:pb-0">
-                                <div class="font-medium text-text-primary text-xs truncate xl:text-body xl:font-semibold xl:text-text-heading">{{ sim.title }}</div>
-                                <div class="text-text-subtle text-xs mt-0.5 xl:text-caption xl:text-text-muted">{{ sim.year }}</div>
+                            <div class="p-2 xl:px-0.5 xl:pt-2 xl:pb-0">
+                                <div class="font-medium text-text-primary text-xs truncate xl:text-body xl:font-semibold xl:text-text-heading xl:transition-colors xl:group-hover:text-accent-purple-light"
+                                    :title="sim.title">{{ sim.title }}</div>
+                                <div v-if="sim.year" class="text-text-subtle text-xs mt-0.5 xl:text-caption xl:text-text-muted">{{ sim.year }}</div>
                             </div>
                         </div>
                     </MediaRail>
@@ -578,7 +579,7 @@ import { playedPercent } from '@/domain';
 import type { Album, Credit, Episode, ImageRef, ImageSize, LibraryQuery, MediaItem, Season, Track } from '@/domain';
 import { useBackend, useImageUrl } from '@/composables/useBackend';
 import { useDesktopLayout } from '@/composables/useDesktopLayout';
-import { detailHeroSizes, homeImageSizes } from '@/utils/imageSize';
+import { detailHeroSizes, detailRailSizes } from '@/utils/imageSize';
 import { fromStartAvailable, heroBackdrop, heroCover, initialSeasonId, moreFromArtistSource, otherAlbums, playerQuery } from '@/utils/detailView';
 import DetailHero from '@/components/detail/DetailHero.vue';
 import SongTable from '@/components/library/SongTable.vue';
@@ -631,19 +632,15 @@ const router = useRouter();
 const { t, locale } = useI18n();
 
 // Rendered sizes in CSS px (useImageUrl scales them to the screen density).
-const POSTER: ImageSize = { width: 144, height: 216 }; // w-36 season / similar cards
+const POSTER: ImageSize = { width: 144, height: 216 }; // w-36 season cards
 const SQUARE: ImageSize = { width: 260, height: 260 }; // album grid, auto-fill 130px+
 const EPISODE_STILL: ImageSize = { width: 180, height: 101 };
 const EPISODE_CARD: ImageSize = { width: 280, height: 158 }; // desktop episode grid
-const homePoster = homeImageSizes(true).poster; // desktop similar rail = home poster rails
-const RAIL_SQUARE: ImageSize = { width: 300, height: 300 }; // desktop fluid rail, ~295 px at 2560
-const RAIL_SQUARE_PHONE: ImageSize = { width: 144, height: 144 }; // w-36 rail card
 const COVER: ImageSize = { width: 512, height: 512 }; // square cover hero, max-h-[70vh]
-const PERSON: ImageSize = { width: 110, height: 165 };
-const PERSON_ROUND: ImageSize = { width: 240, height: 360 }; // desktop round photo (~200 px wide): portraits keep their 2:3, so ask for the width
 // Full-width hero: 960 px on phones, the whole content width on desktop.
 const { desktop } = useDesktopLayout();
 const hero = computed(() => detailHeroSizes(desktop.value));
+const railSizes = computed(() => detailRailSizes(desktop.value));
 const DESKTOP_COVER = { poster: { width: 320, height: 480 }, square: { width: 320, height: 320 } } satisfies Record<string, ImageSize>;
 
 // The hero's blocks, laid out by the phone markup or by DetailHero on desktop.
@@ -1052,7 +1049,7 @@ const studioNames = computed(() => item.value?.studios ?? []);
 
 function personImageUrl(person: Credit) {
     if (!person.image) return '';
-    const size = desktop.value ? PERSON_ROUND : PERSON;
+    const size = railSizes.value.person;
     return person.personId ? artUrl(person.personId, person.image, size) : imageUrl(person.image, size);
 }
 

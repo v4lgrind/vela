@@ -16,11 +16,15 @@ describe('MediaRail person shape', () => {
     expect(root.attributes('data-shape')).toBe('person');
   });
 
-  // CSS is not laid out in jsdom: the rule itself is the contract (10 round photos of 120 px+, 8 then 6 when narrower).
-  it('fits 10 people of 120 px+, then 8 under 1404 px and 6 under 1020 px of content', () => {
+  // CSS is not laid out in jsdom: the rule itself is the contract. A step holds n whole photos of 120 px + 24 px gaps,
+  // so its breakpoint is n × 120 + (n − 1) × 24 − 1 (10: 1416, 8: 1128, 6: 840, 5: 696).
+  it('steps down so every photo is whole: 10, then 8, 6, 5 and 4', () => {
     const css = readFileSync(resolve(__dirname, 'MediaRail.vue'), 'utf8');
     expect(css).toMatch(/\.rail-fluid\[data-shape='person'\] \{ --n: 10; --min: 120px; \}/);
-    expect(css).toMatch(/@container \(max-width: 1403px\) \{ \.rail-fluid\[data-shape='person'\] \.rail-row \{ --n: 8; \} \}/);
-    expect(css).toMatch(/@container \(max-width: 1019px\) \{ \.rail-fluid\[data-shape='person'\] \.rail-row \{ --n: 6; \} \}/);
+    for (const [max, n] of [[1415, 8], [1127, 6], [839, 5], [695, 4]]) {
+      expect(css).toContain(`@container (max-width: ${max}px) { .rail-fluid[data-shape='person'] .rail-row { --n: ${n}; } }`);
+    }
+    const whole = (n: number) => n * 120 + (n - 1) * 24;
+    expect([whole(10), whole(8), whole(6), whole(5)]).toEqual([1416, 1128, 840, 696]);
   });
 });

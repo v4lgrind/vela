@@ -143,7 +143,7 @@ an album mode. Pure choices go to `src/utils/detailView.ts`.
 
 - [ ] MediaRail test: `data-shape="person"` renders the fluid rail.
 - [ ] Desktop cast: round photos (`xl:rounded-full xl:aspect-square object-top`), name 14 px, role 13 px;
-  image 240×240. Similar: `shape="poster"`, cards `xl:w-auto`, posters 300×450 (reuse `homeImageSizes`).
+  image 240×360 (Jellyfin fits maxWidth × maxHeight: a 2:3 portrait needs it to come back 240 px wide). Similar: `shape="poster"`, cards `xl:w-auto`, posters 300×450 (reuse `homeImageSizes`).
   Phones unchanged.
 - [ ] Commit `feat(desktop): detail cast and similar rails`.
 

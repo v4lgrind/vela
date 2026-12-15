@@ -87,13 +87,37 @@ describe('ItemDetailsPage cast and similar rails', () => {
     const block = src.slice(src.indexOf('<!-- Cast -->'), src.indexOf('<!-- Artist albums -->'));
     expect(block).toContain('<MediaRail shape="person" role="list">');
     expect(block).toMatch(/xl:aspect-square[^"]*xl:rounded-full/);
+    expect(block).toMatch(/data-art class="[^"]*xl:rounded-full/);
     // A 2:3 portrait cropped to a circle from its top puts a mid-height face low: frame it at 30 % instead.
     expect(block).toMatch(/kind="person"\s+class="[^"]*xl:object-\[50%_30%\]/);
   });
 
   it('similar: a poster rail with home-sized posters on desktop', () => {
-    const block = src.slice(src.indexOf('<!-- Similar Items -->'));
+    const block = src.slice(src.indexOf('<!-- Similar Items -->'), src.indexOf('</template>\n\n<script'));
     expect(block).toContain('<MediaRail shape="poster" role="list">');
-    expect(block).toContain('desktop ? homePoster : POSTER');
+    expect(block).toContain('railSizes.poster');
+  });
+});
+
+// Rail cards open with Enter (keyboard on desktop) and centre the rail arrows on their art.
+describe('ItemDetailsPage rail cards', () => {
+  const src = readFileSync(resolve(__dirname, 'ItemDetailsPage.vue'), 'utf8');
+  const block = (start: string, end: string) => src.slice(src.indexOf(start), src.indexOf(end, src.indexOf(start)));
+
+  it.each([
+    ['cast', '<!-- Cast -->', '</Section>', 'navigateToPerson(p.personId)'],
+    ['similar', '<!-- Similar Items -->', '</Section>', 'goToItem(sim.id)'],
+  ])('%s: focusable, Enter opens, data-art on the image', (_name, start, end, open) => {
+    const card = block(start, end);
+    expect(card).toContain('tabindex="0"');
+    expect(card).toContain(`@keydown.enter.self="${open}"`);
+    expect(card).toContain('data-art');
+  });
+
+  it('similar titles: tooltip, hover colour, no empty year line', () => {
+    const card = block('<!-- Similar Items -->', '</Section>');
+    expect(card).toContain(':title="sim.title"');
+    expect(card).toContain('xl:group-hover:text-accent-purple-light');
+    expect(card).toMatch(/<div v-if="sim.year"/);
   });
 });

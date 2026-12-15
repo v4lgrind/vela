@@ -93,7 +93,10 @@ onBeforeUnmount(() => observer?.disconnect());
 @container (max-width: 995px) { .rail-row { --n: 4; } }
 @container (max-width: 1495px) { .rail-fluid[data-shape='landscape'] .rail-row { --n: 4; } }
 @container (max-width: 1191px) { .rail-fluid[data-shape='landscape'] .rail-row { --n: 3; } }
-/* After the generic steps: these win over them for people (same specificity as landscape, more than .rail-row). */
-@container (max-width: 1403px) { .rail-fluid[data-shape='person'] .rail-row { --n: 8; } }
-@container (max-width: 1019px) { .rail-fluid[data-shape='person'] .rail-row { --n: 6; } }
+/* After the generic steps: these win over them for people (same specificity as landscape, more than .rail-row).
+   n whole photos need n × 120 + (n − 1) × 24 px; 5 and 4 cover the queue panel open at 1280 px. */
+@container (max-width: 1415px) { .rail-fluid[data-shape='person'] .rail-row { --n: 8; } }
+@container (max-width: 1127px) { .rail-fluid[data-shape='person'] .rail-row { --n: 6; } }
+@container (max-width: 839px) { .rail-fluid[data-shape='person'] .rail-row { --n: 5; } }
+@container (max-width: 695px) { .rail-fluid[data-shape='person'] .rail-row { --n: 4; } }
 </style>

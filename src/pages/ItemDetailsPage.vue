@@ -506,6 +506,8 @@ import { useRoute, useRouter } from 'vue-router';
 import { playedPercent } from '@/domain';
 import type { Album, Credit, Episode, ImageRef, ImageSize, LibraryQuery, MediaItem, Season, Track } from '@/domain';
 import { useBackend, useImageUrl } from '@/composables/useBackend';
+import { useDesktopLayout } from '@/composables/useDesktopLayout';
+import { detailHeroSizes } from '@/utils/imageSize';
 import { useOfflineStore } from '@/store/offline-store';
 import { useAudioPlayerStore, type AudioTrack } from '@/store/audio-player-store';
 import { useDownloadStore } from '@/store/download-store';
@@ -554,11 +556,11 @@ const { t, locale } = useI18n();
 const POSTER: ImageSize = { width: 144, height: 216 }; // w-36 season / similar cards
 const SQUARE: ImageSize = { width: 260, height: 260 }; // album grid, auto-fill 130px+
 const EPISODE_STILL: ImageSize = { width: 180, height: 101 };
-const HERO_STILL: ImageSize = { width: 960, height: 540 }; // full-width hero
-const HERO_POSTER: ImageSize = { width: 640, height: 960 }; // poster stretched over the hero
 const COVER: ImageSize = { width: 512, height: 512 }; // square cover hero, max-h-[70vh]
-const BACKDROP: ImageSize = { width: 960, height: 540 };
 const PERSON: ImageSize = { width: 110, height: 165 };
+// Full-width hero: 960 px on phones, the whole content width on desktop.
+const { desktop } = useDesktopLayout();
+const hero = computed(() => detailHeroSizes(desktop.value));
 
 // Deep links (Android Auto, notifications) open a detail page with nothing behind it: land on Home.
 function goBack() {
@@ -793,8 +795,8 @@ const isSquareArtwork = computed(() => !!item.value && SQUARE_KINDS.has(item.val
 const posterUrl = computed(() => {
     const media = item.value;
     if (!media) return '';
-    if (media.kind === 'episode') return artUrl(media.id, media.images.thumb ?? media.images.poster, HERO_STILL);
-    return artUrl(media.id, media.images.poster, isSquareArtwork.value ? COVER : HERO_POSTER);
+    if (media.kind === 'episode') return artUrl(media.id, media.images.thumb ?? media.images.poster, hero.value.still);
+    return artUrl(media.id, media.images.poster, isSquareArtwork.value ? COVER : hero.value.poster);
 });
 
 /** Seasons and episodes carry the series backdrop (a season poster upscaled looks pixelated). */
@@ -802,7 +804,7 @@ const backdropUrl = computed(() => {
     const media = item.value;
     if (!media) return '';
     const ownerId = media.kind === 'episode' || media.kind === 'season' ? media.seriesId : media.id;
-    return artUrl(ownerId, media.images.backdrop, BACKDROP, 'Backdrop');
+    return artUrl(ownerId, media.images.backdrop, hero.value.backdrop, 'Backdrop');
 });
 
 // Cinematic hero image: prefer a wide backdrop, fall back to the poster so

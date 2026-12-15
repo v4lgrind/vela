@@ -28,3 +28,13 @@ export function homeImageSizes(desktop: boolean): { poster: ImageSize; resume: I
     ? { poster: { width: 300, height: 450 }, resume: { width: 448, height: 252 } }
     : { poster: { width: 144, height: 216 }, resume: { width: 208, height: 117 } };
 }
+
+/**
+ * Detail page hero artwork, in CSS px. Phones: 960 px wide. Desktop: the hero spans the content
+ * width (~1900 px at 2134, ~2300 at 2560), so ask for the largest edge we ever request.
+ */
+export function detailHeroSizes(desktop: boolean): { still: ImageSize; backdrop: ImageSize; poster: ImageSize } {
+  return desktop
+    ? { still: { width: 1920, height: 1080 }, backdrop: { width: 1920, height: 1080 }, poster: { width: 1280, height: 1920 } }
+    : { still: { width: 960, height: 540 }, backdrop: { width: 960, height: 540 }, poster: { width: 640, height: 960 } };
+}

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { deviceImageSize, homeImageSizes } from './imageSize';
+import { detailHeroSizes, deviceImageSize, homeImageSizes } from './imageSize';
 
 describe('deviceImageSize', () => {
   it('scales CSS pixels by the screen density', () => {
@@ -36,5 +36,20 @@ describe('homeImageSizes', () => {
     expect(resume.width).toBeGreaterThanOrEqual(423);
     expect(poster.height! / poster.width!).toBeCloseTo(1.5);
     expect(resume.width! / resume.height!).toBeCloseTo(16 / 9, 1);
+  });
+});
+
+describe('detailHeroSizes', () => {
+  it('phones and tablets: the 960 px hero still and backdrop, the 640 px poster', () => {
+    expect(detailHeroSizes(false)).toEqual({
+      still: { width: 960, height: 540 }, backdrop: { width: 960, height: 540 }, poster: { width: 640, height: 960 },
+    });
+  });
+
+  it('desktop: the hero spans the content width, so ask for the largest image the server gives', () => {
+    const { still, backdrop, poster } = detailHeroSizes(true);
+    expect(still).toEqual({ width: 1920, height: 1080 });
+    expect(backdrop).toEqual({ width: 1920, height: 1080 });
+    expect(poster).toEqual({ width: 1280, height: 1920 });
   });
 });

@@ -423,7 +423,9 @@
                 <!-- Audio Tracks -->
                 <Section v-if="(item.kind === 'album' || item.kind === 'playlist') && audioTracks.length"
                     :title="t('detail.tracks')">
-                    <div class="flex flex-col gap-0.5">
+                    <SongTable v-if="desktop" :songs="audioTracks" :current-id="audioPlayerStore.currentTrack?.id" :album="item.kind === 'album'"
+                        :sortable="false" :can-favorite="canFavorite" @play="playTrack" @favorite="toggleSongFavorite" />
+                    <div v-else class="flex flex-col gap-0.5">
                         <MusicContextMenu v-for="(track, i) in audioTracks" :key="track.id" :target="trackTarget(track)" :track="track">
                         <div
                             class="grid grid-cols-[36px_1fr_56px_36px] gap-3 items-center rounded-lg pl-3 pr-1 py-2.5 cursor-pointer transition-all duration-150 hover:bg-surface-raised select-none"
@@ -446,6 +448,22 @@
                         </div>
                         </MusicContextMenu>
                     </div>
+                </Section>
+
+                <!-- More from the artist (album pages, every size) -->
+                <Section v-if="moreFromArtist.length" :title="t('detail.moreFrom', { artist: moreFromArtistName })">
+                    <MediaRail shape="square" role="list">
+                        <MusicContextMenu v-for="album in moreFromArtist" :key="album.id" :target="albumTarget(album)">
+                            <div class="w-36 shrink-0 cursor-pointer select-none active:opacity-75" role="listitem" @click="goToItem(album.id)">
+                                <div class="aspect-square overflow-hidden rounded-xl bg-black/60 shadow-lg transition-transform duration-200 xl:hover:-translate-y-1">
+                                    <LazyImg :src="artUrl(album.id, album.images.poster, desktop ? RAIL_SQUARE : SQUARE)" :alt="album.title" kind="album"
+                                        class="h-full w-full object-cover" />
+                                </div>
+                                <div class="mt-1.5 truncate text-xs font-medium text-text-heading xl:mt-2.5 xl:text-sm">{{ album.title }}</div>
+                                <div v-if="album.year" class="text-[10.5px] text-text-muted xl:text-[13px]">{{ album.year }}</div>
+                            </div>
+                        </MusicContextMenu>
+                    </MediaRail>
                 </Section>
 
                 <!-- Cast -->
@@ -558,8 +576,10 @@ import type { Album, Credit, Episode, ImageRef, ImageSize, LibraryQuery, MediaIt
 import { useBackend, useImageUrl } from '@/composables/useBackend';
 import { useDesktopLayout } from '@/composables/useDesktopLayout';
 import { detailHeroSizes } from '@/utils/imageSize';
-import { fromStartAvailable, heroBackdrop, heroCover, initialSeasonId, playerQuery } from '@/utils/detailView';
+import { fromStartAvailable, heroBackdrop, heroCover, initialSeasonId, otherAlbums, playerQuery } from '@/utils/detailView';
 import DetailHero from '@/components/detail/DetailHero.vue';
+import SongTable from '@/components/library/SongTable.vue';
+import { useSongFavorite } from '@/composables/useSongFavorite';
 import EpisodeGrid from '@/components/detail/EpisodeGrid.vue';
 import { Toggle } from '@/components/ui/toggle';
 import { useSeasonTabs } from '@/composables/useSeasonTabs';
@@ -612,6 +632,7 @@ const POSTER: ImageSize = { width: 144, height: 216 }; // w-36 season / similar 
 const SQUARE: ImageSize = { width: 260, height: 260 }; // album grid, auto-fill 130px+
 const EPISODE_STILL: ImageSize = { width: 180, height: 101 };
 const EPISODE_CARD: ImageSize = { width: 280, height: 158 }; // desktop episode grid
+const RAIL_SQUARE: ImageSize = { width: 300, height: 300 }; // desktop fluid rail, ~295 px at 2560
 const COVER: ImageSize = { width: 512, height: 512 }; // square cover hero, max-h-[70vh]
 const PERSON: ImageSize = { width: 110, height: 165 };
 // Full-width hero: 960 px on phones, the whole content width on desktop.
@@ -631,6 +652,9 @@ function goBack() {
     else router.replace({ name: 'libraries' });
 }
 const toast = useToast();
+// Desktop songs table: ♥ where the server stores favorites (as the library songs tab).
+const canFavorite = computed(() => offlineStore.isFullyOnline && !!session.backend?.capabilities.favorites && !!session.backend.userData.setFavorite);
+const { toggle: toggleSongFavorite } = useSongFavorite();
 const { showError } = toast;
 
 const loading = ref(true);
@@ -641,6 +665,9 @@ const seasons = ref<Season[]>([]);
 const episodes = ref<Episode[]>([]);
 const audioTracks = ref<Track[]>([]);
 const artistAlbums = ref<Album[]>([]);
+/** Album page: the album artist's other albums. */
+const moreFromArtist = ref<Album[]>([]);
+const moreFromArtistName = ref('');
 const isMusicCollection = computed(() => {
     const kind = item.value?.kind;
     if (kind === 'artist') return artistAlbums.value.length > 0;
@@ -713,6 +740,8 @@ function resetChildren() {
     seriesNextUp.value = null;
     audioTracks.value = [];
     artistAlbums.value = [];
+    moreFromArtist.value = [];
+    moreFromArtistName.value = '';
     similarItems.value = [];
     offlineProgressSeconds.value = null;
     cachedArtworkUrls.value = {};
@@ -781,10 +810,27 @@ async function loadChildren(media: MediaItem) {
         ]);
     }
     if (media.kind === 'season') episodes.value = await catalog.episodes(media.id);
-    if (media.kind === 'album') audioTracks.value = await music.albumTracks(media.id);
+    if (media.kind === 'album') {
+        audioTracks.value = await music.albumTracks(media.id);
+        void loadMoreFromArtist(media);
+    }
     if (media.kind === 'playlist') audioTracks.value = await music.playlistTracks(media.id);
     if (media.kind === 'artist') artistAlbums.value = await music.artistAlbums(media.id);
     if (media.kind === 'movie' || media.kind === 'series') similarItems.value = await catalog.similar(media.id);
+}
+
+/** Online only (an offline album page knows no other albums); a failure just leaves the rail out. */
+async function loadMoreFromArtist(album: Album) {
+    const artist = album.artists.find((a) => a.id);
+    if (!artist?.id) return;
+    try {
+        const albums = otherAlbums(await backend.value.music.artistAlbums(artist.id), album.id);
+        if (item.value?.id !== album.id) return; // another page opened meanwhile
+        moreFromArtist.value = albums;
+        moreFromArtistName.value = artist.name;
+    } catch (e) {
+        logger.error('[Detail] Failed to load the artist\'s other albums:', e);
+    }
 }
 
 async function load() {

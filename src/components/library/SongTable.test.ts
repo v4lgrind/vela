@@ -85,4 +85,23 @@ describe('SongTable', () => {
     expect(offline.findAll('th')).toHaveLength(4);
     expect(offline.find('[data-like]').exists()).toBe(false);
   });
+
+  it('album mode: # · Titre · ♥ · Durée, track numbers, no cover, no sorting', () => {
+    const tracks = songs.map((s, i) => ({ ...s, trackNumber: [3, 7, 0][i] }) as Track);
+    const table = mountTable({ songs: tracks, album: true, sortBy: undefined, sortOrder: undefined });
+    expect(table.findAll('th').map((h) => h.text())).toEqual(['#', t('library.table.title'), '', '']);
+    expect(table.findAll('th button')).toHaveLength(0);
+    expect(table.find('[aria-sort]').exists()).toBe(false);
+    expect(table.findAll('th')[3].attributes('aria-label')).toBe(t('library.table.duration'));
+    const numbers = table.findAll('tbody tr').map((row) => row.findAll('td')[0].find('span').text());
+    expect(numbers).toEqual(['3', '7', '3']);
+    expect(table.find('tbody img').exists()).toBe(false);
+  });
+
+  it('playlist: covers and the album column stay, without sorting', () => {
+    const table = mountTable({ sortable: false, sortBy: undefined, sortOrder: undefined });
+    expect(table.findAll('th').map((h) => h.text())).toEqual(['#', t('library.table.title'), t('library.table.album'), '', '']);
+    expect(table.findAll('th button')).toHaveLength(0);
+    expect(table.findAll('tbody tr')[0].find('lazy-img-stub').exists()).toBe(true);
+  });
 });

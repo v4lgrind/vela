@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Episode, Season } from '@/domain';
+import type { Album, Episode, Season } from '@/domain';
 
-import { fromStartAvailable, fromStartRequested, heroBackdrop, heroCover, initialSeasonId, playerQuery } from './detailView';
+import { fromStartAvailable, fromStartRequested, heroBackdrop, heroCover, initialSeasonId, otherAlbums, playerQuery } from './detailView';
 
 describe('heroCover', () => {
   it('episodes have no cover: the info sits on the gutter', () => {
@@ -76,5 +76,13 @@ describe('initialSeasonId', () => {
 
   it('no seasons: nothing to open', () => {
     expect(initialSeasonId([], null)).toBeUndefined();
+  });
+});
+
+describe('otherAlbums', () => {
+  it("lists the artist's other albums, without the one open", () => {
+    const albums = [{ id: 'a1' }, { id: 'ram' }, { id: 'a3' }] as Album[];
+    expect(otherAlbums(albums, 'ram').map((a) => a.id)).toEqual(['a1', 'a3']);
+    expect(otherAlbums([{ id: 'ram' }] as Album[], 'ram')).toEqual([]);
   });
 });

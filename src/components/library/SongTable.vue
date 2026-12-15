@@ -4,16 +4,20 @@
     <thead>
       <tr class="border-b border-border-default text-left text-caption font-medium text-text-muted">
         <th scope="col" class="h-10 w-14 px-3 text-center font-medium">{{ t('library.table.number') }}</th>
-        <th v-for="column in SORTABLE.slice(0, 2)" :key="column.by" scope="col" class="h-10 px-3 font-medium" :class="column.width"
-          :aria-sort="ariaSort(column.by)">
-          <button type="button" class="inline-flex min-h-8 items-center gap-1 rounded-md hover:text-text-heading"
+        <th v-for="column in columns" :key="column.by" scope="col" class="h-10 px-3 font-medium" :class="column.width"
+          :aria-sort="canSort ? ariaSort(column.by) : undefined">
+          <button v-if="canSort" type="button" class="inline-flex min-h-8 items-center gap-1 rounded-md hover:text-text-heading"
             :class="sortBy === column.by && 'text-text-heading'" @click="sortOn(column.by)">
             {{ t(column.label) }}
             <component :is="sortOrder === 'asc' ? ChevronUp : ChevronDown" v-if="sortBy === column.by" class="size-3.5" :stroke-width="1.8" aria-hidden="true" />
           </button>
+          <template v-else>{{ t(column.label) }}</template>
         </th>
         <th v-if="canFavorite" scope="col" class="h-10 w-14 px-3" :aria-label="t('library.table.like')" />
-        <th scope="col" class="h-10 w-20 px-3 text-right font-medium" :aria-sort="ariaSort('duration')">
+        <th v-if="!canSort" scope="col" class="h-10 w-20 px-3 text-right font-medium" :aria-label="t('library.table.duration')">
+          <Clock3 class="ml-auto size-4" :stroke-width="1.8" aria-hidden="true" />
+        </th>
+        <th v-else scope="col" class="h-10 w-20 px-3 text-right font-medium" :aria-sort="ariaSort('duration')">
           <button type="button" class="inline-flex min-h-8 items-center gap-1 rounded-md hover:text-text-heading"
             :class="sortBy === 'duration' && 'text-text-heading'" :aria-label="t('library.table.duration')" @click="sortOn('duration')">
             <Clock3 class="size-4" :stroke-width="1.8" aria-hidden="true" />
@@ -27,7 +31,7 @@
         <tr tabindex="0" class="group select-none border-b border-border-default/60 outline-none transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover"
           @dblclick="emit('play', i)" @keydown.enter.self="emit('play', i)">
           <td class="px-3 py-1.5 text-center tabular-nums text-text-muted">
-            <span class="group-hover:hidden group-focus-visible:hidden" :class="isCurrent(song) && 'text-accent-purple'">{{ i + 1 }}</span>
+            <span class="group-hover:hidden group-focus-visible:hidden" :class="isCurrent(song) && 'text-accent-purple'">{{ album ? song.trackNumber || i + 1 : i + 1 }}</span>
             <button type="button" class="hidden size-8 place-items-center rounded-full text-text-heading group-hover:inline-grid group-focus-visible:inline-grid"
               :aria-label="t('common.play')" @click="emit('play', i)" @dblclick.stop>
               <Play class="size-4 fill-current" :stroke-width="1.8" />
@@ -35,7 +39,7 @@
           </td>
           <td class="px-3 py-1.5">
             <div class="flex min-w-0 items-center gap-3">
-              <div class="size-10 shrink-0 overflow-hidden rounded-md bg-surface-raised">
+              <div v-if="!album" class="size-10 shrink-0 overflow-hidden rounded-md bg-surface-raised">
                 <LazyImg :src="coverOf(song)" alt="" kind="album" class="block size-full object-cover" />
               </div>
               <div class="min-w-0">
@@ -46,7 +50,7 @@
                 :stroke-width="1.8" :aria-label="t('common.downloaded')" role="img" />
             </div>
           </td>
-          <td class="truncate px-3 py-1.5 text-text-muted">{{ song.albumTitle ?? '' }}</td>
+          <td v-if="!album" class="truncate px-3 py-1.5 text-text-muted">{{ song.albumTitle ?? '' }}</td>
           <td v-if="canFavorite" class="px-3 py-1.5 text-center">
             <button type="button" data-like class="inline-grid size-8 place-items-center rounded-full transition-opacity"
               :class="song.user.favorite ? 'text-accent-purple' : 'text-text-muted opacity-0 hover:text-text-heading group-hover:opacity-100 focus-visible:opacity-100'"
@@ -63,6 +67,7 @@
 
 <script setup lang="ts">
 import { ChevronDown, ChevronUp, Clock3, Download as DownloadIcon, Heart, Play } from 'lucide-vue-next';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import LazyImg from '@/components/LazyImg.vue';
@@ -76,7 +81,13 @@ import { trackTarget } from '@/utils/musicActions';
 
 type Order = 'asc' | 'desc';
 
-const props = defineProps<{ songs: Track[]; currentId?: string; sortBy: SortField; sortOrder: Order; canFavorite: boolean }>();
+const props = withDefaults(defineProps<{
+  songs: Track[]; currentId?: string; sortBy?: SortField; sortOrder?: Order; canFavorite: boolean;
+  /** An album's own tracks: track numbers, no cover, no Album column, no sorting. */
+  album?: boolean;
+  /** False keeps the given order (albums, playlists): plain headers. */
+  sortable?: boolean;
+}>(), { sortable: true });
 const emit = defineEmits<{ play: [number]; sort: [{ by: SortField; order: Order }]; favorite: [Track] }>();
 
 // Columns: # · Titre · Album · ♥ · Durée (the duration header is a clock, after ♥).
@@ -84,6 +95,9 @@ const SORTABLE: { by: SortField; label: string; width?: string }[] = [
   { by: 'title', label: 'library.table.title' },
   { by: 'album', label: 'library.table.album', width: 'w-[32%]' },
 ];
+
+const canSort = computed(() => props.sortable && !props.album);
+const columns = computed(() => (props.album ? SORTABLE.slice(0, 1) : SORTABLE));
 
 const { t } = useI18n();
 const imageUrl = useImageUrl();

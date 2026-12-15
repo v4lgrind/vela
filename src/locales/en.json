@@ -195,6 +195,7 @@
     "downloadSeasonNamed": "Download “{name}”",
     "seasonNumber": "Season {n}",
     "watchedFailed": "Couldn't change the watched state",
+    "moreFrom": "More by {artist}",
     "fromStart": "From the start",
     "playAlbum": "Play album",
     "playAll": "Play all",

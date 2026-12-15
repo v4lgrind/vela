@@ -195,6 +195,7 @@
     "downloadSeasonNamed": "Télécharger « {name} »",
     "seasonNumber": "Saison {n}",
     "watchedFailed": "Impossible de changer l'état « vu »",
+    "moreFrom": "Autres albums de {artist}",
     "fromStart": "Depuis le début",
     "playAlbum": "Lire l'album",
     "playAll": "Tout lire",

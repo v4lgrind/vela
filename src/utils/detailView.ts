@@ -1,4 +1,4 @@
-import type { Episode, MediaItem, Season } from '@/domain';
+import type { Album, Episode, MediaItem, Season } from '@/domain';
 
 const SQUARE_KINDS = new Set<MediaItem['kind']>(['album', 'track', 'artist', 'playlist']);
 
@@ -38,4 +38,9 @@ export function heroBackdrop(art: { backdrop: string; cover: string; fallback: s
 export function initialSeasonId(seasons: Season[], nextUp: Episode | null): string | undefined {
   if (nextUp?.seasonId && seasons.some((s) => s.id === nextUp.seasonId)) return nextUp.seasonId;
   return seasons[0]?.id;
+}
+
+/** « Autres albums de <artiste> »: the artist's albums without the one open. */
+export function otherAlbums(albums: Album[], currentId: string): Album[] {
+  return albums.filter((album) => album.id !== currentId);
 }

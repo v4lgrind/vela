@@ -59,3 +59,20 @@ describe('ItemDetailsPage episodes on desktop', () => {
     expect(src).toMatch(/<EpisodeGrid v-if="desktop" :episodes="episodes"/);
   });
 });
+
+// Albums: a songs table on desktop (phones keep the list), and « Autres albums de <artiste> » on every size.
+describe('ItemDetailsPage album', () => {
+  const src = readFileSync(resolve(__dirname, 'ItemDetailsPage.vue'), 'utf8');
+
+  it('desktop tracks are a SongTable: album mode for albums, unsorted for playlists', () => {
+    expect(src).toMatch(/<SongTable v-if="desktop" :songs="audioTracks"[^>]*:album="item.kind === 'album'"[^>]*:sortable="false"/);
+    expect(src).toMatch(/@favorite="toggleSongFavorite"/);
+  });
+
+  it('shows the artist\'s other albums in a square rail, on every size', () => {
+    const block = src.slice(src.indexOf('<!-- More from the artist'), src.indexOf('<!-- Cast -->'));
+    expect(block).toContain('<Section v-if="moreFromArtist.length"');
+    expect(block).toContain("t('detail.moreFrom', { artist: moreFromArtistName })");
+    expect(block).toContain('<MediaRail shape="square"');
+  });
+});

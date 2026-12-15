@@ -39,3 +39,21 @@ describe('ItemDetailsPage play from the start', () => {
     expect(src).toMatch(/const canPlayFromStart = computed\(\(\) =>[^\n]*fromStartAvailable\(/);
   });
 });
+
+// Desktop: episodes inline. Series → season tabs + grid; season page → the same grid. Phones keep the rail/list.
+describe('ItemDetailsPage episodes on desktop', () => {
+  const src = readFileSync(resolve(__dirname, 'ItemDetailsPage.vue'), 'utf8');
+
+  it('series: season tabs, a download link for the open season and the episode grid', () => {
+    const block = src.slice(src.indexOf('<!-- Series episodes (desktop)'), src.indexOf('<!-- Seasons -->'));
+    expect(block).toContain('v-if="desktop && item.kind === \'series\' && seasons.length"');
+    expect(block).toMatch(/<Toggle v-for="season in seasons"[^>]*:model-value="season.id === seasonTabId"/);
+    expect(block).toContain("openBulkDialog('season')");
+    expect(block).toMatch(/<EpisodeGrid :episodes="tabEpisodes"/);
+  });
+
+  it('phones keep the seasons rail and the episode list; the season page uses the grid on desktop', () => {
+    expect(src).toContain('<Section v-if="!desktop && item.kind === \'series\' && seasons.length"');
+    expect(src).toMatch(/<EpisodeGrid v-if="desktop" :episodes="episodes"/);
+  });
+});

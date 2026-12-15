@@ -188,6 +188,8 @@
     "castToTv": "Cast to TV",
     "mediaInfo": "Media info",
     "resume": "Resume · {time}",
+    "episodeShort": "E{n}",
+    "downloadSeason": "Download season {n}",
     "fromStart": "From the start",
     "playAlbum": "Play album",
     "playAll": "Play all",

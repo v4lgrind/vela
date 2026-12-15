@@ -293,8 +293,25 @@
             <!-- ── SECTIONS ──────────────────────────────────── -->
             <div class="mx-auto max-w-[1200px] px-gutter pb-12 md:px-gutter-wide xl:max-w-none xl:px-gutter-desktop">
 
+                <!-- Series episodes (desktop): season tabs and the open season's episodes inline -->
+                <Section v-if="desktop && item.kind === 'series' && seasons.length" :title="t('detail.episodesTitle')">
+                    <template #actions>
+                        <button v-if="openSeason && tabEpisodes.length" type="button" @click="openBulkDialog('season')"
+                            class="inline-flex min-h-11 items-center gap-1.5 px-1 text-caption font-medium text-accent-purple transition-colors hover:text-accent-purple-light cursor-pointer">
+                            {{ t('detail.downloadSeason', { n: openSeason.seasonNumber ?? openSeason.title }) }}
+                            <DownloadIcon class="size-4" :stroke-width="1.8" aria-hidden="true" />
+                        </button>
+                    </template>
+                    <div v-if="seasons.length > 1" role="group" :aria-label="t('detail.seasons')" class="mb-5 flex flex-wrap gap-2">
+                        <Toggle v-for="season in seasons" :key="season.id" variant="outline" :model-value="season.id === seasonTabId"
+                            @update:model-value="openSeasonTab(season.id)">{{ season.title }}</Toggle>
+                    </div>
+                    <EpisodeGrid :episodes="tabEpisodes" :thumb-of="episodeThumb" @open="goToItem($event.id)" @play="playEpisode"
+                        @download="handleEpisodeDownload" @watched="toggleWatchedEpisode" />
+                </Section>
+
                 <!-- Seasons -->
-                <Section v-if="item.kind === 'series' && seasons.length" :title="t('detail.seasons')">
+                <Section v-if="!desktop && item.kind === 'series' && seasons.length" :title="t('detail.seasons')">
                     <MediaRail>
                         <div v-for="season in seasons" :key="season.id"
                             class="w-32 shrink-0 sm:w-36 cursor-pointer group rounded-xl overflow-hidden bg-surface-raised border border-border-default hover:-translate-y-1 hover:border-border-hover transition-all duration-200 active:scale-[0.97] active:opacity-75"
@@ -325,7 +342,9 @@
 
                 <!-- Episodes -->
                 <Section v-if="item.kind === 'season' && episodes.length" :title="t('detail.episodesTitle')">
-                    <div class="flex flex-col gap-2">
+                    <EpisodeGrid v-if="desktop" :episodes="episodes" :thumb-of="episodeThumb" @open="goToItem($event.id)" @play="playEpisode"
+                        @download="handleEpisodeDownload" @watched="toggleWatchedEpisode" />
+                    <div v-else class="flex flex-col gap-2">
                         <div v-for="ep in episodes" :key="ep.id"
                             class="flex gap-3 sm:gap-4 p-2.5 rounded-xl cursor-pointer transition-all duration-200 border border-transparent hover:bg-surface-raised hover:border-border-default active:opacity-75"
                             @click="goToItem(ep.id)">
@@ -502,7 +521,7 @@
         <DialogContent class="max-w-sm bg-surface-raised border-border-default">
             <DialogHeader>
                 <DialogTitle class="text-text-heading">
-                    {{ t('detail.bulkTitle', { name: item?.title ?? '' }) }}
+                    {{ t('detail.bulkTitle', { name: bulkName }) }}
                 </DialogTitle>
                 <DialogDescription class="text-text-muted text-sm">
                     {{ t('detail.bulkQuestion') }}
@@ -534,8 +553,11 @@ import type { Album, Credit, Episode, ImageRef, ImageSize, LibraryQuery, MediaIt
 import { useBackend, useImageUrl } from '@/composables/useBackend';
 import { useDesktopLayout } from '@/composables/useDesktopLayout';
 import { detailHeroSizes } from '@/utils/imageSize';
-import { fromStartAvailable, heroBackdrop, heroCover, playerQuery } from '@/utils/detailView';
+import { fromStartAvailable, heroBackdrop, heroCover, initialSeasonId, playerQuery } from '@/utils/detailView';
 import DetailHero from '@/components/detail/DetailHero.vue';
+import EpisodeGrid from '@/components/detail/EpisodeGrid.vue';
+import { Toggle } from '@/components/ui/toggle';
+import { latestOnly } from '@/utils/latestOnly';
 import { useOfflineStore } from '@/store/offline-store';
 import { useAudioPlayerStore, type AudioTrack } from '@/store/audio-player-store';
 import { useDownloadStore } from '@/store/download-store';
@@ -584,6 +606,7 @@ const { t, locale } = useI18n();
 const POSTER: ImageSize = { width: 144, height: 216 }; // w-36 season / similar cards
 const SQUARE: ImageSize = { width: 260, height: 260 }; // album grid, auto-fill 130px+
 const EPISODE_STILL: ImageSize = { width: 180, height: 101 };
+const EPISODE_CARD: ImageSize = { width: 280, height: 158 }; // desktop episode grid
 const COVER: ImageSize = { width: 512, height: 512 }; // square cover hero, max-h-[70vh]
 const PERSON: ImageSize = { width: 110, height: 165 };
 // Full-width hero: 960 px on phones, the whole content width on desktop.
@@ -681,6 +704,9 @@ const localItem = (id: string, title: string) => ({ id, title, genres: [], studi
 function resetChildren() {
     seasons.value = [];
     episodes.value = [];
+    seasonTabId.value = undefined;
+    tabEpisodes.value = [];
+    tabRequests.cancel();
     seriesNextUp.value = null;
     audioTracks.value = [];
     artistAlbums.value = [];
@@ -888,6 +914,46 @@ const canPlayFromStart = computed(() => !!item.value && fromStartAvailable(item.
 
 // Series: the server's next-up episode. Season: picked from the loaded episodes.
 const seriesNextUp = ref<Episode | null>(null);
+
+// ── Series page (desktop): season tabs ───────────────────────────────────────
+const seasonTabId = ref<string>();
+const tabEpisodes = ref<Episode[]>([]);
+const tabRequests = latestOnly();
+const openSeason = computed(() => seasons.value.find((s) => s.id === seasonTabId.value));
+
+function episodeThumb(ep: Episode) {
+    return artUrl(ep.id, ep.images.thumb ?? ep.images.poster, desktop.value ? EPISODE_CARD : EPISODE_STILL);
+}
+
+/** Downloaded episodes of a season (offline series pages, or the server unreachable). */
+function localSeasonEpisodes(seasonId: string): Episode[] {
+    const season = offlineStore.tvShowsGrouped.flatMap((group) => group.seasons).find((s) => s.seasonId === seasonId);
+    return (season?.episodes ?? []).map((ep: DownloadedMedia) => ep.item).filter(isKind('episode'));
+}
+
+async function seasonEpisodes(seasonId: string): Promise<Episode[]> {
+    if (!offlineStore.isFullyOnline) return localSeasonEpisodes(seasonId);
+    try {
+        return await backend.value.catalog.episodes(seasonId);
+    } catch (e) {
+        logger.error('[Detail] Failed to load season episodes:', e);
+        return localSeasonEpisodes(seasonId);
+    }
+}
+
+/** A late answer for a season left meanwhile is dropped (fast tab switching). */
+async function openSeasonTab(seasonId: string) {
+    seasonTabId.value = seasonId;
+    const loaded = await tabRequests(seasonEpisodes(seasonId));
+    if (loaded) tabEpisodes.value = loaded;
+}
+
+// Desktop series page: open the next-up season once the seasons are known (or when the window grows to desktop).
+watch([desktop, seasons, seriesNextUp], () => {
+    if (!desktop.value || item.value?.kind !== 'series' || openSeason.value) return;
+    const first = initialSeasonId(seasons.value, seriesNextUp.value);
+    if (first) void openSeasonTab(first);
+});
 const nextEpisode = computed<Episode | null>(() => {
     if (item.value?.kind === 'series') return seriesNextUp.value;
     if (item.value?.kind === 'season') return nextEpisodeOf(episodes.value);
@@ -1234,13 +1300,17 @@ function cancelDownload() {
     }
 }
 
+const bulkName = computed(() => (bulkDownloadTarget.value === 'season' && item.value?.kind === 'series' && openSeason.value
+    ? `${item.value.title} · ${openSeason.value.title}` : item.value?.title ?? ''));
+
 function openBulkDialog(target: 'season' | 'series') {
     bulkDownloadTarget.value = target;
     showBulkDialog.value = true;
 }
 
 async function bulkCandidates(): Promise<Episode[] | null> {
-    if (bulkDownloadTarget.value === 'season') return [...episodes.value];
+    // The season page's episodes, or the open season tab's on a desktop series page.
+    if (bulkDownloadTarget.value === 'season') return [...(item.value?.kind === 'series' ? tabEpisodes.value : episodes.value)];
     try {
         return await backend.value.catalog.seriesEpisodes(item.value!.id);
     } catch (e) {

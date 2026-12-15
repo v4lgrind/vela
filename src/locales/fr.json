@@ -188,6 +188,8 @@
     "castToTv": "Diffuser sur la TV",
     "mediaInfo": "Infos du média",
     "resume": "Reprendre · {time}",
+    "episodeShort": "É{n}",
+    "downloadSeason": "Télécharger la saison {n}",
     "fromStart": "Depuis le début",
     "playAlbum": "Lire l'album",
     "playAll": "Tout lire",

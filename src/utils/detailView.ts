@@ -1,4 +1,4 @@
-import type { MediaItem } from '@/domain';
+import type { Episode, MediaItem, Season } from '@/domain';
 
 const SQUARE_KINDS = new Set<MediaItem['kind']>(['album', 'track', 'artist', 'playlist']);
 
@@ -32,4 +32,10 @@ export function heroBackdrop(art: { backdrop: string; cover: string; fallback: s
   if (art.backdrop) return { src: art.backdrop, blur: false };
   if (art.cover) return { src: art.cover, blur: true };
   return { src: art.fallback, blur: false };
+}
+
+/** Series page (desktop): the season tab to open first — the next-up episode's, else the first one. */
+export function initialSeasonId(seasons: Season[], nextUp: Episode | null): string | undefined {
+  if (nextUp?.seasonId && seasons.some((s) => s.id === nextUp.seasonId)) return nextUp.seasonId;
+  return seasons[0]?.id;
 }

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { fromStartAvailable, fromStartRequested, heroBackdrop, heroCover, playerQuery } from './detailView';
+import type { Episode, Season } from '@/domain';
+
+import { fromStartAvailable, fromStartRequested, heroBackdrop, heroCover, initialSeasonId, playerQuery } from './detailView';
 
 describe('heroCover', () => {
   it('episodes have no cover: the info sits on the gutter', () => {
@@ -57,5 +59,22 @@ describe('« Depuis le début »', () => {
     expect(fromStartRequested(playerQuery(62_000, true).startMs)).toBe(true);
     expect(fromStartRequested(playerQuery(62_000, false).startMs)).toBe(false);
     expect(fromStartRequested(undefined)).toBe(false);
+  });
+});
+
+describe('initialSeasonId', () => {
+  const seasons = [{ id: 's1' }, { id: 's2' }] as Season[];
+
+  it("opens on the next-up episode's season", () => {
+    expect(initialSeasonId(seasons, { seasonId: 's2' } as Episode)).toBe('s2');
+  });
+
+  it('otherwise (no next-up, or its season is not listed) the first season', () => {
+    expect(initialSeasonId(seasons, null)).toBe('s1');
+    expect(initialSeasonId(seasons, { seasonId: 'gone' } as Episode)).toBe('s1');
+  });
+
+  it('no seasons: nothing to open', () => {
+    expect(initialSeasonId([], null)).toBeUndefined();
   });
 });

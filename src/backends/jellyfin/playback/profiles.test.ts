@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { DeviceCapabilities } from '@/domain';
 
-import { withAacTranscodeAudio, withDeviceAudioCodecs } from './profiles';
+import { deviceProfile, withAacTranscodeAudio, withDeviceAudioCodecs } from './profiles';
 
 const device: DeviceCapabilities = {
   hardwareVideoCodecs: [], softwareVideoCodecs: [],
@@ -60,5 +60,27 @@ describe('withAacTranscodeAudio', () => {
       { Container: 'ts', Type: 'Video', AudioCodec: 'aac' },
       { Container: 'mp3', Type: 'Audio', AudioCodec: 'mp3' },
     ]);
+  });
+});
+
+describe('desktop (web) deviceProfile', () => {
+  const profile = deviceProfile.DeviceProfile;
+  const videoProfiles = (list: { Type?: string }[]) => list.filter((p) => p.Type === 'Video') as { AudioCodec?: string; MaxAudioChannels?: string }[];
+
+  it('never direct plays audio Chromium cannot decode', () => {
+    // Electron has no AC3/E-AC3/MP2 decoder: direct play was silent (1917, Alien: Romulus).
+    for (const p of videoProfiles(profile.DirectPlayProfiles)) {
+      expect(p.AudioCodec?.split(',')).not.toEqual(expect.arrayContaining(['ac3']));
+      expect(p.AudioCodec?.split(',')).not.toEqual(expect.arrayContaining(['eac3']));
+      expect(p.AudioCodec?.split(',')).not.toEqual(expect.arrayContaining(['mp2']));
+    }
+  });
+
+  it('asks the server for stereo so it downmixes 5.1 with its volume boost', () => {
+    for (const p of videoProfiles(profile.TranscodingProfiles)) expect(p.MaxAudioChannels).toBe('2');
+    expect(profile.CodecProfiles).toContainEqual({
+      Type: 'VideoAudio',
+      Conditions: [{ Condition: 'LessThanEqual', Property: 'AudioChannels', Value: '2', IsRequired: false }],
+    });
   });
 });

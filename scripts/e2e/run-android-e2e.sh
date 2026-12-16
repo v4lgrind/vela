@@ -176,6 +176,8 @@ trap 'kill $LOGCAT_PID 2>/dev/null; reset_device_state >/dev/null 2>&1' EXIT
 started=$SECONDS
 if run_shard 1; then status=0; else
   echo "== retrying shard $SHARD"
+  # Un échec rattrapé au rejeu garde ses traces : la CI les envoie aussi.
+  touch "$OUT/retried"
   if run_shard 2; then status=0; else status=1; fi
 fi
 echo "== shard $SHARD: $([ $status = 0 ] && echo passed || echo FAILED) in $((SECONDS - started))s"

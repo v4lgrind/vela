@@ -100,10 +100,13 @@ Maestro de chaque étape, logcat de l'appareil, logs du conteneur Jellyfin.
   d'accessibilité « Délai pour réagir » (`accessibility_interactive_ui_timeout_ms`).
 - **« Device server died »** en local après avoir tué Maestro : désinstaller
   `dev.mobile.maestro` et `dev.mobile.maestro.test` (`adb uninstall`).
-- **Premier lancement après installation ou changement de langue** : la
-  WebView n'est parfois pas encore exposée à l'accessibilité (l'écran affiche
-  « Sign in », Maestro ne le voit pas). `_subflows/launch-clean.yaml` relance
-  alors l'app une fois.
+- **WebView vide pour Maestro** (l'écran affiche « Sign in », Maestro ne le
+  voit pas) : si Maestro interroge l'écran pendant que la WebView charge sa
+  page, l'arbre d'accessibilité de la WebView reste vide jusqu'au lancement
+  suivant. `_subflows/launch-clean.yaml` attend donc 10 s après chaque
+  lancement avant de chercher quoi que ce soit, et relance l'app une fois en
+  dernier recours. Tout nouveau flow qui lance l'app doit passer par ce
+  sous-flow, ou attendre de la même façon.
 - **Réglages laissés sur l'AVD local** par le lanceur : délai d'accessibilité
   2 min, icônes de barre d'état masquées, animations à 0. Pour revenir à la
   normale : `adb shell settings delete secure accessibility_interactive_ui_timeout_ms`,

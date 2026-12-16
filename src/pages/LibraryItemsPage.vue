@@ -158,10 +158,9 @@
                 class="w-full h-full object-cover block" />
             </router-link>
 
-            <!-- Watched badge: phones already show it in the action overlay -->
+            <!-- Watched badge -->
             <div v-if="item.user.played"
-              class="absolute top-1.5 right-1.5 size-[18px] rounded-full bg-accent-purple items-center justify-center pointer-events-none"
-              :class="isSquare(item) || item.kind === 'collection' ? 'flex' : 'hidden sm:flex'">
+              class="absolute top-1.5 right-1.5 size-[18px] rounded-full bg-accent-purple flex items-center justify-center pointer-events-none">
               <Check class="size-[11px] text-accent-ink" :stroke-width="3" />
             </div>
             <!-- Download badge -->
@@ -174,9 +173,9 @@
               <Loader2 class="size-[11px] text-accent-ink animate-spin" />
             </div>
 
-            <!-- Action overlay: always visible on mobile, hover-only on desktop -->
+            <!-- Action overlay: hover-only, phones keep the poster clear (play and watched live on the detail page) -->
             <div v-if="!isSquare(item) && item.kind !== 'collection'"
-              class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent flex items-end justify-center gap-4 pb-2.5 transition-opacity duration-200 sm:opacity-0 sm:group-hover:opacity-100 pointer-events-none">
+              class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent hidden sm:flex items-end justify-center gap-4 pb-2.5 transition-opacity duration-200 sm:opacity-0 sm:group-hover:opacity-100 pointer-events-none">
               <button
                 @click.prevent.stop="playItem(item)"
                 :disabled="playingId === item.id"
@@ -213,7 +212,7 @@
             :to="itemRoute(item)"
             class="flex items-center gap-3 py-2.5 px-1 border-b border-border-default hover:bg-surface-hover transition-colors active:opacity-80">
             <!-- Thumbnail -->
-            <div class="w-[60px] shrink-0 rounded-md overflow-hidden bg-black/60"
+            <div class="w-[72px] shrink-0 rounded-md overflow-hidden bg-black/60"
               :class="isSquare(item) ? 'aspect-square' : 'aspect-[2/3]'">
               <LazyImg :src="itemImageUrl(item)" :alt="item.title" :kind="item.kind"
                 class="w-full h-full object-cover block" />
@@ -249,10 +248,10 @@
               <button v-if="!isSquare(item) && item.kind !== 'collection'"
                 @click.prevent.stop="playItem(item)"
                 :disabled="playingId === item.id"
-                class="flex size-11 items-center justify-center bg-surface-raised border border-border-default rounded-full hover:border-accent-purple transition-colors"
+                class="relative flex size-8 items-center justify-center after:absolute after:-inset-1.5 after:content-[''] bg-surface-raised border border-border-default rounded-full hover:border-accent-purple transition-colors"
                 :aria-label="t('common.play')">
-                <Loader2 v-if="playingId === item.id" class="size-4 animate-spin" />
-                <Play v-else class="size-4 fill-text-primary stroke-none" />
+                <Loader2 v-if="playingId === item.id" class="size-3.5 animate-spin" />
+                <Play v-else class="size-3.5 fill-text-primary stroke-none" />
               </button>
             </div>
           </router-link>

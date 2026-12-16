@@ -306,6 +306,7 @@ export const deviceProfile = {
     MaxStreamingBitrate: 1000000000,
     MaxStaticBitrate: 1000000000,
     MusicStreamingTranscodingBitrate: 384000,
+    // No ac3/eac3/mp2: Chromium (Electron) has no decoder for them, direct play would be silent.
     DirectPlayProfiles: [
       {
         Container: "webm",
@@ -317,19 +318,19 @@ export const deviceProfile = {
         Container: "mp4,m4v",
         Type: "Video",
         VideoCodec: "h264,hevc,vp9,av1",
-        AudioCodec: "aac,mp3,mp2,opus,flac,vorbis,ac3,eac3",
+        AudioCodec: "aac,mp3,opus,flac,vorbis",
       },
       {
         Container: "mkv,webm",
         Type: "Video",
         VideoCodec: "h264,hevc,vp9,av1",
-        AudioCodec: "aac,mp3,mp2,opus,flac,vorbis,ac3,eac3",
+        AudioCodec: "aac,mp3,opus,flac,vorbis",
       },
       {
         Container: "mov",
         Type: "Video",
         VideoCodec: "h264,hevc",
-        AudioCodec: "aac,mp3,mp2,opus,flac,vorbis,ac3,eac3",
+        AudioCodec: "aac,mp3,opus,flac,vorbis",
       },
       { Container: "opus", Type: "Audio" },
       { Container: "webm", AudioCodec: "opus", Type: "Audio" },
@@ -439,7 +440,7 @@ export const deviceProfile = {
         VideoCodec: "h264,hevc,vp9,av1",
         Context: "Streaming",
         Protocol: "hls",
-        MaxAudioChannels: "6",
+        MaxAudioChannels: "2",
         BreakOnNonKeyFrames: true,
         EnableSubtitlesInManifest: true,
       },
@@ -450,12 +451,20 @@ export const deviceProfile = {
         VideoCodec: "h264,hevc,vp9,av1",
         Context: "Streaming",
         Protocol: "hls",
-        MaxAudioChannels: "6",
+        MaxAudioChannels: "2",
         BreakOnNonKeyFrames: true,
       },
     ],
     ContainerProfiles: [],
     CodecProfiles: [
+      // Laptop speakers are stereo: the server downmixes 5.1 with its volume
+      // boost; Chromium's own downmix leaves dialogue very quiet.
+      {
+        Type: "VideoAudio",
+        Conditions: [
+          { Condition: "LessThanEqual", Property: "AudioChannels", Value: "2", IsRequired: false },
+        ],
+      },
       {
         Type: "VideoAudio",
         Codec: "aac",

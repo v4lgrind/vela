@@ -1,8 +1,8 @@
 <template>
-  <div ref="sheet" role="dialog" aria-modal="true" :aria-label="t('audio.nowPlaying')" class="fixed inset-0 z-200 audio-player-bg text-text-primary flex flex-col overflow-y-auto"
-    :class="swipeStartY === null && 'transition-transform duration-200'"
+  <div ref="sheet" role="dialog" aria-modal="true" :aria-label="t('audio.nowPlaying')" class="fixed inset-0 z-200 audio-player-bg text-text-primary flex flex-col overflow-y-auto overscroll-contain will-change-transform"
+    :class="swipeStartY === null && 'transition-transform duration-200 motion-reduce:transition-none'"
     :style="{ padding: 'var(--sat, env(safe-area-inset-top, 12px)) 16px calc(16px + var(--sab, env(safe-area-inset-bottom, 0px)))', transform: `translateY(${sheetOffset}px)` }"
-    @touchstart.passive="onSwipeStart" @touchmove.passive="onSwipeMove" @touchend="onSwipeEnd" @touchcancel="onSwipeEnd">
+    @touchstart.passive="onSwipeStart" @touchmove="onSwipeMove" @touchend="onSwipeEnd" @touchcancel="onSwipeEnd">
 
     <!-- Cover backdrop: fixed inside the swiped sheet (its transform makes it the containing block) -->
     <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
@@ -227,13 +227,16 @@ function onSwipeStart(e: TouchEvent) {
 function onSwipeMove(e: TouchEvent) {
   if (swipeStartY.value === null) return;
   sheetOffset.value = Math.max(0, e.touches[0].clientY - swipeStartY.value);
+  // The sheet follows the finger: the page behind must not scroll along with it.
+  if (sheetOffset.value > 0 && e.cancelable) e.preventDefault();
 }
 
 function onSwipeEnd() {
   if (swipeStartY.value === null) return;
-  if (sheetOffset.value > COLLAPSE_DISTANCE) audioStore.isExpanded = false;
   swipeStartY.value = null;
-  sheetOffset.value = 0;
+  // Collapsing keeps the offset: the leave transition (App.vue) slides on from where the finger let go.
+  if (sheetOffset.value > COLLAPSE_DISTANCE) audioStore.isExpanded = false;
+  else sheetOffset.value = 0;
 }
 
 </script>

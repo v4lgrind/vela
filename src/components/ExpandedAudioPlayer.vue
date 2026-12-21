@@ -33,8 +33,8 @@
     <!-- Main Player -->
     <div v-if="!showQueue" class="flex-1 flex flex-col items-center justify-center gap-6 py-4" :class="showLyrics && lyrics && 'min-h-0'">
       <AudioLyrics v-if="showLyrics && lyrics" :key="currentTrack?.id" :lyrics="lyrics" class="flex-1 min-h-0 w-full max-w-[600px]" />
-      <img v-else-if="albumArtUrl && !artFailed" :key="artAttempt" @error="artFailed = true" :src="albumArtUrl" class="size-70 rounded-xl object-cover shadow-[0_20px_60px_rgba(0,0,0,0.5)]" :alt="t('audio.cover')" />
-      <div v-else class="size-70 rounded-xl bg-border-input"></div>
+      <img v-else-if="albumArtUrl && !artFailed" :key="artAttempt" @error="artFailed = true" :src="albumArtUrl" class="audio-player-cover rounded-xl object-cover shadow-[0_20px_60px_rgba(0,0,0,0.5)]" :alt="t('audio.cover')" />
+      <div v-else class="audio-player-cover rounded-xl bg-border-input"></div>
 
       <div class="text-center max-w-full">
         <div class="text-xl font-bold text-text-heading truncate">{{ currentTrack?.name || '' }}</div>
@@ -181,7 +181,7 @@ const { favorite, toggle: toggleFavorite } = useTrackFavorite(computed(() => cur
 const albumArtUrl = computed(() => {
   const track = currentTrack.value;
   if (!track) return '';
-  return imageUrl(track.artwork, { width: 280, height: 280 });
+  return imageUrl(track.artwork, { width: 800, height: 800 });
 });
 
 // A cover that failed to load (network cut while locked) is fetched again.

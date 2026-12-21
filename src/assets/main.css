@@ -240,6 +240,16 @@ html.light {
 @utility audio-player-scrim {
   background: var(--audio-player-scrim);
 }
+/* Now-playing cover: full width, but leaves the ~480px the title, seek bar and
+ * controls need below it, so the sheet fits without scrolling. 200px floor for
+ * phones in landscape. shortcut: 480px is measured, not derived — re-measure if
+ * rows are added under the cover. */
+@utility audio-player-cover {
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  width: max(min(100%, 200px), min(100%, 600px,
+    100dvh - 480px - var(--sat, env(safe-area-inset-top, 0px)) - var(--sab, env(safe-area-inset-bottom, 0px))));
+}
 @utility audio-player-bg {
   background: var(--audio-player-bg);
 }

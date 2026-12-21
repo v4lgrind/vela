@@ -24,7 +24,10 @@
     />
     <AppNav v-if="showBottomNav" />
   </template>
-  <ExpandedAudioPlayer v-if="isAuthenticated && audioStore.isExpanded" />
+  <!-- Slides up from / down to the mini player; the sheet's own transition-transform times it. -->
+  <Transition enter-from-class="translate-y-full" leave-to-class="translate-y-full">
+    <ExpandedAudioPlayer v-if="isAuthenticated && audioStore.isExpanded" />
+  </Transition>
   <AppUpdatePrompt v-if="isNative || isDesktop" />
   <AppToast />
 </template>

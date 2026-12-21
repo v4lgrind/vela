@@ -7,7 +7,7 @@
 
 FROM debian:bookworm-slim AS build
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl unzip git make perl binutils python3 \
+    && apt-get install -y --no-install-recommends ca-certificates curl unzip git make patch perl binutils python3 \
     && rm -rf /var/lib/apt/lists/*
 
 ARG NDK_VERSION=r27c
@@ -25,8 +25,8 @@ RUN curl -fsSL "https://github.com/openssl/openssl/releases/download/openssl-${O
     && mv /opt/openssl-${OPENSSL_VERSION} /opt/openssl \
     && rm /tmp/openssl.tar.gz
 
-# v0.5.8, pinned. Only the submodules the CLI build compiles are fetched.
-ARG AIRPLAY_CLI_COMMIT=1701bc25e9d303b42532569f624b64c0d0afb1f6
+# v0.5.31, pinned. Only the submodules the CLI build compiles are fetched.
+ARG AIRPLAY_CLI_COMMIT=fecbb43243eb67bedc047167e19d61d4e5e36bd5
 RUN git clone -q https://github.com/music-assistant/airplay-cli.git /src \
     && cd /src && git checkout -q ${AIRPLAY_CLI_COMMIT} \
     && git submodule update -q --init --depth 1 libraop \

@@ -3,6 +3,7 @@ package cloud.valgrind.vela
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -36,12 +37,38 @@ object AirPlayManager {
     private const val TAG = "AirPlay"
     private const val SAMPLE_RATE = 44100
     private const val BYTES_PER_SECOND = SAMPLE_RATE * 4 // s16le stereo
-    private const val MAX_QUEUED_BYTES = BYTES_PER_SECOND * 4
+    private const val MAX_QUEUED_BYTES = BYTES_PER_SECOND * 2
+    /** A paused receiver is released after this long, so other senders can use it. */
+    private const val IDLE_RELEASE_MS = 120_000L
+    private const val MAX_RECONNECTS = 3
+    private const val RECONNECT_DELAY_MS = 1000L
+    /** A session that held this long was healthy: its drop starts a new round of reconnects. */
+    private const val STABLE_SESSION_MS = 30_000L
     private const val PREFS = "airplay"
 
     data class Device(val id: String, val name: String, val host: String, val port: Int, val txt: Map<String, String>) {
         /** Apple TVs only stream after a one-time PIN pairing; other receivers pair transiently. */
         val needsPin: Boolean get() = txt["model"]?.startsWith("AppleTV") == true
+
+        /**
+         * cliairplay protocols to try, in order. Its native AirPlay 2 flow needs PTP, whose ports
+         * Android won't let an app bind: Apple receivers accept its NTP fallback, others tend to
+         * refuse it, so they get the RAOP-compatible flow (always NTP) first.
+         */
+        val protocols: List<String> get() {
+            val apple = APPLE_MODELS.any { txt["model"]?.startsWith(it) == true }
+            return if (apple || !isAirPlay2) listOf("auto") else listOf("airplay2-compat", "auto")
+        }
+
+        /** SupportsUnifiedMediaControl (38) or SupportsCoreUtilsPairingAndEncryption (48). */
+        private val isAirPlay2: Boolean get() {
+            val high = txt["features"]?.substringAfter(',', "")?.trim()?.removePrefix("0x")?.toLongOrNull(16) ?: 0L
+            return high and ((1L shl (38 - 32)) or (1L shl (48 - 32))) != 0L
+        }
+
+        private companion object {
+            val APPLE_MODELS = listOf("AppleTV", "AudioAccessory", "HomeAccessory", "AirPort", "Mac", "iMac")
+        }
     }
 
     interface Listener {
@@ -54,8 +81,13 @@ object AirPlayManager {
     // through) unless a session is up.
     val resampler = SonicAudioProcessor()
     val tee = TeeAudioProcessor(object : TeeAudioProcessor.AudioBufferSink {
-        override fun flush(sampleRateHz: Int, channelCount: Int, encoding: Int) =
-            onSinkFlush(sampleRateHz, channelCount, encoding)
+        // Also called at the end of every track: only the format matters here,
+        // real flushes (seek, stop) come through onSinkFlush.
+        override fun flush(sampleRateHz: Int, channelCount: Int, encoding: Int) {
+            sinkRate = sampleRateHz
+            sinkChannels = channelCount
+            sinkEncoding = encoding
+        }
 
         override fun handleBuffer(buffer: ByteBuffer) = onPcm(buffer)
     })
@@ -63,8 +95,9 @@ object AirPlayManager {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var player: ExoPlayer? = null
     private var session: Session? = null
-    /** Device whose session cliairplay ended after its idle timeout; reconnected on play. */
+    /** Selected device without a session (released while idle, or being reconnected); respawned on play. */
     private var standby: Device? = null
+    private var reconnects = 0
     private var appContext: Context? = null
     private var airplayVolume = 50
     private var pairing: Process? = null
@@ -76,13 +109,20 @@ object AirPlayManager {
     @Volatile private var sinkChannels = 0
     @Volatile private var sinkEncoding = C.ENCODING_INVALID
 
-    private class Session(val device: Device, val process: Process, val cmdPipe: File) {
+    private class Session(val device: Device, val process: Process, val cmdPipe: File, val protocols: List<String>) {
         val audio = LinkedBlockingDeque<ByteArray>()
         val queuedBytes = AtomicInteger()
         val commands = LinkedBlockingQueue<String>()
         @Volatile var started = false
         /** cliairplay reported audio buffered for the current feed (once per start cycle). */
         @Volatile var buffered = false
+        /** FLUSH commands not acknowledged yet: audio written before the ack would be thrown away. */
+        val pendingFlushes = AtomicInteger()
+        /** SystemClock.elapsedRealtime() of the connection, 0 until then. */
+        @Volatile var connectedAt = 0L
+        /** Main thread. */
+        var paused = false
+        @Volatile var lastError: String? = null
         @Volatile var idleTimedOut = false
         @Volatile var closed = false
     }
@@ -91,16 +131,35 @@ object AirPlayManager {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             playing = isPlaying
             if (isPlaying && session == null) standby?.let { device -> appContext?.let { spawn(it, device) } }
+            mainHandler.removeCallbacks(releaseIdle)
+            if (!isPlaying) mainHandler.postDelayed(releaseIdle, IDLE_RELEASE_MS)
+        }
+
+        // Pausing keeps what is already buffered, so resuming neither skips
+        // music nor restarts with an empty buffer. Rebuffering and the end of
+        // the queue are no pause: what was sent plays out.
+        override fun onEvents(player: Player, events: Player.Events) {
             val s = session ?: return
-            // Paused: drop what the receiver queued so it stops right away;
-            // the next feed is started again once buffered.
-            if (!isPlaying && s.started) flush(s)
-            // Connected while paused: the feed was buffered before playback began.
-            if (isPlaying) startIfReady(s)
+            if (player.isPlaying) {
+                if (s.paused && s.started) s.commands.offer("ACTION=PLAY")
+                s.paused = false
+                // Connected or seeked while paused: the feed was buffered before playback began.
+                startIfReady(s)
+            } else if (player.playbackState == Player.STATE_READY && s.started && !s.paused) {
+                s.paused = true
+                s.commands.offer("ACTION=PAUSE")
+            }
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             session?.let { sendMetadata(it) }
+        }
+    }
+
+    private val releaseIdle = Runnable {
+        session?.let {
+            it.idleTimedOut = true
+            close(it)
         }
     }
 
@@ -119,6 +178,7 @@ object AirPlayManager {
     fun detach(exoPlayer: ExoPlayer) {
         if (player !== exoPlayer) return
         disconnect()
+        mainHandler.removeCallbacks(releaseIdle)
         exoPlayer.removeListener(playerListener)
         player = null
     }
@@ -182,6 +242,7 @@ object AirPlayManager {
         val exo = player ?: run { emit("error", device, "Music player not running"); return }
         appContext = context.applicationContext
         airplayVolume = volume.coerceIn(0, 100)
+        reconnects = 0
         if (!spawn(context, device)) return
 
         // Route the player into the tee: resample to 44.1 kHz and mute the
@@ -193,11 +254,12 @@ object AirPlayManager {
     }
 
     /** Starts a cliairplay process for [device]; the player routing is left as is. */
-    private fun spawn(context: Context, device: Device): Boolean {
+    private fun spawn(context: Context, device: Device, protocols: List<String> = device.protocols): Boolean {
         standby = null
-        val cmdPipe = File(context.cacheDir, "airplay.cmd").apply { delete() }
+        // One pipe per process: an ending one deletes its pipe when it exits.
+        val cmdPipe = File(context.cacheDir, "airplay-${SystemClock.elapsedRealtimeNanos()}.cmd")
         val args = mutableListOf(
-            binary(context).path, "--protocol", "auto", "--port", device.port.toString(),
+            binary(context).path, "--protocol", protocols.first(), "--port", device.port.toString(),
             "--dacp", dacpId(context), "--volume", airplayVolume.toString(),
             "--cmdpipe", cmdPipe.path, "--name", "Vela",
             "--txt", device.txt.entries.joinToString(" ") { "${it.key}=${it.value}" },
@@ -211,7 +273,7 @@ object AirPlayManager {
             emit("error", device, e.message)
             return false
         }
-        val s = Session(device, process, cmdPipe)
+        val s = Session(device, process, cmdPipe, protocols)
         session = s
         emit("connecting", device, null)
         startIo(s)
@@ -225,13 +287,15 @@ object AirPlayManager {
         val device = s?.device ?: standby ?: return
         session = null
         standby = null
-        s?.let {
-            it.closed = true
-            it.commands.offer("ACTION=DISCONNECT")
-            mainHandler.postDelayed({ it.process.destroy() }, 2000)
-        }
+        s?.let(::close)
         restoreLocalOutput()
         emit("disconnected", device, null)
+    }
+
+    private fun close(s: Session) {
+        s.closed = true
+        s.commands.offer("ACTION=DISCONNECT")
+        mainHandler.postDelayed({ s.process.destroy() }, 2000)
     }
 
     fun setVolume(volume: Int) {
@@ -260,9 +324,11 @@ object AirPlayManager {
         exo.playWhenReady = playWhenReady
     }
 
+    @Synchronized
     private fun flush(s: Session) {
         s.started = false
         s.buffered = false
+        s.pendingFlushes.incrementAndGet()
         s.audio.clear()
         s.queuedBytes.set(0)
         s.commands.offer("ACTION=FLUSH")
@@ -295,6 +361,10 @@ object AirPlayManager {
             try {
                 s.process.outputStream.use { stdin ->
                     while (!s.closed) {
+                        if (s.connectedAt == 0L || s.pendingFlushes.get() > 0) {
+                            Thread.sleep(5)
+                            continue
+                        }
                         val chunk = s.audio.poll(500, TimeUnit.MILLISECONDS) ?: continue
                         s.queuedBytes.addAndGet(-chunk.size)
                         stdin.write(chunk)
@@ -309,39 +379,68 @@ object AirPlayManager {
         thread("airplay-err") {
             s.process.errorStream.bufferedReader().forEachLine { onStatus(s, it) }
             val code = s.process.waitFor()
-            mainHandler.post {
-                if (session === s) {
-                    session = null
-                    s.closed = true
-                    if (s.idleTimedOut) {
-                        // Nothing played for a while: stay on this device and
-                        // start a new session as soon as playback resumes.
-                        if (playing) spawn(appContext ?: return@post, s.device) else standby = s.device
-                    } else {
-                        restoreLocalOutput()
-                        emit("error", s.device, "AirPlay stopped (exit $code)")
-                    }
-                }
+            mainHandler.post { if (session === s) onExit(s, code) }
+        }
+    }
+
+    /** Main thread. cliairplay ended without [disconnect]. */
+    private fun onExit(s: Session, code: Int) {
+        session = null
+        s.closed = true
+        val context = appContext ?: return
+        val connected = s.connectedAt != 0L
+        if (connected && SystemClock.elapsedRealtime() - s.connectedAt > STABLE_SESSION_MS) reconnects = 0
+        when {
+            // Nothing played for a while: stay on this device and start a
+            // new session as soon as playback resumes.
+            s.idleTimedOut -> if (playing) spawn(context, s.device) else standby = s.device
+            !connected && s.protocols.size > 1 -> spawn(context, s.device, s.protocols.drop(1))
+            // Dropped (exit 0 is the receiver leaving us for another sender).
+            code != 0 && reconnects < MAX_RECONNECTS && (connected || reconnects > 0) -> {
+                reconnects++
+                Log.w(TAG, "Connection lost (${s.lastError}), reconnecting ($reconnects/$MAX_RECONNECTS)")
+                standby = s.device
+                val protocols = if (connected) s.protocols else s.device.protocols
+                mainHandler.postDelayed({
+                    if (session == null && standby === s.device) spawn(context, s.device, protocols)
+                }, RECONNECT_DELAY_MS)
+            }
+            else -> {
+                restoreLocalOutput()
+                emit("error", s.device, s.lastError)
             }
         }
     }
 
     private fun onStatus(s: Session, line: String) {
-        if (!line.startsWith("[STATUS]") && !line.startsWith("[EVENT]") && !line.startsWith("[ERROR]")) return
+        if (!line.startsWith("[STATUS]") && !line.startsWith("[EVENT]") && !line.startsWith("[ERROR]")) {
+            // e.g. "PCM input starved", the trace of an audible gap.
+            if (line.contains("WARN") || line.contains("ERROR") || line.contains("starved")) Log.w(TAG, line)
+            return
+        }
         Log.d(TAG, line)
         when {
-            line.startsWith("[STATUS] connected") -> mainHandler.post { if (session === s) emit("connected", s.device, null) }
-            line.startsWith("[STATUS] audio buffered_ms") -> {
-                // The feed (initial, or after a flush) has audio: start it now.
-                s.buffered = true
-                startIfReady(s)
+            line.startsWith("[STATUS] connected") -> {
+                s.connectedAt = SystemClock.elapsedRealtime()
+                mainHandler.post { if (session === s) emit("connected", s.device, null) }
             }
+            line.startsWith("[STATUS] flushed") || line.startsWith("[STATUS] error code=flush_failed") ->
+                s.pendingFlushes.decrementAndGet()
+            line.startsWith("[STATUS] audio buffered_ms") -> onBuffered(s)
             line.startsWith("[EVENT] remote command=") ->
                 mainHandler.post { if (session === s) onRemoteCommand(line.substringAfter("=").trim()) }
             line.startsWith("[STATUS] idle_timeout") -> s.idleTimedOut = true
-            line.startsWith("[STATUS] error") || line.startsWith("[ERROR]") ->
-                mainHandler.post { if (session === s) emit("error", s.device, line.substringAfter("] ")) }
+            // A failed command doesn't end the session; if it is fatal the process exits (onExit).
+            line.startsWith("[ERROR]") -> s.lastError = line.substringAfter("] ")
         }
+    }
+
+    /** The feed (initial, or after a flush) has audio: start it now. */
+    @Synchronized
+    private fun onBuffered(s: Session) {
+        if (s.pendingFlushes.get() > 0) return // about audio being thrown away
+        s.buffered = true
+        startIfReady(s)
     }
 
     @Synchronized
@@ -394,12 +493,16 @@ object AirPlayManager {
 
     // --- Tee (playback thread) ---
 
-    private fun onSinkFlush(rate: Int, channels: Int, encoding: Int) {
-        sinkRate = rate
-        sinkChannels = channels
-        sinkEncoding = encoding
+    /** The player dropped its buffered audio (seek, stop, new queue). */
+    fun onSinkFlush() {
         val s = session ?: return
-        if (s.started) flush(s)
+        if (s.connectedAt != 0L) {
+            flush(s)
+        } else {
+            // Nothing was handed to cliairplay yet.
+            s.audio.clear()
+            s.queuedBytes.set(0)
+        }
     }
 
     private fun onPcm(buffer: ByteBuffer) {

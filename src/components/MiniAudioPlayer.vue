@@ -4,8 +4,8 @@
     :class="positionStyle ? '' : 'safe-pb bottom-0'"
     :style="positionStyle"
     @click="expand">
-    <!-- Progress bar -->
-    <div class="w-full h-[3px] bg-white/10 cursor-pointer shrink-0" @click.stop="seekFromProgress">
+    <!-- Progress bar: display only, seeking happens in the expanded player -->
+    <div class="w-full h-[3px] bg-white/10 shrink-0">
       <div class="h-full bg-accent-purple transition-[width] duration-300 ease-linear" :style="{ width: audioStore.progress + '%' }"></div>
     </div>
     <!-- Content -->
@@ -84,11 +84,5 @@ useRetryWhileFailed(artFailed, () => {
 
 function expand() {
   audioStore.isExpanded = true;
-}
-
-function seekFromProgress(e: MouseEvent) {
-  const bar = e.currentTarget as HTMLElement;
-  const ratio = e.offsetX / bar.offsetWidth;
-  audioStore.seek(ratio * audioStore.duration);
 }
 </script>

@@ -52,7 +52,7 @@
         <MusicContextMenu v-for="item in filteredResults" :key="item.id" :target="musicTarget(item)" :track="item.kind === 'track' ? item : undefined">
         <li v-bind="tvItem(item.id)" class="cursor-pointer select-none" @click="goToItem(item)">
           <!-- Poster -->
-          <div class="relative w-full overflow-hidden bg-surface shadow-lg active:opacity-80 transition-opacity"
+          <div data-tv-frame class="relative w-full overflow-hidden bg-surface shadow-lg active:opacity-80 transition-opacity"
             :class="posterShape(item)">
             <LazyImg
               :src="itemImageUrl(item)"

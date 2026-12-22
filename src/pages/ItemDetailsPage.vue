@@ -350,7 +350,7 @@
                     <EpisodeGrid v-if="desktop" :episodes="episodes" :thumb-of="episodeThumb" @open="goToItem($event.id)" @play="playEpisode"
                         @download="handleEpisodeDownload" @watched="toggleWatchedEpisode" />
                     <div v-else class="flex flex-col gap-2">
-                        <div v-for="ep in episodes" :key="ep.id" v-bind="tvItem(ep.id)"
+                        <div v-for="ep in episodes" :key="ep.id" v-bind="tvItem(ep.id)" data-tv-line
                             class="flex gap-3 sm:gap-4 p-2.5 rounded-xl cursor-pointer transition-all duration-200 border border-transparent hover:bg-surface-raised hover:border-border-default active:opacity-75"
                             @click="goToItem(ep.id)">
                             <!-- Thumbnail -->
@@ -474,7 +474,7 @@
                         <div v-for="p in cast" :key="p.personId || p.name" v-bind="tvItem(p.personId || p.name)"
                             class="w-[110px] shrink-0 text-center group cursor-pointer rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent-purple" role="listitem" :title="p.name"
                             tabindex="0" @click="navigateToPerson(p.personId)" @keydown.enter.self="navigateToPerson(p.personId)">
-                            <div data-art class="w-full aspect-[2/3] rounded-xl overflow-hidden bg-surface-raised shadow-lg mb-2 group-hover:-translate-y-1 transition-transform duration-200 xl:aspect-square xl:rounded-full xl:shadow-none">
+                            <div data-tv-frame data-art class="w-full aspect-[2/3] rounded-xl overflow-hidden bg-surface-raised shadow-lg mb-2 group-hover:-translate-y-1 transition-transform duration-200 xl:aspect-square xl:rounded-full xl:shadow-none">
                                 <LazyImg :src="personImageUrl(p)" :alt="p.name" kind="person"
                                     class="w-full h-full object-cover object-top xl:object-[50%_30%]" />
                             </div>

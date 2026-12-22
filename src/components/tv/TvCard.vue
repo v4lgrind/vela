@@ -1,8 +1,8 @@
 <template>
   <button type="button" data-tv-card :aria-label="[title, subtitle].filter(Boolean).join(', ')"
     class="group/card block shrink-0 text-left" :class="wide ? 'w-[184px]' : 'w-[104px]'">
-    <span class="relative block overflow-hidden rounded-[10px] bg-surface-raised outline-offset-3 outline-accent-purple
-                 transition-transform duration-150 group-focus/card:scale-105 group-focus/card:outline-3"
+    <span class="relative block overflow-hidden rounded-[10px] bg-surface-raised outline-offset-3 outline-text-heading
+                 transition-transform duration-150 group-focus/card:scale-[1.06] group-focus/card:outline-4"
       :class="wide ? 'h-[104px]' : 'h-[156px]'">
       <LazyImg :src="image" alt="" :kind="item.kind" class="block size-full object-cover" />
       <span v-if="percent" class="absolute inset-x-0 bottom-0 h-[5px] bg-white/30">

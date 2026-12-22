@@ -19,6 +19,7 @@ Branch `v4lgrind/android-tv`, PR 71 open, not merged. Decisions, plan and measur
 - The arrows are enough: the page follows the side menu (`useTvMenuFollow.ts`), filters apply on focus.
 - The selection is never lost: button disabled during a request, content replaced, dialog, cancelled install, slow page
   (`useTvFocusRestore.ts` watches the page and finds the element again).
+- Selected media: white ring apart from the picture, picture grown by 4 % (`data-tv-frame`, `data-tv-line` in `main.css`).
 
 **Checked**
 - Unit tests, type check, Playwright, Maestro `tv` shard on the TV emulator (82 s), home in English and French.

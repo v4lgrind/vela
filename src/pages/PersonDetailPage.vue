@@ -34,7 +34,7 @@
             class="cursor-pointer group"
             @click="router.push({ name: 'ItemDetails', params: { id: item.id } })"
           >
-            <div class="relative aspect-[2/3] rounded-xl overflow-hidden bg-surface-raised shadow mb-1.5 group-hover:-translate-y-0.5 transition-transform duration-200">
+            <div data-tv-frame class="relative aspect-[2/3] rounded-xl overflow-hidden bg-surface-raised shadow mb-1.5 group-hover:-translate-y-0.5 transition-transform duration-200">
               <LazyImg
                 :src="imageUrl(item.images.poster, { width: 200, height: 300 })"
                 :alt="item.title"

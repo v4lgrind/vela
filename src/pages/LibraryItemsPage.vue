@@ -149,7 +149,7 @@
         <MusicContextMenu v-for="item in items" :key="item.id" :target="item.kind === 'album' ? albumTarget(item) : undefined">
         <li class="group select-none">
           <!-- Poster with overlay -->
-          <div class="relative w-full rounded-xl overflow-hidden bg-surface-raised"
+          <div data-tv-frame class="relative w-full rounded-xl overflow-hidden bg-surface-raised"
             :class="isSquare(item) ? 'aspect-square' : 'aspect-[2/3]'">
             <router-link
               :to="itemRoute(item)"
@@ -211,7 +211,7 @@
         <li class="select-none">
           <router-link
             :to="itemRoute(item)"
-            v-bind="tvItem(item.id)"
+            v-bind="tvItem(item.id)" data-tv-line
             class="flex items-center gap-3 py-2.5 px-1 border-b border-border-default hover:bg-surface-hover transition-colors active:opacity-80">
             <!-- Thumbnail -->
             <div class="w-[72px] shrink-0 rounded-md overflow-hidden bg-black/60"

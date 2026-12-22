@@ -98,6 +98,16 @@ export function useHomeData() {
     }
   }
 
+  /** The same title can be in several rows, as separate objects. */
+  const copiesOf = (item: MediaItem): MediaItem[] =>
+    [item, ...[resumeItems.value, nextUpItems.value, ...Object.values(latestByLibrary.value)].flat().filter(({ id }) => id === item.id)];
+
+  /** Only on servers with `capabilities.favorites`. */
+  async function setFavorite(item: MediaItem, favorite: boolean) {
+    await backend.value.userData.setFavorite?.(item.id, favorite);
+    for (const copy of copiesOf(item)) copy.user.favorite = favorite;
+  }
+
   const markingPlayed = ref<Set<string>>(new Set());
 
   async function markPlayed(item: MediaItem, played = true) {
@@ -105,7 +115,10 @@ export function useHomeData() {
     markingPlayed.value.add(item.id);
     try {
       await backend.value.userData.setPlayed(item.id, played);
-      item.user.played = played;
+      for (const { user } of copiesOf(item)) {
+        user.played = played;
+        if (played) user.resumePositionMs = undefined;
+      }
       if (!played) return;
       resumeItems.value = resumeItems.value.filter((candidate) => candidate.id !== item.id);
       nextUpItems.value = nextUpItems.value.filter((candidate) => candidate.id !== item.id);
@@ -125,6 +138,6 @@ export function useHomeData() {
 
   return {
     libraries, resumeItems, nextUpItems, latestByLibrary, loading, latestLoading, refreshing, error, isOffline,
-    loadMedia, markingPlayed, markPlayed,
+    loadMedia, markingPlayed, markPlayed, setFavorite,
   };
 }

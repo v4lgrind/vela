@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
+import { useDpadNavigation } from '@/composables/useDpadNavigation';
 import { useToast } from '@/composables/useToast';
 import type { MediaItem } from '@/domain';
 import { i18n } from '@/i18n';
@@ -10,15 +11,16 @@ import { i18n } from '@/i18n';
 import TvHomePage from './TvHomePage.vue';
 
 const imageUrl = vi.fn((image?: string) => (image ? `https://srv/${image}` : ''));
-const setFavorite = vi.fn();
-const backend = { capabilities: { favorites: true }, userData: { setFavorite } };
+const backend = { capabilities: { favorites: true }, userData: { setFavorite: vi.fn() } };
 vi.mock('@/composables/useBackend', () => ({ useImageUrl: () => imageUrl, useBackend: () => ({ value: backend }) }));
 
 const home = {
   libraries: ref<unknown[]>([]), resumeItems: ref<MediaItem[]>([]), nextUpItems: ref<MediaItem[]>([]),
   latestByLibrary: ref<Record<string, MediaItem[]>>({}), loading: ref(false), latestLoading: ref(false), refreshing: ref(false),
   error: ref<string | null>(null), isOffline: ref(false), loadMedia: vi.fn(), markingPlayed: ref(new Set()), markPlayed: vi.fn(async () => {}),
+  setFavorite: vi.fn(async () => {}),
 };
+vi.mock('@/composables/usePlatform', () => ({ usePlatform: () => ({ isTv: true }) }));
 vi.mock('@/composables/useHomeData', () => ({ useHomeData: () => home }));
 const markStale = vi.fn();
 vi.mock('@/store/home-store', () => ({ useHomeStore: () => ({ markStale }) }));
@@ -42,7 +44,9 @@ async function open() {
     ],
   });
   await router.push('/');
-  wrapper = mount(TvHomePage, { attachTo: document.body, global: { plugins: [router, i18n] } });
+  // As in App.vue, where the remote's keys are handled.
+  const App = { components: { TvHomePage }, template: '<TvHomePage />', setup: () => useDpadNavigation() };
+  wrapper = mount(App, { attachTo: document.body, global: { plugins: [router, i18n] } });
   await nextTick();
 }
 const cards = () => wrapper.findAll('[data-tv-row] [data-tv-card]');
@@ -54,7 +58,6 @@ beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
   Element.prototype.scrollIntoView = vi.fn();
   window.history.replaceState({ position: 1, forward: null }, '');
-  setFavorite.mockResolvedValue(undefined);
   home.libraries.value = [{ id: 'lib', title: 'Films', kind: 'movies' }];
   home.resumeItems.value = [item('1', { user: { played: false, resumePositionMs: 2_700_000 } })];
   home.nextUpItems.value = [episode];
@@ -136,6 +139,24 @@ describe('TV home', () => {
       backend.capabilities.favorites = true;
     });
 
+    it('needs the server for the favorites', async () => {
+      home.isOffline.value = true;
+      await open();
+      await hold(0);
+      expect(labels()).not.toContain(t('audio.favoriteAdd'));
+    });
+
+    it('goes to the next card when the title marked as watched leaves the row', async () => {
+      home.resumeItems.value = [item('1'), item('4')];
+      home.markPlayed.mockImplementationOnce(async () => { home.resumeItems.value = home.resumeItems.value.slice(1); });
+      await open();
+      await hold(0);
+      await choose(t('common.markWatched'));
+      await vi.runAllTimersAsync();
+      expect(document.activeElement).toBe(cards()[0].element);
+      expect(focusedText()).toContain('Film 4');
+    });
+
     it('plays from the start, marks as watched, adds to favorites', async () => {
       await open();
       const push = vi.spyOn(router, 'push');
@@ -147,17 +168,15 @@ describe('TV home', () => {
       expect(home.markPlayed).toHaveBeenCalledWith(home.resumeItems.value[0], true);
       await hold(0);
       await choose(t('audio.favoriteAdd'));
-      expect(setFavorite).toHaveBeenCalledWith('1', true);
-      expect(home.resumeItems.value[0].user.favorite).toBe(true);
+      expect(home.setFavorite).toHaveBeenCalledWith(home.resumeItems.value[0], true);
       expect(document.querySelector('[role="dialog"]')).toBeNull();
     });
 
     it('says when the server refuses', async () => {
-      setFavorite.mockRejectedValueOnce(new Error('500'));
+      home.setFavorite.mockRejectedValueOnce(new Error('500'));
       await open();
       await hold(0);
       await choose(t('audio.favoriteAdd'));
-      expect(home.resumeItems.value[0].user.favorite).toBeFalsy();
       expect(useToast().toasts.value.map((toast) => toast.message)).toContain(t('audio.favoriteFailed'));
     });
   });

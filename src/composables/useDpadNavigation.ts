@@ -1,6 +1,6 @@
 import { onMounted, onUnmounted } from 'vue';
 
-import { DIRECTIONS, FOCUSABLE, isDropdownOpen, rememberCard, revealCard, tvTarget } from '@/utils/tvFocus';
+import { currentCard, DIRECTIONS, FOCUSABLE, isDropdownOpen, openDialogEntry, rememberCard, revealCard, tvTarget } from '@/utils/tvFocus';
 
 import { usePlatform } from './usePlatform';
 
@@ -76,6 +76,8 @@ export function useDpadNavigation() {
   }
 
   function onKeyup(e: KeyboardEvent) {
+    // An arrow released after OK went down is not the end of the press.
+    if (e.key !== heldKey) return;
     const card = pressedCard;
     releaseKey();
     if (e.key === 'Enter' && card && card === document.activeElement) card.click();
@@ -102,6 +104,12 @@ export function useDpadNavigation() {
   }
 
   const onFocusIn = (e: FocusEvent) => rememberCard(e.target as HTMLElement);
+
+  /** Dialogs come and go as children of `<body>`: one opened or closed with nothing focused would leave OK without effect. */
+  const dialogs = new MutationObserver(() => {
+    if (document.activeElement !== document.body) return;
+    (openDialogEntry() ?? currentCard())?.focus({ preventScroll: true });
+  });
 
   function handleKeydown(e: KeyboardEvent) {
     if (isTv && handleTvKeydown(e)) return;
@@ -147,11 +155,13 @@ export function useDpadNavigation() {
     window.addEventListener('keyup', onKeyup, { capture: true });
     window.addEventListener('blur', releaseKey);
     document.addEventListener('focusin', onFocusIn);
+    dialogs.observe(document.body, { childList: true });
   });
   onUnmounted(() => {
     window.removeEventListener('keydown', handleKeydown, { capture: true });
     window.removeEventListener('keyup', onKeyup, { capture: true });
     window.removeEventListener('blur', releaseKey);
     document.removeEventListener('focusin', onFocusIn);
+    dialogs.disconnect();
   });
 }

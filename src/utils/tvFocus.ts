@@ -65,6 +65,14 @@ export const isDropdownOpen = () => document.querySelector(OPEN_DROPDOWN) !== nu
 /** A dialog, dropdown or select is open: Back closes it. */
 export const isPopupOpen = () => isDropdownOpen() || document.querySelector(OPEN_DIALOG) !== null;
 
+const topDialog = () => [...document.querySelectorAll(OPEN_DIALOG)].pop();
+
+/** First element of the open dialog, if there is one. */
+export function openDialogEntry(): HTMLElement | null {
+  const dialog = topDialog();
+  return dialog ? itemsOf(dialog)[0] ?? null : null;
+}
+
 export const isInMenu = (el: Element | null) => Boolean(el?.closest(MENU));
 
 export function menuEntry(): HTMLElement | null {
@@ -99,7 +107,7 @@ function fromRow(row: Element, focused: Element, direction: Direction): HTMLElem
 
 /** Next element to focus; null: stay put; undefined: this page has no TV structure here. */
 export function tvTarget(focused: Element | null, direction: Direction): HTMLElement | null | undefined {
-  const dialog = [...document.querySelectorAll(OPEN_DIALOG)].pop();
+  const dialog = topDialog();
   if (dialog) return fromDialog(dialog, focused, direction);
   const menu = focused?.closest(MENU);
   if (menu) return fromMenu(menu, focused!, direction);

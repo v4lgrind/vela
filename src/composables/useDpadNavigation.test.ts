@@ -203,6 +203,13 @@ describe('OK on a card', () => {
     expect(click).toHaveBeenCalledOnce();
   });
 
+  it('still counts when an arrow pressed before is released in between', () => {
+    openCard();
+    down('ArrowUp'); down('Enter');
+    up('ArrowUp'); up('Enter');
+    expect(click).toHaveBeenCalledOnce();
+  });
+
   it('is dropped when the focus moved away before the release', () => {
     openCard();
     down('Enter');
@@ -220,6 +227,30 @@ describe('OK on a card', () => {
     document.getElementById('a2')!.remove();
     press('ArrowRight');
     expect(focused()).toBe('a3');
+  });
+});
+
+describe('a dialog shown while nothing has the focus', () => {
+  const DIALOG = '<div role="dialog" data-state="open" id="dialog"><button id="yes">y</button></div>';
+  const settle = () => new Promise((resolve) => { setTimeout(resolve); });
+
+  it('gets it, and leaves it to the cards when it closes', async () => {
+    open(PAGE);
+    document.body.insertAdjacentHTML('beforeend', DIALOG);
+    await settle();
+    expect(focused()).toBe('yes');
+    document.getElementById('dialog')!.remove();
+    await settle();
+    expect(focused()).toBe('a1');
+  });
+
+  it('does not take it from a card', async () => {
+    open(PAGE);
+    focus('a2');
+    document.body.insertAdjacentHTML('beforeend', DIALOG);
+    await settle();
+    expect(focused()).toBe('a2');
+    document.getElementById('dialog')!.remove();
   });
 });
 

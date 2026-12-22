@@ -32,8 +32,10 @@ type Action = { key: string; label: string; icon: Component; run: () => unknown 
 
 const props = defineProps<{
   item: MediaItem | null;
-  /** The page owns the rows, so it applies the change to them. */
+  offline: boolean;
+  /** The page owns the rows, so it applies the changes to them. */
   setWatched: (item: MediaItem, played: boolean) => Promise<void>;
+  setFavorite: (item: MediaItem, favorite: boolean) => Promise<void>;
 }>();
 const emit = defineEmits<{ close: [] }>();
 
@@ -61,13 +63,11 @@ function watchedAction(item: MediaItem): Action {
 
 function favoriteAction(item: MediaItem): Action[] {
   const { capabilities, userData } = backend.value;
-  if (!capabilities.favorites || !userData.setFavorite) return [];
+  if (props.offline || !capabilities.favorites || !userData.setFavorite) return [];
   const { favorite } = item.user;
   return [{
     key: 'favorite', label: t(favorite ? 'audio.favoriteRemove' : 'audio.favoriteAdd'), icon: Heart,
-    run: () => userData.setFavorite!(item.id, !favorite)
-      .then(() => { item.user.favorite = !favorite; })
-      .catch((e) => fail(e, 'audio.favoriteFailed')),
+    run: () => props.setFavorite(item, !favorite).catch((e) => fail(e, 'audio.favoriteFailed')),
   }];
 }
 

@@ -25,7 +25,7 @@
       </div>
     </div>
 
-    <TvItemActions :item="held" :set-watched="markPlayed" @close="held = null" />
+    <TvItemActions :item="held" :offline="isOffline" :set-watched="markPlayed" :set-favorite="setFavorite" @close="held = null" />
   </div>
 </template>
 
@@ -53,7 +53,7 @@ const PREVIEW_DELAY_MS = 220;
 const { t } = useI18n();
 const router = useRouter();
 const homeStore = useHomeStore();
-const { libraries, resumeItems, nextUpItems, latestByLibrary, loading, latestLoading, error, isOffline, loadMedia, markPlayed } = useHomeData();
+const { libraries, resumeItems, nextUpItems, latestByLibrary, loading, latestLoading, error, isOffline, loadMedia, markPlayed, setFavorite } = useHomeData();
 
 const rows = computed<Row[]>(() => [
   { key: 'resume', title: t('home.continueWatching'), items: resumeItems.value, wide: true },

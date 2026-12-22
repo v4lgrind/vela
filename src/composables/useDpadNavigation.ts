@@ -1,6 +1,8 @@
 import { onMounted, onUnmounted } from 'vue';
 
-const FOCUSABLE = '[tabindex="0"]:not([disabled]), button:not([disabled]), a[href], input:not([disabled]), select:not([disabled])';
+import { DIRECTIONS, FOCUSABLE, rememberCard, revealCard, tvTarget } from '@/utils/tvFocus';
+
+import { usePlatform } from './usePlatform';
 
 function getCenter(el: Element) {
   const r = el.getBoundingClientRect();
@@ -48,8 +50,40 @@ function isVisible(el: HTMLElement): boolean {
   return r.width > 0 && r.height > 0;
 }
 
+/** Text fields keep left and right for the caret; up and down leave them. */
+function isCaretMove(e: KeyboardEvent): boolean {
+  return (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && (e.target as HTMLElement).matches?.('input, textarea');
+}
+
 export function useDpadNavigation() {
+  const { isTv } = usePlatform();
+  // Android TV sends every repeat of a held key with `repeat: false`: a second keydown without a keyup is a held key.
+  let heldKey: string | null = null;
+
+  /** Rows, menu and dialogs of the TV interface. True when the key is dealt with. */
+  function handleTvKeydown(e: KeyboardEvent): boolean {
+    const held = heldKey === e.key;
+    heldKey = e.key;
+    if (e.key === 'Enter' && held) {
+      e.preventDefault();
+      return true;
+    }
+    const direction = DIRECTIONS[e.key];
+    if (!direction || isCaretMove(e)) return false;
+    const target = tvTarget(document.activeElement, direction);
+    if (target === undefined) return false;
+    e.preventDefault();
+    target?.focus({ preventScroll: true });
+    if (target) revealCard(target, held);
+    return true;
+  }
+
+  const releaseKey = () => { heldKey = null; };
+  const onFocusIn = (e: FocusEvent) => rememberCard(e.target as HTMLElement);
+
   function handleKeydown(e: KeyboardEvent) {
+    if (isTv && handleTvKeydown(e)) return;
+
     // Don't intercept when typing in an input/textarea/contenteditable
     const tag = (e.target as HTMLElement)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement)?.isContentEditable) {
@@ -85,6 +119,17 @@ export function useDpadNavigation() {
     }
   }
 
-  onMounted(() => window.addEventListener('keydown', handleKeydown, { capture: true }));
-  onUnmounted(() => window.removeEventListener('keydown', handleKeydown, { capture: true }));
+  onMounted(() => {
+    window.addEventListener('keydown', handleKeydown, { capture: true });
+    if (!isTv) return;
+    window.addEventListener('keyup', releaseKey, { capture: true });
+    window.addEventListener('blur', releaseKey);
+    document.addEventListener('focusin', onFocusIn);
+  });
+  onUnmounted(() => {
+    window.removeEventListener('keydown', handleKeydown, { capture: true });
+    window.removeEventListener('keyup', releaseKey, { capture: true });
+    window.removeEventListener('blur', releaseKey);
+    document.removeEventListener('focusin', onFocusIn);
+  });
 }

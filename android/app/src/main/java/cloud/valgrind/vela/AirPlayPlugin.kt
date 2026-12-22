@@ -5,7 +5,6 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
@@ -14,7 +13,6 @@ import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import java.net.Inet4Address
 
-private const val TAG = "AirPlayPlugin"
 private const val SERVICE_TYPE = "_airplay._tcp."
 
 /**
@@ -47,6 +45,8 @@ class AirPlayPlugin : Plugin(), AirPlayManager.Listener {
         )
     }
 
+    override fun onLog(line: String) = notifyListeners("log", JSObject().put("message", line))
+
     @PluginMethod
     fun isSupported(call: PluginCall) {
         call.resolve(JSObject().put("supported", AirPlayManager.isSupported(context)))
@@ -71,7 +71,7 @@ class AirPlayPlugin : Plugin(), AirPlayManager.Listener {
                 override fun onDiscoveryStarted(serviceType: String) {}
                 override fun onDiscoveryStopped(serviceType: String) {}
                 override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
-                    Log.w(TAG, "Discovery failed: $errorCode")
+                    AirPlayManager.log("Discovery failed: $errorCode", warn = true)
                 }
                 override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {}
             }
@@ -175,6 +175,7 @@ class AirPlayPlugin : Plugin(), AirPlayManager.Listener {
         resolving = true
         nsd.resolveService(info, object : NsdManager.ResolveListener {
             override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) = mainHandler.post {
+                AirPlayManager.log("Could not resolve ${serviceInfo.serviceName}: $errorCode", warn = true)
                 resolving = false
                 resolveNext()
             }.let {}
@@ -182,6 +183,7 @@ class AirPlayPlugin : Plugin(), AirPlayManager.Listener {
             override fun onServiceResolved(resolved: NsdServiceInfo) = mainHandler.post {
                 resolving = false
                 toDevice(resolved)?.let {
+                    AirPlayManager.log("Found ${it.name} at ${it.host}:${it.port} ${it.txt}")
                     devices[it.id] = it
                     emitDevices()
                 }

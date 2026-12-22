@@ -216,9 +216,9 @@ function neighbour(items: HTMLElement[], focused: Element, direction: Direction)
 /** Tabs and filters are entered by the active one: the closest one could change what the page shows. */
 function nearest(items: HTMLElement[], focused: Element, direction: Direction): HTMLElement | null {
   const next = neighbour(items, focused, direction);
-  const group = next?.closest('[role="radiogroup"], [role="tablist"]');
+  const group = next?.closest('[role="radiogroup"], [role="tablist"], [role="group"]:has([aria-pressed="true"])');
   if (!group || group.contains(focused)) return next;
-  return items.find((el) => group.contains(el) && el.matches('[data-state="on"], [data-state="active"]')) ?? next;
+  return items.find((el) => group.contains(el) && el.matches('[data-state="on"], [data-state="active"], [aria-pressed="true"]')) ?? next;
 }
 
 function fromDialog(dialog: Element, focused: Element | null, direction: Direction): HTMLElement | null {

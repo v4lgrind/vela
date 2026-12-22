@@ -63,7 +63,7 @@
         <button v-for="view in VIEWS" :key="view.value" type="button" :aria-label="t(view.label)" :title="t(view.label)"
           :aria-pressed="viewMode === view.value"
           class="grid size-10 place-items-center rounded-full text-text-muted transition-colors hover:text-text-heading aria-pressed:bg-accent-purple aria-pressed:text-accent-ink"
-          @click="emit('view', view.value)">
+          @click="emit('view', view.value)" @focus="followView(view.value)" @blur="stopFollowing">
           <component :is="view.icon" class="size-4" :stroke-width="1.8" aria-hidden="true" />
         </button>
       </div>
@@ -79,12 +79,13 @@ import {
   DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItemIndicator, DropdownMenuPortal, DropdownMenuRadioGroup,
   DropdownMenuRadioItem, DropdownMenuRoot, DropdownMenuTrigger,
 } from 'reka-ui';
-import { computed } from 'vue';
+import { computed, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { MENU_CONTENT_CLASS, MENU_ITEM_CLASS, menuCollisionPadding } from '@/components/music/musicActionView';
 import { Button } from '@/components/ui/button';
 import { Toggle, toggleVariants } from '@/components/ui/toggle';
+import { usePlatform } from '@/composables/usePlatform';
 import type { SortField } from '@/domain';
 import { cn } from '@/lib/utils';
 import { genresLabel, SORT_OPTIONS, sortLabel } from '@/utils/libraryView';
@@ -103,6 +104,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const { isTv } = usePlatform();
 
 // cn() merges the base and outline radii, as the Toggle component does.
 const chip = cn(toggleVariants({ variant: 'outline' }));
@@ -112,6 +114,16 @@ const VIEWS = [
   { value: 'grid' as const, label: 'library.view.grid', icon: LayoutGrid },
   { value: 'list' as const, label: 'library.view.list', icon: List },
 ];
+
+/** Television: the view follows the arrows, but not on the way to the sort. */
+const FOLLOW_DELAY = 300;
+let following: ReturnType<typeof setTimeout> | undefined;
+const stopFollowing = () => clearTimeout(following);
+function followView(view: 'grid' | 'list') {
+  stopFollowing();
+  if (isTv && view !== props.viewMode) following = setTimeout(() => emit('view', view), FOLLOW_DELAY);
+}
+onBeforeUnmount(stopFollowing);
 
 const label = computed(() => genresLabel(props.selectedGenres));
 const filtered = computed(() => (props.downloaded && !props.offline) || props.unplayed || props.favorites || props.selectedGenres.length > 0);

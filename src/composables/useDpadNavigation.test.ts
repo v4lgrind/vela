@@ -370,6 +370,20 @@ describe('tabs and filters on a television', () => {
     press('ArrowRight');
     expect(focused()).toBe('shows');
   });
+
+  it('so is a switch made of two buttons, but not a group of separate ones', () => {
+    open(`<button id="sort">s</button><div role="group"><button id="grid" aria-pressed="false">g</button><button id="list" aria-pressed="true">l</button></div>
+      <button id="card">c</button><div><button id="saved" aria-pressed="false">d</button><button id="unseen" aria-pressed="true">u</button></div>`);
+    layout({ sort: [0, 0, 50, 40], grid: [60, 0, 50, 40], list: [120, 0, 50, 40], card: [60, 60, 50, 40], saved: [60, 120, 50, 40], unseen: [120, 120, 50, 40] });
+    focus('sort');
+    press('ArrowRight');
+    expect(focused()).toBe('list');
+    press('ArrowLeft');
+    expect(focused()).toBe('grid');
+    focus('card');
+    press('ArrowDown');
+    expect(focused()).toBe('saved');
+  });
 });
 
 describe('text that scrolls on a television', () => {

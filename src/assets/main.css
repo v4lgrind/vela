@@ -284,6 +284,9 @@ a:focus-visible {
   border-radius: 8px;
   scroll-margin-block: 56px;
 }
+html[data-tv] .rounded-full:focus {
+  border-radius: 9999px;
+}
 html[data-tv] :is(select:focus, [data-tv-field]:focus-within) {
   outline: 3px solid var(--color-text-heading);
   scroll-margin-block: 56px;

@@ -50,7 +50,10 @@ function isVisible(el: HTMLElement): boolean {
   return r.width > 0 && r.height > 0;
 }
 
-/** Text fields keep left and right for the caret, until it reaches the end; up and down leave them. */
+/**
+ * Text fields keep left and right for the caret, until it reaches the end (always where the browser hides the caret:
+ * e-mail, number); up and down leave them.
+ */
 function isCaretMove(e: KeyboardEvent): boolean {
   const field = e.target as HTMLInputElement;
   if (!field.matches?.('textarea, input:not([type="checkbox"], [type="radio"])')) return false;

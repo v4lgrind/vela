@@ -13,6 +13,9 @@ Branch `v4lgrind/android-tv`, PR 71 open, not merged. Decisions, plan and measur
 - Maestro shard `tv`, played on a TV emulator in CI.
 - After the user's trials: every page opens on its main content, the menu only opens with left, Back returns to the same card,
   the highlighted line of the sort and genre menus is visible, up and down go line by line in the sort sheet.
+- One layout rule for the arrows (`nearest` in `src/utils/tvFocus.ts`) on every page without rows and in dialogs: left and right
+  stay on the line, up and down go line by line, the list first; the A-Z index is entered with right and left with left.
+  Found with a script that plays the four arrows on every element of 16 pages, at 960 x 540 and 1600 x 900.
 
 **Checked**
 - Unit tests, type check, Playwright, Maestro `tv` shard on the TV emulator (82 s), home in English and French.

@@ -54,7 +54,7 @@ function cardOf(row: Element | null | undefined): HTMLElement | null {
 export function rememberCard(el: HTMLElement): void {
   const row = el.closest?.(ROW);
   if (!row) {
-    if (isInPage(el) && !el.closest(OPEN_DIALOG) && !isPinned(zoneOf(el))) lastElement = el;
+    if (isInPage(el) && !el.closest(OPEN_DIALOG) && !layerOf(el)) lastElement = el;
     return;
   }
   // Hidden cards count: a closing dialog gives the focus back while the page is still `aria-hidden`.
@@ -81,7 +81,7 @@ export function strayFocusTarget(): HTMLElement | null {
   const focused = document.activeElement;
   const dialog = topDialog();
   if (dialog) return dialog.contains(focused) ? null : itemsOf(dialog)[0] ?? null;
-  return focused === document.body ? currentCard() ?? startElement() : null;
+  return focused === document.body ? currentCard() ?? lastPlace() ?? startElement() : null;
 }
 
 /** Reka makes the block around tabs and toggles focusable too: its buttons are enough. */
@@ -98,7 +98,7 @@ export function isInPage(el: HTMLElement): boolean {
 /** First element of the page's main content, once it is there. */
 export function startElement(): HTMLElement | null {
   const all = [...document.querySelectorAll<HTMLElement>(FOCUSABLE)];
-  return all.find((el) => el.closest('[data-tv-start]') && isInPage(el)) ?? null;
+  return all.find((el) => el.closest('[data-tv-start]') && isInPage(el) && !layerOf(el)) ?? null;
 }
 
 export function menuEntry(): HTMLElement | null {
@@ -122,7 +122,12 @@ function zoneOf(el: Element, known = new Map<Element, Element | null>()): Elemen
   return zone;
 }
 
-const isPinned = (zone: Element | null) => zone !== null && getComputedStyle(zone).position === 'fixed';
+/** The fixed block an element is in (dialog, A–Z index), whatever scrolls inside it: null for the page. */
+function layerOf(el: Element, known?: Map<Element, Element | null>): Element | null {
+  let zone = zoneOf(el, known);
+  while (zone && getComputedStyle(zone).position !== 'fixed') zone = zoneOf(zone, known);
+  return zone;
+}
 
 /** Empty space between two elements along the direction, negative when `to` is not that way. */
 function gapTo(from: DOMRect, to: DOMRect, direction: Direction): number {
@@ -149,7 +154,7 @@ function onClosestLine(places: Place[], from: DOMRect): HTMLElement | null {
     .sort((a, b) => aside(from, a.box) - aside(from, b.box) || edge(a.box) - edge(b.box))[0].el;
 }
 
-/** What another zone shows of an element: null when it is scrolled away. */
+/** What a zone shows of an element: null when it is scrolled away. */
 function shownBox(box: DOMRect, zone: Element): DOMRect | null {
   const view = zone.getBoundingClientRect();
   const top = Math.max(box.top, view.top);
@@ -158,8 +163,9 @@ function shownBox(box: DOMRect, zone: Element): DOMRect | null {
 }
 
 /**
- * Next element of the layout, null at the end. Left and right never change line. Up and down go through the
- * focused element's own zone first: what floats over a list, or stays above it, is not between two of its lines.
+ * Next element of the layout, null at the end. Left and right never change line. Up and down stay in the same
+ * layer, and go through the focused element's own zone first (with the lists inside it): what floats over a list,
+ * or stays above it, is not between two of its lines.
  */
 function nearest(items: HTMLElement[], focused: Element, direction: Direction): HTMLElement | null {
   const from = focused.getBoundingClientRect();
@@ -168,7 +174,8 @@ function nearest(items: HTMLElement[], focused: Element, direction: Direction): 
   const places = items.flatMap((el): Place[] => {
     const own = zoneOf(el, known);
     const full = el.getBoundingClientRect();
-    const box = own && own !== zone ? shownBox(full, own) : full;
+    // What contains the focus can scroll to its other elements; another list only offers what it shows.
+    const box = own && !own.contains(focused) ? shownBox(full, own) : full;
     if (el === focused || !box?.width || !box.height) return [];
     const gap = gapTo(from, box, direction);
     // Neighbours may overlap by a few pixels.
@@ -178,9 +185,9 @@ function nearest(items: HTMLElement[], focused: Element, direction: Direction): 
     const middle = (box: DOMRect) => Math.abs(box.top + box.height / 2 - from.top - from.height / 2);
     return places.filter(({ box }) => sameLine(from, box)).sort((a, b) => a.gap - b.gap || middle(a.box) - middle(b.box))[0]?.el ?? null;
   }
-  const inZone = onClosestLine(places.filter((place) => place.zone === zone), from);
-  if (inZone || isPinned(zone)) return inZone;
-  return onClosestLine(places.filter((place) => place.zone !== zone && !isPinned(place.zone)), from);
+  const layer = layerOf(focused, known);
+  const reachable = places.filter(({ el }) => layerOf(el, known) === layer);
+  return onClosestLine(reachable.filter((place) => !zone || zone.contains(place.zone)), from) ?? onClosestLine(reachable, from);
 }
 
 function fromDialog(dialog: Element, focused: Element | null, direction: Direction): HTMLElement | null {
@@ -207,7 +214,7 @@ function nearestInPage(focused: Element, direction: Direction): HTMLElement | nu
 
 function fromPage(focused: Element, direction: Direction): HTMLElement | null {
   if (direction !== 'left') return nearestInPage(focused, direction);
-  return (isPinned(zoneOf(focused)) ? lastPlace() ?? startElement() : null) ?? nearestInPage(focused, direction) ?? menuEntry();
+  return (layerOf(focused) ? lastPlace() ?? startElement() : null) ?? nearestInPage(focused, direction) ?? menuEntry();
 }
 
 function fromMenu(menu: Element, focused: Element, direction: Direction): HTMLElement | null {
@@ -227,14 +234,20 @@ function fromRow(row: Element, focused: Element, direction: Direction): HTMLElem
   return next ?? (direction === 'left' ? menuEntry() : null);
 }
 
+/** Entirely shown, by the window and by the list it is in. */
+function isOnScreen(el: Element): boolean {
+  const box = el.getBoundingClientRect();
+  const zone = zoneOf(el);
+  const inside = box.top >= 0 && box.bottom <= window.innerHeight && box.left >= 0 && box.right <= window.innerWidth;
+  return inside && box.height > 0 && (!zone || shownBox(box, zone)?.height === box.height);
+}
+
 /** After a scroll without the arrows (mouse wheel): first element on screen, null when the focus still is. */
 export function onScreenTarget(focused: Element | null): HTMLElement | null {
-  const isOnScreen = (el: Element) => {
-    const { top, bottom, height } = el.getBoundingClientRect();
-    return height > 0 && top >= 0 && bottom <= window.innerHeight;
-  };
   if (!focused || topDialog() || isInMenu(focused) || isOnScreen(focused)) return null;
-  return pageItems().find((el) => isOnScreen(el) && !isPinned(zoneOf(el))) ?? null;
+  const shown = pageItems().filter((el) => isOnScreen(el) && !layerOf(el));
+  // A header that stays above the list is always on screen: the list first.
+  return shown.find((el) => zoneOf(el) === zoneOf(focused)) ?? shown[0] ?? null;
 }
 
 /** Next element to focus; null: stay put. */
@@ -249,7 +262,7 @@ export function tvTarget(focused: Element | null, direction: Direction): HTMLEle
   if (card) return card;
   if (focused && focused !== document.body) return fromPage(focused, direction);
   // Nothing focused, on a page still loading or without rows.
-  return direction === 'left' ? menuEntry() : startElement() ?? pageItems()[0] ?? null;
+  return direction === 'left' ? menuEntry() : lastPlace() ?? startElement() ?? pageItems()[0] ?? null;
 }
 
 /** Bring a card of a row to its resting place, and anything else just into view; no animation while a key is held. */

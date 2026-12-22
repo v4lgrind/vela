@@ -306,15 +306,47 @@ describe('a list that scrolls on a television', () => {
     expect(focused()).toBe('a1');
   });
 
-  it('starts again from what is on screen after the mouse wheel', () => {
+  it('leaves the list from its first line', () => {
+    layout({ a1: [0, 50, 100, 100], a2: [110, 50, 100, 100], b1: [0, 160, 100, 100], b2: [110, 160, 100, 100], c1: [0, 270, 100, 100], c2: [110, 270, 100, 100] });
+    focus('b2');
+    press('ArrowUp', 'ArrowUp');
+    expect(focused()).toBe('tab');
+  });
+
+  it('starts again from what the list shows after the mouse wheel, not from its header', () => {
     focus('a1');
     window.dispatchEvent(new Event('wheel'));
     press('ArrowUp');
-    expect(focused()).toBe('tab');
-    focus('c2');
+    expect(focused()).toBe('c1');
     window.dispatchEvent(new Event('wheel'));
-    press('ArrowUp');
-    expect(focused()).toBe('b2');
+    press('ArrowRight');
+    expect(focused()).toBe('c2');
+  });
+
+  it('counts an element cut by its list as off screen after the mouse wheel', () => {
+    layout({ b1: [0, 10, 100, 100], b2: [110, 10, 100, 100] });
+    focus('b1');
+    window.dispatchEvent(new Event('wheel'));
+    press('ArrowDown');
+    expect(focused()).toBe('c1');
+  });
+
+  it('comes back to the last element when a click on nothing took the focus', () => {
+    document.getElementById('list')!.setAttribute('data-tv-start', '');
+    focus('c2');
+    document.getElementById('c2')!.blur();
+    press('ArrowDown');
+    expect(focused()).toBe('c2');
+  });
+
+  it('opens the menu from the letters when the list is empty', () => {
+    const list = document.getElementById('list')!;
+    list.setAttribute('data-tv-start', '');
+    list.replaceChildren(document.getElementById('letters')!);
+    document.getElementById('tab')!.remove();
+    focus('B');
+    press('ArrowLeft');
+    expect(focused()).toBe('home');
   });
 
   it('keeps the arrows away from tabs and toggle groups, which would move once more', () => {
@@ -324,6 +356,32 @@ describe('a list that scrolls on a television', () => {
     press('ArrowRight');
     expect(focused()).toBe('c2');
     expect(onKey).not.toHaveBeenCalled();
+  });
+});
+
+describe('a list that scrolls inside a dialog', () => {
+  it('goes through the list, and out of it on both sides', () => {
+    open(`<div role="dialog" data-state="open" id="dialog" style="position: fixed"><button id="quality"></button>
+      <div id="tracks" style="overflow-y: auto"><button id="t1"></button><button id="t2"></button><button id="t3"></button></div><button id="ok"></button></div>`);
+    Object.defineProperties(document.getElementById('tracks')!, { scrollHeight: { value: 150 }, clientHeight: { value: 100 } });
+    layout({
+      dialog: [0, 0, 300, 300], quality: [0, 0, 300, 40], tracks: [0, 50, 300, 100],
+      t1: [0, 50, 300, 50], t2: [0, 100, 300, 50], t3: [0, 150, 300, 50], ok: [0, 160, 300, 40],
+    });
+    focus('quality');
+    const path = ['ArrowDown', 'ArrowDown', 'ArrowDown'].map((key) => { press(key); return focused(); });
+    expect(path).toEqual(['t1', 't2', 't3']);
+    // The list is now scrolled to its end.
+    layout({ t1: [0, 0, 300, 50], t2: [0, 50, 300, 50], t3: [0, 100, 300, 50] });
+    // The dialog scrolls too: its button is below what it shows.
+    layout({ dialog: [0, 0, 300, 155] });
+    Object.defineProperties(document.getElementById('dialog')!, { scrollHeight: { value: 200 }, clientHeight: { value: 155 } });
+    document.getElementById('dialog')!.style.overflowY = 'auto';
+    const back = ['ArrowDown', 'ArrowUp', 'ArrowUp', 'ArrowUp'].map((key) => { press(key); return focused(); });
+    expect(back).toEqual(['ok', 't3', 't2', 't1']);
+    layout({ t1: [0, 50, 300, 50], t2: [0, 100, 300, 50], t3: [0, 150, 300, 50] });
+    press('ArrowUp');
+    expect(focused()).toBe('quality');
   });
 });
 

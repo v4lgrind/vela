@@ -28,6 +28,10 @@ const scroll = vi.fn();
 function open(template: string) {
   wrapper = mount({ template: `<div>${template}</div>`, setup: () => useDpadNavigation() }, { attachTo: document.body });
 }
+/** jsdom has no layout: [x, y, width, height] of each element. */
+function layout(boxes: Record<string, [number, number, number, number]>) {
+  for (const [id, box] of Object.entries(boxes)) document.getElementById(id)!.getBoundingClientRect = () => new DOMRect(...box);
+}
 const focus = (id: string) => document.getElementById(id)!.focus();
 const focused = () => document.activeElement?.id;
 const down = (key: string) => {
@@ -91,21 +95,29 @@ describe('remote navigation on a television', () => {
 
   it('keeps the focus inside an open dialog', () => {
     open(`${PAGE}<div role="dialog" data-state="open"><button id="d1">1</button><button id="d2">2</button></div>`);
+    layout({ d1: [0, 0, 80, 40], d2: [0, 50, 80, 40] });
     focus('a1');
     press('ArrowDown');
     expect(focused()).toBe('d1');
-    press('ArrowDown', 'ArrowDown');
+    press('ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowLeft');
     expect(focused()).toBe('d2');
-    press('ArrowLeft', 'ArrowLeft');
+    press('ArrowUp', 'ArrowUp');
     expect(focused()).toBe('d1');
   });
 
-  it('leaves a text field up and down, but keeps left and right for the caret', () => {
-    open('<div data-tv-row><input id="field"></div><div data-tv-row><button id="next">n</button></div>');
+  it('leaves a text field up and down, and keeps left and right for the caret until the end of the text', () => {
+    open(`<nav data-tv-menu><a href="#h" id="home">h</a></nav>
+      <div data-tv-row><input id="field" value="ab"></div><div data-tv-row><button id="next">n</button></div>`);
     focus('field');
-    expect(down('ArrowRight').defaultPrevented).toBe(false);
-    up('ArrowRight');
+    const field = document.getElementById('field') as HTMLInputElement;
+    field.setSelectionRange(1, 1);
+    expect(down('ArrowLeft').defaultPrevented).toBe(false);
+    up('ArrowLeft');
     expect(focused()).toBe('field');
+    field.setSelectionRange(0, 0);
+    press('ArrowLeft');
+    expect(focused()).toBe('home');
+    focus('field');
     press('ArrowDown');
     expect(focused()).toBe('next');
   });
@@ -226,12 +238,6 @@ describe('a page without rows on a television', () => {
     expect(focused()).toBe('film1');
   });
 
-  it('stays in the same column when something else is closer', () => {
-    focus('film2');
-    press('ArrowDown');
-    expect(focused()).toBe('film4');
-  });
-
   it('opens the menu with left, from the first column only', () => {
     focus('film4');
     press('ArrowLeft');
@@ -243,11 +249,81 @@ describe('a page without rows on a television', () => {
     expect(focused()).toBe('film3');
   });
 
-  it('prefers a close element to a far one in the same column', () => {
-    document.getElementById('film4')!.getBoundingClientRect = () => new DOMRect(262, 2000, 150, 225);
+  it('stops at the next line, even when it has nothing in the same column', () => {
     focus('film2');
     press('ArrowDown');
     expect(focused()).toBe('letter');
+  });
+});
+
+describe('a list that scrolls on a television', () => {
+  /** The list is scrolled by one line: `c1` is behind the header, the letters float on the right. */
+  const LIST = `<nav data-tv-menu><a href="#h" id="home">h</a></nav><button id="tab">t</button>
+    <div id="list" style="overflow-y: auto">${['a1', 'a2', 'b1', 'b2', 'c1', 'c2'].map((id) => `<button id="${id}">${id}</button>`).join('')}</div>
+    <div id="letters" style="position: fixed"><button id="A">A</button><button id="B">B</button></div>`;
+  beforeEach(() => {
+    open(LIST);
+    const list = document.getElementById('list')!;
+    Object.defineProperties(list, { scrollHeight: { value: 900 }, clientHeight: { value: 400 } });
+    layout({
+      tab: [0, 0, 80, 40], list: [0, 50, 300, 400],
+      a1: [0, -170, 100, 100], a2: [110, -170, 100, 100], b1: [0, -60, 100, 100], b2: [110, -60, 100, 100],
+      c1: [0, 50, 100, 100], c2: [110, 50, 100, 100], letters: [320, 40, 30, 160], A: [320, 40, 30, 80], B: [320, 120, 30, 80],
+    });
+  });
+
+  it('goes back up line by line, and leaves the list from its first line only', () => {
+    focus('c2');
+    press('ArrowUp');
+    expect(focused()).toBe('b2');
+    press('ArrowUp');
+    expect(focused()).toBe('a2');
+  });
+
+  it('enters the list by what it shows, never by what is behind the header', () => {
+    focus('tab');
+    press('ArrowRight');
+    expect(focused()).toBe('tab');
+    press('ArrowDown');
+    expect(focused()).toBe('c1');
+  });
+
+  it('goes to the letters with right, stays in them, and comes back to the same card', () => {
+    focus('c2');
+    press('ArrowRight');
+    expect(focused()).toBe('A');
+    press('ArrowUp');
+    expect(focused()).toBe('A');
+    press('ArrowDown');
+    expect(focused()).toBe('B');
+    press('ArrowLeft');
+    expect(focused()).toBe('c2');
+    // A letter reloads the list: the card is gone, its first one takes over.
+    press('ArrowRight');
+    document.getElementById('c2')!.remove();
+    document.getElementById('list')!.setAttribute('data-tv-start', '');
+    press('ArrowLeft');
+    expect(focused()).toBe('a1');
+  });
+
+  it('starts again from what is on screen after the mouse wheel', () => {
+    focus('a1');
+    window.dispatchEvent(new Event('wheel'));
+    press('ArrowUp');
+    expect(focused()).toBe('tab');
+    focus('c2');
+    window.dispatchEvent(new Event('wheel'));
+    press('ArrowUp');
+    expect(focused()).toBe('b2');
+  });
+
+  it('keeps the arrows away from tabs and toggle groups, which would move once more', () => {
+    const onKey = vi.fn();
+    document.getElementById('c1')!.addEventListener('keydown', onKey);
+    focus('c1');
+    press('ArrowRight');
+    expect(focused()).toBe('c2');
+    expect(onKey).not.toHaveBeenCalled();
   });
 });
 
@@ -337,11 +413,11 @@ describe('a dialog that does not take the focus itself', () => {
   });
 
   it('goes line by line with up and down in a sheet of wrapped buttons', () => {
-    const BOXES: Record<string, [number, number]> = { name: [0, 0], date: [100, 0], random: [0, 50], asc: [0, 100], desc: [100, 100] };
+    const BOXES = {
+      name: [0, 0, 80, 40], date: [100, 0, 80, 40], random: [0, 50, 80, 40], asc: [0, 100, 80, 40], desc: [100, 100, 80, 40],
+    } satisfies Parameters<typeof layout>[0];
     open(`<div role="dialog" data-state="open">${Object.keys(BOXES).map((id) => `<button id="${id}"></button>`).join('')}</div>`);
-    for (const [id, [x, y]] of Object.entries(BOXES)) {
-      document.getElementById(id)!.getBoundingClientRect = () => new DOMRect(x, y, 80, 40);
-    }
+    layout(BOXES);
     const from = (id: string, key: string) => {
       focus(id);
       press(key);
@@ -350,6 +426,7 @@ describe('a dialog that does not take the focus itself', () => {
     expect(from('name', 'ArrowRight')).toBe('date');
     expect(from('name', 'ArrowDown')).toBe('random');
     expect(from('random', 'ArrowDown')).toBe('asc');
+    expect(from('date', 'ArrowRight')).toBe('date');
     expect(from('date', 'ArrowDown')).toBe('random');
     expect(from('desc', 'ArrowUp')).toBe('random');
     expect(from('random', 'ArrowUp')).toBe('name');

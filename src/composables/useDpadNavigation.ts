@@ -1,6 +1,6 @@
 import { onMounted, onUnmounted } from 'vue';
 
-import { type Direction, DIRECTIONS, FOCUSABLE, isDropdownOpen, isInPage, menuEntry, rememberCard, revealCard, strayFocusTarget, tvTarget } from '@/utils/tvFocus';
+import { type Direction, DIRECTIONS, FOCUSABLE, isDropdownOpen, onScreenTarget, rememberCard, revealCard, strayFocusTarget, tvTarget } from '@/utils/tvFocus';
 
 import { usePlatform } from './usePlatform';
 
@@ -9,9 +9,9 @@ function getCenter(el: Element) {
   return { x: r.left + r.width / 2, y: r.top + r.height / 2, rect: r };
 }
 
-function findNext(focused: Element, direction: Direction, accepts = (_el: HTMLElement) => true): HTMLElement | null {
+function findNext(focused: Element, direction: Direction): HTMLElement | null {
   const candidates = Array.from(document.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-    (el) => el !== focused && !el.closest('[aria-hidden="true"]') && isVisible(el) && accepts(el)
+    (el) => el !== focused && !el.closest('[aria-hidden="true"]') && isVisible(el)
   );
 
   const { x: fx, y: fy, rect: fr } = getCenter(focused);
@@ -44,33 +44,19 @@ function findNext(focused: Element, direction: Direction, accepts = (_el: HTMLEl
   return scored[0].el;
 }
 
-/** Same row (left, right), or same column less than half a screen away (up, down): farther, it would skip what is between. */
-function isAligned(focused: Element, el: Element, direction: Direction): boolean {
-  const a = focused.getBoundingClientRect();
-  const b = el.getBoundingClientRect();
-  if (direction === 'left' || direction === 'right') return b.top < a.bottom && b.bottom > a.top;
-  const gap = Math.max(b.top - a.bottom, a.top - b.bottom);
-  return b.left < a.right && b.right > a.left && gap < window.innerHeight / 2;
-}
-
-/**
- * Television pages without rows: along the column or the row first, else the nearest element. The menu only opens
- * with left, when nothing is left of the focus.
- */
-function findNextOnTv(focused: Element, direction: Direction): HTMLElement | null {
-  const aligned = findNext(focused, direction, (el) => isInPage(el) && isAligned(focused, el, direction));
-  return aligned ?? (direction === 'left' ? menuEntry() : findNext(focused, direction, isInPage));
-}
-
 function isVisible(el: HTMLElement): boolean {
   if (el.offsetParent === null) return false;
   const r = el.getBoundingClientRect();
   return r.width > 0 && r.height > 0;
 }
 
-/** Text fields keep left and right for the caret; up and down leave them. */
+/** Text fields keep left and right for the caret, until it reaches the end; up and down leave them. */
 function isCaretMove(e: KeyboardEvent): boolean {
-  return (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && (e.target as HTMLElement).matches?.('textarea, input:not([type="checkbox"], [type="radio"])');
+  const field = e.target as HTMLInputElement;
+  if (!field.matches?.('textarea, input:not([type="checkbox"], [type="radio"])')) return false;
+  const { selectionStart: start, selectionEnd: end, value } = field;
+  if (e.key === 'ArrowLeft') return start !== 0 || end !== 0;
+  return e.key === 'ArrowRight' && (start !== value.length || end !== value.length);
 }
 
 export function useDpadNavigation() {
@@ -78,6 +64,8 @@ export function useDpadNavigation() {
   // Android TV sends every repeat of a held key with `repeat: false`: a second keydown without a keyup is a held key.
   let heldKey: string | null = null;
   let held = false;
+  let wheeled = false;
+  const onWheel = () => { wheeled = true; };
   const releaseKey = () => { heldKey = null; pressedCard = null; };
 
   /** Card OK is down on: a click when released, `tv-hold` (its actions) when held. */
@@ -113,9 +101,11 @@ export function useDpadNavigation() {
     if (isDropdownOpen()) return true;
     const direction = DIRECTIONS[e.key];
     if (!direction || isCaretMove(e)) return false;
-    const target = tvTarget(document.activeElement, direction);
-    if (target === undefined) return false;
+    const target = (wheeled && onScreenTarget(document.activeElement)) || tvTarget(document.activeElement, direction);
+    wheeled = false;
     e.preventDefault();
+    // Tabs and toggle groups would move the focus once more.
+    e.stopPropagation();
     target?.focus({ preventScroll: true });
     if (target) revealCard(target, held);
     return true;
@@ -137,8 +127,7 @@ export function useDpadNavigation() {
     // Don't intercept when typing in an input/textarea/contenteditable
     const tag = (e.target as HTMLElement)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement)?.isContentEditable) {
-      const leaves = isTv && DIRECTIONS[e.key] && !isCaretMove(e);
-      if (e.key !== 'Escape' && !leaves) return;
+      if (e.key !== 'Escape') return;
     }
 
     const focused = document.activeElement as HTMLElement;
@@ -152,11 +141,11 @@ export function useDpadNavigation() {
     }
 
     if (dir) {
-      const next = focused ? (isTv ? findNextOnTv : findNext)(focused, dir) : null;
+      const next = focused ? findNext(focused, dir) : null;
       if (next) {
         e.preventDefault();
         next.focus();
-        next.scrollIntoView({ behavior: held ? 'instant' : 'smooth', block: 'nearest' });
+        next.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
       return;
     }
@@ -175,6 +164,7 @@ export function useDpadNavigation() {
     if (!isTv) return;
     window.addEventListener('keyup', onKeyup, { capture: true });
     window.addEventListener('blur', releaseKey);
+    window.addEventListener('wheel', onWheel, { passive: true });
     document.addEventListener('focusin', onFocusIn);
     dialogs.observe(document.body, { childList: true });
   });
@@ -182,6 +172,7 @@ export function useDpadNavigation() {
     window.removeEventListener('keydown', handleKeydown, { capture: true });
     window.removeEventListener('keyup', onKeyup, { capture: true });
     window.removeEventListener('blur', releaseKey);
+    window.removeEventListener('wheel', onWheel);
     document.removeEventListener('focusin', onFocusIn);
     dialogs.disconnect();
   });

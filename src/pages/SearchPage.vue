@@ -3,7 +3,7 @@
     <!-- Header: pill search field + cancel -->
     <div class="flex items-center gap-2.5 px-gutter pb-3 md:px-gutter-wide"
       style="padding-top: calc(12px + var(--sat, env(safe-area-inset-top, 0px)))">
-      <div class="flex-1 flex items-center gap-2.5 bg-surface border border-border-default rounded-2xl px-4 py-3 focus-within:border-accent-purple transition-colors">
+      <div data-tv-field class="flex-1 flex items-center gap-2.5 bg-surface border border-border-default rounded-2xl px-4 py-3 focus-within:border-accent-purple transition-colors">
         <Search class="size-[19px] text-text-muted shrink-0" :stroke-width="1.9" />
         <input
           ref="inputEl"

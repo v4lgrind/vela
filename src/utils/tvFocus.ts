@@ -6,6 +6,7 @@
  * - `data-tv-start`: on a page without rows, the content the focus starts on;
  * - `data-tv-item`: a focusable block, whose inner buttons are skipped.
  * On a page with rows, everything the remote must reach goes in a row, the menu or a dialog.
+ * Elsewhere the layout decides (`nearest`): left and right stay on the line, up and down go line by line.
  */
 
 export type Direction = 'up' | 'down' | 'left' | 'right';
@@ -25,7 +26,7 @@ const OUT_OF_REACH = '[hidden], [inert], [aria-hidden="true"]';
 /** The card left in each row (and its place, if it goes away), and the row left for the menu. */
 const lastCard = new WeakMap<Element, { el: HTMLElement; index: number }>();
 let lastRow: Element | null = null;
-/** Same for the menu, on a page without rows. */
+/** Same for the menu and the fixed A–Z index, on a page without rows. */
 let lastElement: HTMLElement | null = null;
 
 const step = (direction: Direction) => (direction === 'right' || direction === 'down' ? 1 : -1);
@@ -53,7 +54,7 @@ function cardOf(row: Element | null | undefined): HTMLElement | null {
 export function rememberCard(el: HTMLElement): void {
   const row = el.closest?.(ROW);
   if (!row) {
-    if (isInPage(el) && !el.closest(OPEN_DIALOG)) lastElement = el;
+    if (isInPage(el) && !el.closest(OPEN_DIALOG) && !isPinned(zoneOf(el))) lastElement = el;
     return;
   }
   // Hidden cards count: a closing dialog gives the focus back while the page is still `aria-hidden`.
@@ -83,11 +84,14 @@ export function strayFocusTarget(): HTMLElement | null {
   return focused === document.body ? currentCard() ?? startElement() : null;
 }
 
+/** Reka makes the block around tabs and toggles focusable too: its buttons are enough. */
+const isGroup = (el: Element) => el.querySelector('[data-reka-collection-item]') !== null;
+
 export const isInMenu = (el: Element | null) => Boolean(el?.closest(MENU));
 
 /** Can be reached with the arrows on a page without rows. Buttons that only show under a mouse pointer cannot. */
 export function isInPage(el: HTMLElement): boolean {
-  return isReachable(el) && !isInMenu(el) && !el.parentElement?.closest('[data-tv-item]')
+  return isReachable(el) && !isInMenu(el) && !isGroup(el) && !el.parentElement?.closest('[data-tv-item]')
     && (el.checkVisibility?.({ opacityProperty: true }) ?? true);
 }
 
@@ -103,33 +107,112 @@ export function menuEntry(): HTMLElement | null {
   return items.find((el) => el.getAttribute('aria-current') === 'page') ?? items[0] ?? null;
 }
 
-/** Closest element of the next line up or down: a sheet can hold several buttons per line. */
-function onNextLine(items: HTMLElement[], focused: Element, direction: Direction): HTMLElement | undefined {
+/** The block that scrolls or stays put on its own around an element: null for the page itself. */
+function zoneOf(el: Element, known = new Map<Element, Element | null>()): Element | null {
+  const parent = el.parentElement;
+  if (!parent || parent === document.body) return null;
+  let zone = known.get(parent);
+  if (zone === undefined) {
+    const { position, overflowY } = getComputedStyle(parent);
+    // A few pixels of overflow are a row of cards that scrolls sideways.
+    const scrolls = /auto|scroll/.test(overflowY) && parent.scrollHeight > parent.clientHeight + 4;
+    zone = position === 'fixed' || scrolls ? parent : zoneOf(parent, known);
+    known.set(parent, zone);
+  }
+  return zone;
+}
+
+const isPinned = (zone: Element | null) => zone !== null && getComputedStyle(zone).position === 'fixed';
+
+/** Empty space between two elements along the direction, negative when `to` is not that way. */
+function gapTo(from: DOMRect, to: DOMRect, direction: Direction): number {
+  switch (direction) {
+    case 'up': return from.top - to.bottom;
+    case 'down': return to.top - from.bottom;
+    case 'left': return from.left - to.right;
+    case 'right': return to.left - from.right;
+  }
+}
+
+interface Place { el: HTMLElement; box: DOMRect; gap: number; zone: Element | null }
+
+const sameLine = (a: DOMRect, b: DOMRect) => b.top < a.bottom && b.bottom > a.top;
+/** Sideways distance, 0 for elements above one another. */
+const aside = (a: DOMRect, b: DOMRect) => Math.max(b.left - a.right, a.left - b.right, 0);
+
+/** On the closest line, the closest element sideways. */
+function onClosestLine(places: Place[], from: DOMRect): HTMLElement | null {
+  if (!places.length) return null;
+  const line = places.reduce((best, place) => (place.gap < best.gap ? place : best)).box;
+  const edge = (box: DOMRect) => Math.abs(box.left - from.left);
+  return places.filter(({ box }) => sameLine(line, box))
+    .sort((a, b) => aside(from, a.box) - aside(from, b.box) || edge(a.box) - edge(b.box))[0].el;
+}
+
+/** What another zone shows of an element: null when it is scrolled away. */
+function shownBox(box: DOMRect, zone: Element): DOMRect | null {
+  const view = zone.getBoundingClientRect();
+  const top = Math.max(box.top, view.top);
+  const height = Math.min(box.bottom, view.bottom) - top;
+  return height > 0 ? new DOMRect(box.left, top, box.width, height) : null;
+}
+
+/**
+ * Next element of the layout, null at the end. Left and right never change line. Up and down go through the
+ * focused element's own zone first: what floats over a list, or stays above it, is not between two of its lines.
+ */
+function nearest(items: HTMLElement[], focused: Element, direction: Direction): HTMLElement | null {
   const from = focused.getBoundingClientRect();
-  const ranked = items.flatMap((el) => {
-    const r = el.getBoundingClientRect();
-    const gap = direction === 'down' ? r.top - from.bottom : from.top - r.bottom;
-    const past = direction === 'down' ? r.top > from.top : r.top < from.top;
-    return past && gap >= 0 ? [{ el, gap, shift: Math.abs(r.left + r.width / 2 - from.left - from.width / 2) }] : [];
+  const known = new Map<Element, Element | null>();
+  const zone = zoneOf(focused, known);
+  const places = items.flatMap((el): Place[] => {
+    const own = zoneOf(el, known);
+    const full = el.getBoundingClientRect();
+    const box = own && own !== zone ? shownBox(full, own) : full;
+    if (el === focused || !box?.width || !box.height) return [];
+    const gap = gapTo(from, box, direction);
+    // Neighbours may overlap by a few pixels.
+    return gap >= -4 ? [{ el, box, gap, zone: own }] : [];
   });
-  return ranked.sort((a, b) => a.gap - b.gap || a.shift - b.shift)[0]?.el;
+  if (direction === 'left' || direction === 'right') {
+    const middle = (box: DOMRect) => Math.abs(box.top + box.height / 2 - from.top - from.height / 2);
+    return places.filter(({ box }) => sameLine(from, box)).sort((a, b) => a.gap - b.gap || middle(a.box) - middle(b.box))[0]?.el ?? null;
+  }
+  const inZone = onClosestLine(places.filter((place) => place.zone === zone), from);
+  if (inZone || isPinned(zone)) return inZone;
+  return onClosestLine(places.filter((place) => place.zone !== zone && !isPinned(place.zone)), from);
 }
 
 function fromDialog(dialog: Element, focused: Element | null, direction: Direction): HTMLElement | null {
   const items = itemsOf(dialog);
   const index = items.indexOf(focused as HTMLElement);
-  if (index < 0) return items[0] ?? null;
-  const vertical = direction === 'up' || direction === 'down';
-  return (vertical && onNextLine(items, items[index], direction)) || (items[index + step(direction)] ?? null);
+  return index < 0 ? items[0] ?? null : nearest(items, items[index], direction);
 }
 
-function fromMenu(menu: Element, focused: Element, direction: Direction): HTMLElement | null | undefined {
+const pageItems = () => [...document.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(isInPage);
+const lastPlace = () => (lastElement?.isConnected && isInPage(lastElement) ? lastElement : null);
+
+/** A long library holds thousands of elements: look at those around the focus first. */
+function nearestInPage(focused: Element, direction: Direction): HTMLElement | null {
+  const { top, bottom } = focused.getBoundingClientRect();
+  const reach = window.innerHeight;
+  const around = [...document.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => {
+    const box = el.getBoundingClientRect();
+    return box.bottom > top - reach && box.top < bottom + reach;
+  });
+  const found = nearest(around.filter(isInPage), focused, direction);
+  // Left and right stay on the line: nothing more to find farther.
+  return found || direction === 'left' || direction === 'right' ? found : nearest(pageItems(), focused, direction);
+}
+
+function fromPage(focused: Element, direction: Direction): HTMLElement | null {
+  if (direction !== 'left') return nearestInPage(focused, direction);
+  return (isPinned(zoneOf(focused)) ? lastPlace() ?? startElement() : null) ?? nearestInPage(focused, direction) ?? menuEntry();
+}
+
+function fromMenu(menu: Element, focused: Element, direction: Direction): HTMLElement | null {
   if (direction === 'left') return null;
-  if (direction === 'right') {
-    const last = lastElement?.isConnected && isInPage(lastElement) ? lastElement : null;
-    // Nothing known on this page: undefined, the nearest element on the right takes it.
-    return currentCard() ?? last ?? startElement() ?? undefined;
-  }
+  if (direction === 'right') return currentCard() ?? lastPlace() ?? startElement() ?? pageItems()[0] ?? null;
   const items = itemsOf(menu);
   return items[items.indexOf(focused as HTMLElement) + step(direction)] ?? null;
 }
@@ -144,8 +227,18 @@ function fromRow(row: Element, focused: Element, direction: Direction): HTMLElem
   return next ?? (direction === 'left' ? menuEntry() : null);
 }
 
-/** Next element to focus; null: stay put; undefined: this page has no TV structure here. */
-export function tvTarget(focused: Element | null, direction: Direction): HTMLElement | null | undefined {
+/** After a scroll without the arrows (mouse wheel): first element on screen, null when the focus still is. */
+export function onScreenTarget(focused: Element | null): HTMLElement | null {
+  const isOnScreen = (el: Element) => {
+    const { top, bottom, height } = el.getBoundingClientRect();
+    return height > 0 && top >= 0 && bottom <= window.innerHeight;
+  };
+  if (!focused || topDialog() || isInMenu(focused) || isOnScreen(focused)) return null;
+  return pageItems().find((el) => isOnScreen(el) && !isPinned(zoneOf(el))) ?? null;
+}
+
+/** Next element to focus; null: stay put. */
+export function tvTarget(focused: Element | null, direction: Direction): HTMLElement | null {
   const dialog = topDialog();
   if (dialog) return fromDialog(dialog, focused, direction);
   const menu = focused?.closest(MENU);
@@ -153,10 +246,10 @@ export function tvTarget(focused: Element | null, direction: Direction): HTMLEle
   const row = focused?.closest(ROW);
   if (row) return fromRow(row, focused!, direction);
   const card = currentCard();
-  if (card || focused !== document.body) return card ?? undefined;
-  // No rows (a page still loading, or not made for television yet) and nothing focused.
-  const first = startElement() ?? itemsOf(document.body).find((el) => !isInMenu(el));
-  return (direction === 'left' ? menuEntry() : first) ?? undefined;
+  if (card) return card;
+  if (focused && focused !== document.body) return fromPage(focused, direction);
+  // Nothing focused, on a page still loading or without rows.
+  return direction === 'left' ? menuEntry() : startElement() ?? pageItems()[0] ?? null;
 }
 
 /** Bring a card of a row to its resting place, and anything else just into view; no animation while a key is held. */

@@ -277,17 +277,23 @@ a:focus-visible {
 
 /* Television: what has the focus must be obvious from the sofa. */
 /* Pages without rows: the ring goes inside, posters and screen edges would cut it. The margin shows the title below. */
-:where(html[data-tv]) :is([tabindex="0"], button, a):focus-visible {
-  outline-width: 4px;
+/* `:focus`, not `:focus-visible`: the browser drops that one after a click. */
+:where(html[data-tv]) :is([tabindex="0"], button, a):focus {
+  outline: 4px solid var(--tv-ring, #2f9bff);
   outline-offset: -4px;
+  border-radius: 8px;
   scroll-margin-block: 56px;
 }
-html[data-tv] select:focus-visible {
+html[data-tv] :is(select:focus, [data-tv-field]:focus-within) {
   outline: 3px solid #2f9bff;
 }
 /* Blue would not show on the blue buttons. */
-:where(html[data-tv]) button:focus-visible {
-  outline-color: var(--color-text-heading);
+html[data-tv] button {
+  --tv-ring: var(--color-text-heading);
+}
+/* The arrows go up through the list, not to a bar that stays over it. */
+html[data-tv] .sticky {
+  position: static;
 }
 [data-tv-menu] a:focus,
 [data-tv-button]:focus,

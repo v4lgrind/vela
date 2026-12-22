@@ -1,6 +1,6 @@
 import { onMounted, onUnmounted } from 'vue';
 
-import { DIRECTIONS, FOCUSABLE, rememberCard, revealCard, tvTarget } from '@/utils/tvFocus';
+import { DIRECTIONS, FOCUSABLE, isDropdownOpen, rememberCard, revealCard, tvTarget } from '@/utils/tvFocus';
 
 import { usePlatform } from './usePlatform';
 
@@ -52,22 +52,24 @@ function isVisible(el: HTMLElement): boolean {
 
 /** Text fields keep left and right for the caret; up and down leave them. */
 function isCaretMove(e: KeyboardEvent): boolean {
-  return (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && (e.target as HTMLElement).matches?.('input, textarea');
+  return (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && (e.target as HTMLElement).matches?.('textarea, input:not([type="checkbox"], [type="radio"])');
 }
 
 export function useDpadNavigation() {
   const { isTv } = usePlatform();
   // Android TV sends every repeat of a held key with `repeat: false`: a second keydown without a keyup is a held key.
   let heldKey: string | null = null;
+  let held = false;
 
   /** Rows, menu and dialogs of the TV interface. True when the key is dealt with. */
   function handleTvKeydown(e: KeyboardEvent): boolean {
-    const held = heldKey === e.key;
+    held = heldKey === e.key;
     heldKey = e.key;
     if (e.key === 'Enter' && held) {
       e.preventDefault();
       return true;
     }
+    if (isDropdownOpen()) return true;
     const direction = DIRECTIONS[e.key];
     if (!direction || isCaretMove(e)) return false;
     const target = tvTarget(document.activeElement, direction);
@@ -105,7 +107,7 @@ export function useDpadNavigation() {
       if (next) {
         e.preventDefault();
         next.focus();
-        next.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        next.scrollIntoView({ behavior: held ? 'instant' : 'smooth', block: 'nearest' });
       }
       return;
     }

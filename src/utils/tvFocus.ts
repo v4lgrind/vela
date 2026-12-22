@@ -3,6 +3,7 @@
  * - `data-tv-row`: cards or buttons side by side; up and down go to the next row;
  * - `data-tv-menu`: the side menu, on the left of every row;
  * - an open dialog keeps the focus.
+ * On a page with rows, everything the remote must reach goes in a row, the menu or a dialog.
  */
 
 export type Direction = 'up' | 'down' | 'left' | 'right';
@@ -15,7 +16,8 @@ export const FOCUSABLE = '[tabindex="0"]:not([disabled]), button:not([disabled])
 
 const ROW = '[data-tv-row]';
 const MENU = '[data-tv-menu]';
-const OPEN_DIALOG = '[role="dialog"][data-state="open"]';
+const OPEN_DIALOG = '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]';
+const OPEN_DROPDOWN = '[role="menu"][data-state="open"], [role="listbox"][data-state="open"]';
 const OUT_OF_REACH = '[hidden], [inert], [aria-hidden="true"]';
 
 /** The card left in each row, and the row left for the menu. */
@@ -24,8 +26,13 @@ let lastRow: Element | null = null;
 
 const step = (direction: Direction) => (direction === 'right' || direction === 'down' ? 1 : -1);
 
+function isReachable(el: HTMLElement): boolean {
+  // Focusing a `display: none` element does nothing: the remote would be stuck in front of it.
+  return !el.closest(OUT_OF_REACH) && (el.checkVisibility?.() ?? true);
+}
+
 function itemsOf(container: Element): HTMLElement[] {
-  return [...container.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => !el.closest(OUT_OF_REACH));
+  return [...container.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(isReachable);
 }
 
 const rows = () => [...document.querySelectorAll(ROW)].filter((row) => itemsOf(row).length > 0);
@@ -50,10 +57,13 @@ export function currentCard(): HTMLElement | null {
   return cardOf(lastRow) ?? cardOf(rows()[0]);
 }
 
+/** Dropdowns and selects move their own focus. */
+export const isDropdownOpen = () => document.querySelector(OPEN_DROPDOWN) !== null;
+
 function menuEntry(): HTMLElement | null {
   const menu = document.querySelector(MENU);
-  if (!menu) return null;
-  return menu.querySelector<HTMLElement>('[aria-current="page"]') ?? itemsOf(menu)[0] ?? null;
+  const items = menu ? itemsOf(menu) : [];
+  return items.find((el) => el.getAttribute('aria-current') === 'page') ?? items[0] ?? null;
 }
 
 function fromDialog(dialog: Element, focused: Element | null, direction: Direction): HTMLElement | null {

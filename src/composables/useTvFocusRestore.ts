@@ -7,7 +7,8 @@ const keys = new Map<number, string>();
 
 /**
  * Television pages: puts the focus on a card once the content is there. After Back it is the
- * card the page was left on, otherwise the first one.
+ * card the page was left on, otherwise the first one. Not for pages under `keep-alive`: their
+ * setup does not run again on return.
  */
 export function useTvFocusRestore(ready: Ref<boolean>): void {
   const { position = 0, forward } = (window.history.state ?? {}) as { position?: number; forward?: string | null };

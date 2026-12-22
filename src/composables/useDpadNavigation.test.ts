@@ -12,6 +12,16 @@ const PAGE = `
   <div data-tv-row id="empty"></div>
   <div data-tv-row><button id="b1">1</button><button id="b2">2</button></div>`;
 
+const BUTTONS = '<button id="left">l</button><button id="right">r</button>';
+/** jsdom has no layout: put the two buttons side by side. */
+function layOut() {
+  ['left', 'right'].forEach((id, i) => {
+    const el = document.getElementById(id)!;
+    Object.defineProperty(el, 'offsetParent', { value: document.body });
+    el.getBoundingClientRect = () => new DOMRect(i * 100, 0, 50, 50);
+  });
+}
+
 let wrapper: VueWrapper;
 const scroll = vi.fn();
 
@@ -106,6 +116,38 @@ describe('remote navigation on a television', () => {
     expect(scroll).toHaveBeenLastCalledWith(expect.objectContaining({ behavior: 'smooth' }));
   });
 
+  it('forgets a held key when the window loses the focus', () => {
+    open(PAGE);
+    focus('a1');
+    down('ArrowRight');
+    window.dispatchEvent(new Event('blur'));
+    down('ArrowRight');
+    expect(scroll).toHaveBeenLastCalledWith(expect.objectContaining({ behavior: 'smooth' }));
+  });
+
+  it('skips cards that are not displayed', () => {
+    open(PAGE);
+    document.getElementById('a2')!.checkVisibility = () => false;
+    focus('a1');
+    press('ArrowRight');
+    expect(focused()).toBe('a3');
+  });
+
+  it('leaves the arrows to an open dropdown menu', () => {
+    open(`${PAGE}<div role="menu" data-state="open"><div role="menuitem" tabindex="-1" id="m1">1</div></div>`);
+    focus('m1');
+    expect(down('ArrowDown').defaultPrevented).toBe(false);
+    expect(focused()).toBe('m1');
+  });
+
+  it('goes to the nearest element on a page without rows', () => {
+    open(BUTTONS);
+    layOut();
+    focus('left');
+    press('ArrowRight');
+    expect(focused()).toBe('right');
+  });
+
   it('presses a button once while OK is held', () => {
     open(PAGE);
     focus('a1');
@@ -117,6 +159,15 @@ describe('remote navigation on a television', () => {
 });
 
 describe('arrow keys elsewhere', () => {
+  it('go to the nearest element, as before', () => {
+    platform.isTv = false;
+    open(BUTTONS);
+    layOut();
+    focus('left');
+    press('ArrowRight');
+    expect(focused()).toBe('right');
+  });
+
   it('ignore the television rows', () => {
     platform.isTv = false;
     open(PAGE);

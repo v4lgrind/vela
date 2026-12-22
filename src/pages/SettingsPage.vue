@@ -3,7 +3,7 @@
       <PageHeader :title="t('settings.title')" class="mb-5" />
 
       <!-- Account -->
-      <section class="mb-7">
+      <section data-tv-start class="mb-7">
         <p class="settings-label">{{ t('settings.account') }}</p>
         <div class="settings-card divide-y divide-border-default">
           <div class="flex items-center gap-3 px-4 py-3.5">
@@ -149,18 +149,20 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { AppPage, ListRow, PageHeader } from '@/components/layout';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ChevronRight, LogOut, Server, Palette, MonitorPlay, Music, Users, AudioLines } from 'lucide-vue-next';
+import { useTvPageFocus } from '@/composables/useTvPageFocus';
 import { usePreferencesStore } from '@/store/preferences-store';
 import { useAppUpdateStore } from '@/store/app-update-store';
 import AppUpdateSettings from '@/components/update/AppUpdateSettings.vue';
 import { useSessionStore } from '@/store/session-store';
 
+useTvPageFocus(ref(true));
 const { t } = useI18n();
 const router = useRouter();
 const session = useSessionStore();

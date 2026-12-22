@@ -58,6 +58,7 @@ import { useWideLayout } from "@/composables/useWideLayout";
 import { useDesktopShell } from "@/composables/useDesktopShell";
 import { contentStyle, TV_MENU } from "@/utils/shellLayout";
 import { tvBack } from "@/utils/tvBack";
+import { isPopupOpen } from "@/utils/tvFocus";
 import { App as CapacitorApp } from "@capacitor/app";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import { NativeVideo } from "@/plugins/NativeVideoPlugin";
@@ -73,6 +74,16 @@ const preferencesStore = usePreferencesStore();
 useDpadNavigation();
 const { isNative, isDesktop, isTv } = usePlatform();
 const isAuthenticated = computed(() => session.isAuthenticated);
+
+function onTvBack(canGoBack: boolean, exit: () => void) {
+  tvBack({
+    isHome: route.name === "libraries" || !isAuthenticated.value,
+    canGoBack,
+    back: () => router.back(),
+    goHome: () => router.replace({ name: "libraries" }),
+    exit,
+  });
+}
 
 // The audio queue belongs to the account it was started from: signing out,
 // removing it or switching accounts stops it (its tracks cannot load anymore).
@@ -186,19 +197,21 @@ onMounted(async () => {
   if (isNative) {
     await CapacitorApp.addListener("backButton", ({ canGoBack }) => {
       if (isTv) {
-        tvBack({
-          isHome: route.name === "libraries" || !isAuthenticated.value,
-          canGoBack,
-          back: () => router.back(),
-          goHome: () => router.replace({ name: "libraries" }),
-          exit: () => CapacitorApp.exitApp(),
-        });
+        onTvBack(canGoBack, () => CapacitorApp.exitApp());
       } else if (route.path === "/" || !canGoBack) {
         CapacitorApp.exitApp();
       } else {
         router.back();
       }
     });
+  }
+
+  // Dev browser (?tv=1): Escape stands for the remote's Back. Dialogs and text fields already use it.
+  if (isTv && !isNative) {
+    window.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !e.isTrusted || isPopupOpen() || (e.target as HTMLElement).matches("input")) return;
+      onTvBack(Boolean(window.history.state?.back), () => {});
+    }, { capture: true });
   }
 
   if (isNative || isDesktop) {

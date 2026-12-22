@@ -64,7 +64,7 @@
             </DefineHeroTitle>
             <DefineHeroActions>
                         <!-- Actions -->
-                        <div class="flex flex-wrap items-center gap-2.5 mb-4 xl:gap-3">
+                        <div :data-tv-start="isPlayable(item) || nextEpisode ? '' : undefined" class="flex flex-wrap items-center gap-2.5 mb-4 xl:gap-3">
                             <button v-if="isPlayable(item)" @click="playMedia()"
                                 class="flex-1 min-w-[180px] md:flex-none md:min-w-[280px] md:px-8 flex items-center justify-center gap-2 h-[50px] rounded-2xl xl:rounded-full bg-accent-purple text-accent-ink font-semibold text-body active:scale-[0.98] transition cursor-pointer">
                                 <Play class="size-4 fill-current stroke-none" />
@@ -316,9 +316,9 @@
                 </Section>
 
                 <!-- Seasons -->
-                <Section v-if="!desktop && item.kind === 'series' && seasons.length" :title="t('detail.seasons')">
+                <Section v-if="!desktop && item.kind === 'series' && seasons.length" data-tv-start :title="t('detail.seasons')">
                     <MediaRail>
-                        <div v-for="season in seasons" :key="season.id"
+                        <div v-for="season in seasons" :key="season.id" v-bind="tvItem"
                             class="w-32 shrink-0 sm:w-36 cursor-pointer group rounded-xl overflow-hidden bg-surface-raised border border-border-default hover:-translate-y-1 hover:border-border-hover transition-all duration-200 active:scale-[0.97] active:opacity-75"
                             @click="goToItem(season.id)">
                             <div class="relative w-full aspect-[2/3] overflow-hidden">
@@ -346,11 +346,11 @@
                 </Section>
 
                 <!-- Episodes -->
-                <Section v-if="item.kind === 'season' && episodes.length" :title="t('detail.episodesTitle')">
+                <Section v-if="item.kind === 'season' && episodes.length" data-tv-start :title="t('detail.episodesTitle')">
                     <EpisodeGrid v-if="desktop" :episodes="episodes" :thumb-of="episodeThumb" @open="goToItem($event.id)" @play="playEpisode"
                         @download="handleEpisodeDownload" @watched="toggleWatchedEpisode" />
                     <div v-else class="flex flex-col gap-2">
-                        <div v-for="ep in episodes" :key="ep.id"
+                        <div v-for="ep in episodes" :key="ep.id" v-bind="tvItem"
                             class="flex gap-3 sm:gap-4 p-2.5 rounded-xl cursor-pointer transition-all duration-200 border border-transparent hover:bg-surface-raised hover:border-border-default active:opacity-75"
                             @click="goToItem(ep.id)">
                             <!-- Thumbnail -->
@@ -610,6 +610,7 @@ import { MediaRail, Section } from '@/components/layout';
 import CastPlugin, { type CastState } from '@/plugins/CastPlugin';
 import { castRequestFor } from '@/utils/castRequest';
 import { usePlatform } from '@/composables/usePlatform';
+import { useTvItem, useTvPageFocus } from '@/composables/useTvPageFocus';
 import { useToast } from '@/composables/useToast';
 import { logger } from '@/utils/logger';
 import TranscodeDownloadDialog from '@/components/TranscodeDownloadDialog.vue';
@@ -661,6 +662,8 @@ const { toggle: toggleSongFavorite } = useSongFavorite();
 const { showError } = toast;
 
 const loading = ref(true);
+const tvItem = useTvItem();
+useTvPageFocus(computed(() => !loading.value));
 const overviewExpanded = ref(false);
 const error = ref<string | null>(null);
 const item = ref<MediaItem | null>(null);

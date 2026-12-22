@@ -115,7 +115,7 @@
       </DrawerContent>
     </Drawer>
 
-    <section v-if="!showCharts" class="flex-1 relative">
+    <section v-if="!showCharts" data-tv-start class="flex-1 relative">
       <!-- Songs: a sortable table on desktop; on phones a tap plays this page from that song -->
       <SongTable v-if="showSongList && desktop" :songs="songs" :current-id="audioStore.currentTrack?.id"
         :sort-by="sortBy" :sort-order="sortOrder" :can-favorite="canFavorite"
@@ -306,7 +306,7 @@ import LibraryToolbar from '@/components/library/LibraryToolbar.vue';
 import SongTable from '@/components/library/SongTable.vue';
 import { useDesktopLayout } from '@/composables/useDesktopLayout';
 import { useSongFavorite } from '@/composables/useSongFavorite';
-import { useTvKeptFocus } from '@/composables/useTvKeptFocus';
+import { useTvPageFocus } from '@/composables/useTvPageFocus';
 import { formatDuration } from '@/i18n/format';
 import { Play, Check, Download as DownloadIcon, Loader2, SlidersHorizontal, LayoutGrid, List, Shuffle, EyeOff, Heart, Star, WifiOff } from 'lucide-vue-next';
 import { useOfflineStore } from '@/store/offline-store';
@@ -788,7 +788,7 @@ async function toggleWatched(item: MediaItem) {
 
 // Kept alive by App.vue: going back from something opened here keeps the list
 // as it was; arriving from anywhere else (or after a failed load) reloads it.
-useTvKeptFocus();
+useTvPageFocus(computed(() => !loading.value && items.value.length > 0));
 const DRILL_DOWN_ROUTES = ['ItemDetails', 'libraryItem', 'PersonDetail', 'Player'];
 let reloadOnReturn = false;
 onBeforeRouteLeave((to) => {

@@ -2,7 +2,9 @@
  * Where the focus goes on a television, from the page's own structure:
  * - `data-tv-row`: cards or buttons side by side; up and down go to the next row;
  * - `data-tv-menu`: the side menu, on the left of every row;
- * - an open dialog keeps the focus.
+ * - an open dialog keeps the focus;
+ * - `data-tv-start`: on a page without rows, the content the focus starts on;
+ * - `data-tv-item`: a focusable block, whose inner buttons are skipped.
  * On a page with rows, everything the remote must reach goes in a row, the menu or a dialog.
  */
 
@@ -73,10 +75,22 @@ export function strayFocusTarget(): HTMLElement | null {
   const focused = document.activeElement;
   const dialog = topDialog();
   if (dialog) return dialog.contains(focused) ? null : itemsOf(dialog)[0] ?? null;
-  return focused === document.body ? currentCard() : null;
+  return focused === document.body ? currentCard() ?? startElement() : null;
 }
 
 export const isInMenu = (el: Element | null) => Boolean(el?.closest(MENU));
+
+/** Can be reached with the arrows on a page without rows. Buttons that only show under a mouse pointer cannot. */
+export function isInPage(el: HTMLElement): boolean {
+  return isReachable(el) && !isInMenu(el) && !el.parentElement?.closest('[data-tv-item]')
+    && (el.checkVisibility?.({ opacityProperty: true }) ?? true);
+}
+
+/** First element of the page's main content, once it is there. */
+export function startElement(): HTMLElement | null {
+  const all = [...document.querySelectorAll<HTMLElement>(FOCUSABLE)];
+  return all.find((el) => el.closest('[data-tv-start]') && isInPage(el)) ?? null;
+}
 
 export function menuEntry(): HTMLElement | null {
   const menu = document.querySelector(MENU);
@@ -119,7 +133,7 @@ export function tvTarget(focused: Element | null, direction: Direction): HTMLEle
   const card = currentCard();
   if (card || focused !== document.body) return card ?? undefined;
   // No rows (a page still loading, or not made for television yet) and nothing focused.
-  const first = itemsOf(document.body).find((el) => !isInMenu(el));
+  const first = startElement() ?? itemsOf(document.body).find((el) => !isInMenu(el));
   return (direction === 'left' ? menuEntry() : first) ?? undefined;
 }
 

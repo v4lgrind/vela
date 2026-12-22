@@ -25,11 +25,12 @@
       </div>
 
       <!-- Filmography -->
-      <Section v-if="filmography.length" :title="t('person.filmography')" class="mt-section">
+      <Section v-if="filmography.length" data-tv-start :title="t('person.filmography')" class="mt-section">
         <div class="grid grid-cols-3 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(130px,1fr))] sm:gap-4">
           <div
             v-for="item in filmography"
             :key="item.id"
+            v-bind="tvItem"
             class="cursor-pointer group"
             @click="router.push({ name: 'ItemDetails', params: { id: item.id } })"
           >
@@ -63,12 +64,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { computed, ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { AppPage, PageHeader, Section } from '@/components/layout';
 import type { MediaItem, Person } from '@/domain';
 import { useBackend, useImageUrl } from '@/composables/useBackend';
+import { useTvItem, useTvPageFocus } from '@/composables/useTvPageFocus';
 import LazyImg from '@/components/LazyImg.vue';
 import { Download as DownloadIcon, Loader2 } from 'lucide-vue-next';
 import { useOfflineStore } from '@/store/offline-store';
@@ -84,6 +86,8 @@ const offlineStore = useOfflineStore();
 const downloadStore = useDownloadStore();
 
 const loading = ref(true);
+const tvItem = useTvItem();
+useTvPageFocus(computed(() => !loading.value));
 const person = ref<Person | null>(null);
 const filmography = ref<MediaItem[]>([]);
 

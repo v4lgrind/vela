@@ -1,6 +1,6 @@
 import { onMounted, onUnmounted } from 'vue';
 
-import { type Direction, DIRECTIONS, FOCUSABLE, isDropdownOpen, isInMenu, menuEntry, rememberCard, revealCard, strayFocusTarget, tvTarget } from '@/utils/tvFocus';
+import { type Direction, DIRECTIONS, FOCUSABLE, isDropdownOpen, isInPage, menuEntry, rememberCard, revealCard, strayFocusTarget, tvTarget } from '@/utils/tvFocus';
 
 import { usePlatform } from './usePlatform';
 
@@ -55,12 +55,11 @@ function isAligned(focused: Element, el: Element, direction: Direction): boolean
 
 /**
  * Television pages without rows: along the column or the row first, else the nearest element. The menu only opens
- * with left, when nothing is left of the focus. Buttons that only show under a mouse pointer are skipped.
+ * with left, when nothing is left of the focus.
  */
 function findNextOnTv(focused: Element, direction: Direction): HTMLElement | null {
-  const inPage = (el: HTMLElement) => !isInMenu(el) && (el.checkVisibility?.({ opacityProperty: true }) ?? true);
-  const aligned = findNext(focused, direction, (el) => inPage(el) && isAligned(focused, el, direction));
-  return aligned ?? (direction === 'left' ? menuEntry() : findNext(focused, direction, inPage));
+  const aligned = findNext(focused, direction, (el) => isInPage(el) && isAligned(focused, el, direction));
+  return aligned ?? (direction === 'left' ? menuEntry() : findNext(focused, direction, isInPage));
 }
 
 function isVisible(el: HTMLElement): boolean {
@@ -138,7 +137,8 @@ export function useDpadNavigation() {
     // Don't intercept when typing in an input/textarea/contenteditable
     const tag = (e.target as HTMLElement)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement)?.isContentEditable) {
-      if (e.key !== 'Escape') return;
+      const leaves = isTv && DIRECTIONS[e.key] && !isCaretMove(e);
+      if (e.key !== 'Escape' && !leaves) return;
     }
 
     const focused = document.activeElement as HTMLElement;

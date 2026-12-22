@@ -197,6 +197,34 @@ describe('a page without rows on a television', () => {
     expect(focused()).toBe('filter');
   });
 
+  it('enters the page by its main content, and skips the buttons inside a card', () => {
+    document.getElementById('film2')!.setAttribute('data-tv-start', '');
+    const inner = document.getElementById('film1')!;
+    inner.outerHTML = '<div id="card" tabindex="0" data-tv-item></div>';
+    const card = document.getElementById('card')!;
+    card.append(document.getElementById('letter')!);
+    Object.defineProperty(card, 'offsetParent', { value: document.body });
+    card.getBoundingClientRect = () => new DOMRect(...BOXES.film1);
+    document.getElementById('letter')!.getBoundingClientRect = () => new DOMRect(110, 125, 30, 20);
+    press('ArrowDown');
+    expect(focused()).toBe('film2');
+    focus('filter');
+    press('ArrowDown');
+    expect(focused()).toBe('card');
+  });
+
+  it('leaves a text field with down', () => {
+    const filter = document.getElementById('filter')!;
+    filter.outerHTML = '<input id="field">';
+    const field = document.getElementById('field')!;
+    field.getBoundingClientRect = () => new DOMRect(...BOXES.filter);
+    focus('field');
+    press('ArrowRight');
+    expect(focused()).toBe('field');
+    press('ArrowDown');
+    expect(focused()).toBe('film1');
+  });
+
   it('stays in the same column when something else is closer', () => {
     focus('film2');
     press('ArrowDown');

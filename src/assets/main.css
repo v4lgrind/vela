@@ -282,6 +282,10 @@ a:focus-visible {
   outline-offset: -4px;
   scroll-margin-block: 56px;
 }
+/* Blue would not show on the blue buttons. */
+:where(html[data-tv]) button:focus-visible {
+  outline-color: var(--color-text-heading);
+}
 [data-tv-menu] a:focus,
 [data-tv-button]:focus {
   outline: none;

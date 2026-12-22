@@ -46,16 +46,23 @@ appId: cloud.valgrind.vela
       text: "E2E Show.*"
       focused: true
     timeout: 10000
-# Bibliothèque ouverte depuis le menu : bas mène aux affiches, pas au menu.
+# Bibliothèque ouverte depuis le menu : le focus est déjà sur la première affiche, OK l'ouvre.
 - pressKey: Remote Dpad Left
 - pressKey: Remote Dpad Down
 - pressKey: Remote Dpad Center
 - extendedWaitUntil:
-    visible: "Downloaded"
+    visible:
+      text: "Alpha Test.*"
+      focused: true
     timeout: 20000
-- pressKey: Remote Dpad Down
-- pressKey: Remote Dpad Down
-- pressKey: Remote Dpad Down
+# Fiche : le focus est sur la lecture. Retour ramène à l'affiche.
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: "Play"
+      focused: true
+    timeout: 20000
+- pressKey: Back
 - extendedWaitUntil:
     visible:
       text: "Alpha Test.*"

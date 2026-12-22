@@ -47,7 +47,7 @@ export function useTvFocusRestore(ready: Ref<boolean>): void {
 
   function findFocus() {
     // Opened behind the menu: Right enters it where it was left.
-    if (ready.value && isInMenu(document.activeElement)) {
+    if (ready.value && isInMenu(document.activeElement) && !isStopgap(document.activeElement)) {
       const last = lastElement();
       return last ? rememberCard(last) : undefined;
     }

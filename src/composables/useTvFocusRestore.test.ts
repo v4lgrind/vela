@@ -285,6 +285,21 @@ describe('useTvFocusRestore', () => {
       await vi.waitFor(() => expect(id()).toBe('play'));
     });
 
+    it('leaves the menu, selected for want of better, when the content comes late', async () => {
+      wrapper?.unmount();
+      window.history.replaceState({ position: 34, forward: null }, '');
+      document.body.insertAdjacentHTML('beforeend', '<nav data-tv-menu><a href="#" id="menu">m</a></nav>');
+      const late = ref(false);
+      wrapper = mount({
+        template: '<div><button v-if="late" id="play" data-tv-start>p</button></div>',
+        setup: () => { useTvFocusRestore(ref(true)); return { late }; },
+      }, { attachTo: document.body });
+      await vi.waitFor(() => expect(id()).toBe('menu'), { timeout: 2000 });
+      late.value = true;
+      await vi.waitFor(() => expect(id()).toBe('play'));
+      document.querySelector('nav')!.remove();
+    });
+
     it('goes to what replaces the button that had the focus', async () => {
       const { shown } = await openButtons(23);
       document.getElementById('download')!.focus();

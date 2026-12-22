@@ -1,12 +1,16 @@
 import { mount } from '@vue/test-utils';
 import { Inbox } from 'lucide-vue-next';
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { defineComponent, h, nextTick, ref } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { i18n } from '@/i18n';
 
 import { AppPage, EmptyState, ListRow, MediaRail, PageHeader, Section } from './index';
+
+const platform = vi.hoisted(() => ({ isTv: false }));
+vi.mock('@/composables/usePlatform', async (original) => ({ ...await original<object>(), usePlatform: () => platform }));
+afterEach(() => { platform.isTv = false; });
 
 function makeRouter() {
   const Blank = { template: '<div />' };
@@ -31,6 +35,11 @@ describe('PageHeader', () => {
     const replace = vi.spyOn(router, 'replace');
     await wrapper.get('button[aria-label]').trigger('click');
     expect(replace).toHaveBeenCalledWith({ name: 'libraries' });
+  });
+
+  it('has no back arrow on television: the remote has its own button', () => {
+    platform.isTv = true;
+    expect(mountWith(PageHeader, { props: { title: 'Andor', back: true } }).wrapper.find('button').exists()).toBe(false);
   });
 
   it('calls onBack instead of the router when given one', async () => {

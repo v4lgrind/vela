@@ -1,0 +1,88 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { reactive } from 'vue';
+
+import { i18n } from '@/i18n';
+import { useHomeStore } from '@/store/home-store';
+
+import { useHomeData } from './useHomeData';
+
+const session = reactive({ activeKey: 'account' as string | null });
+const offline = reactive({ isFullyOnline: true, cacheLibraryArtwork: vi.fn() });
+const catalog = { resumeItems: vi.fn(), upNext: vi.fn(), latest: vi.fn() };
+const setPlayed = vi.fn();
+const refresh = vi.fn();
+vi.mock('@/store/session-store', () => ({ useSessionStore: () => session }));
+vi.mock('@/store/offline-store', () => ({ useOfflineStore: () => offline }));
+vi.mock('@/store/libraries-store', () => ({ useLibrariesStore: () => ({ refresh }) }));
+vi.mock('@/composables/useBackend', () => ({ useBackend: () => ({ value: { catalog, userData: { setPlayed } } }) }));
+
+const item = (id: string) => ({ id, kind: 'movie', title: id, images: {}, user: {} });
+const ids = (items: { id: string }[]) => items.map((i) => i.id);
+
+let wrapper: VueWrapper;
+async function open() {
+  let home!: ReturnType<typeof useHomeData>;
+  wrapper = mount({ setup() { home = useHomeData(); return () => null; } }, { global: { plugins: [i18n] } });
+  await flushPromises();
+  return home;
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  vi.clearAllMocks();
+  offline.isFullyOnline = true;
+  refresh.mockResolvedValue([{ id: 'lib', title: 'Films', kind: 'movies', images: {} }]);
+  catalog.resumeItems.mockResolvedValue([item('a'), item('b')]);
+  catalog.upNext.mockResolvedValue([item('b'), item('c')]);
+  catalog.latest.mockResolvedValue([item('new')]);
+  setPlayed.mockResolvedValue(undefined);
+});
+afterEach(() => wrapper.unmount());
+
+describe('useHomeData', () => {
+  it('loads every row, without repeating an item in progress in Next up', async () => {
+    const home = await open();
+    expect(ids(home.resumeItems.value)).toEqual(['a', 'b']);
+    expect(ids(home.nextUpItems.value)).toEqual(['c']);
+    expect(ids(home.latestByLibrary.value.lib)).toEqual(['new']);
+    expect(home.loading.value).toBe(false);
+  });
+
+  it('shows the last home at once, and refreshes it only when stale', async () => {
+    await open();
+    wrapper.unmount();
+    refresh.mockClear();
+    const home = await open();
+    expect(ids(home.resumeItems.value)).toEqual(['a', 'b']);
+    expect(refresh).not.toHaveBeenCalled();
+    wrapper.unmount();
+    useHomeStore().markStale();
+    await open();
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('removes an item marked as watched, from the saved home too', async () => {
+    const home = await open();
+    await home.markPlayed(home.resumeItems.value[0]);
+    expect(setPlayed).toHaveBeenCalledWith('a', true);
+    expect(ids(home.resumeItems.value)).toEqual(['b']);
+    expect(ids(useHomeStore().snapshot!.resumeItems)).toEqual(['b']);
+  });
+
+  it('reports a failed load only when there is nothing to show', async () => {
+    refresh.mockRejectedValue(new Error('down'));
+    const home = await open();
+    expect(home.error.value).toBeTruthy();
+  });
+
+  it('waits for the network, then loads', async () => {
+    offline.isFullyOnline = false;
+    const home = await open();
+    expect(refresh).not.toHaveBeenCalled();
+    offline.isFullyOnline = true;
+    await flushPromises();
+    expect(home.resumeItems.value).toHaveLength(2);
+  });
+});

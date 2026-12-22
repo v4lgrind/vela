@@ -202,34 +202,27 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import { playedPercent, remainingMs } from '@/domain';
-import type { Episode, Library, MediaItem } from '@/domain';
-import { useBackend, useImageUrl } from '@/composables/useBackend';
+import { playedPercent } from '@/domain';
+import type { MediaItem } from '@/domain';
+import { useImageUrl } from '@/composables/useBackend';
 import { useDesktopLayout } from '@/composables/useDesktopLayout';
+import { useHomeData } from '@/composables/useHomeData';
+import { remainingTime, resumeRoute, resumeTitle } from '@/utils/homeCards';
 import { homeImageSizes } from '@/utils/imageSize';
-import { useHomeStore } from '@/store/home-store';
-import { useLibrariesStore } from '@/store/libraries-store';
-import { useSessionStore } from '@/store/session-store';
 import LazyImg from '@/components/LazyImg.vue';
 import { Skeleton } from '@/components/ui/skeleton';
 import HomeActions from '@/components/home/HomeActions.vue';
 import { AppPage, MediaRail, PageHeader, Section } from '@/components/layout';
-import { formatRemaining } from '@/i18n/format';
 import { ArrowRight, Check, Download as DownloadIcon, Loader2, Play } from 'lucide-vue-next';
 import { useOfflineStore } from '@/store/offline-store';
 import { useDownloadStore } from '@/store/download-store';
-import { useRetryWhileFailed } from '@/composables/useRetryWhileFailed';
 import OfflineHome from '@/components/offline/OfflineHome.vue';
 
 const { t } = useI18n();
-const backend = useBackend();
 const imageUrl = useImageUrl();
-const session = useSessionStore();
-const homeStore = useHomeStore();
-const librariesStore = useLibrariesStore();
 const offlineStore = useOfflineStore();
 const downloadStore = useDownloadStore();
 const router = useRouter();
@@ -237,126 +230,22 @@ const router = useRouter();
 // Rendered sizes in CSS px (useImageUrl scales them to the screen density).
 const { desktop } = useDesktopLayout();
 const imageSizes = computed(() => homeImageSizes(desktop.value));
-const RESUME_LIMIT = 12;
-const UP_NEXT_LIMIT = 20;
-const LATEST_LIMIT = 10;
-const MIN_REMAINING_MS = 60_000;
 
-const libraries = ref<Library[]>([]);
-const resumeItems = ref<MediaItem[]>([]);
-const nextUpItems = ref<Episode[]>([]);
-const latestByLibrary = ref<Record<string, MediaItem[]>>({});
-const loading = ref(true);
-const latestLoading = ref(false);
-const refreshing = ref(false);
-const error = ref<string | null>(null);
-
-function restoreCachedHome(): boolean {
-  const snapshot = homeStore.snapshot;
-  if (!snapshot || snapshot.accountKey !== session.activeKey) return false;
-  libraries.value = snapshot.libraries;
-  resumeItems.value = snapshot.resumeItems;
-  nextUpItems.value = snapshot.upNext;
-  latestByLibrary.value = snapshot.latestByLibrary;
-  loading.value = false;
-  latestLoading.value = false;
-  return true;
-}
-
-function cacheCurrentHome() {
-  if (!session.activeKey) return;
-  homeStore.snapshot = {
-    accountKey: session.activeKey,
-    libraries: libraries.value,
-    resumeItems: resumeItems.value,
-    upNext: nextUpItems.value,
-    latestByLibrary: latestByLibrary.value,
-  };
-}
-
-const isOffline = computed(() => !offlineStore.isFullyOnline);
-
-async function loadLatest(libs: Library[]) {
-  latestLoading.value = Object.keys(latestByLibrary.value).length === 0;
-  const latest = await Promise.all(libs.map((lib) => backend.value.catalog.latest(lib.id, LATEST_LIMIT)));
-  latestByLibrary.value = Object.fromEntries(libs.map((lib, index) => [lib.id, latest[index]]));
-}
-
-async function loadMedia(force = false) {
-  if (isOffline.value) return;
-  // A stale snapshot stays rendered while fresh data loads without a spinner.
-  if (!force && restoreCachedHome() && !homeStore.snapshot?.isStale) return;
-
-  const hasCachedContent = libraries.value.length > 0;
-  loading.value = !hasCachedContent;
-  refreshing.value = force;
-  error.value = null;
-  try {
-    const [libs, resume, upNext] = await Promise.all([
-      librariesStore.refresh(),
-      backend.value.catalog.resumeItems(RESUME_LIMIT),
-      backend.value.catalog.upNext(UP_NEXT_LIMIT),
-    ]);
-    void offlineStore.cacheLibraryArtwork();
-    libraries.value = libs;
-    resumeItems.value = resume;
-    const resumeIds = new Set(resume.map((item) => item.id));
-    nextUpItems.value = upNext.filter((item) => !resumeIds.has(item.id));
-    loading.value = false;
-    await loadLatest(libs);
-    cacheCurrentHome();
-  } catch {
-    if (!hasCachedContent) error.value = t('home.loadError');
-  } finally {
-    loading.value = false;
-    latestLoading.value = false;
-    refreshing.value = false;
-  }
-}
+const {
+  libraries, resumeItems, nextUpItems, latestByLibrary, loading, latestLoading, refreshing, error, isOffline,
+  loadMedia, markingPlayed, markPlayed,
+} = useHomeData();
 
 /** Wide art for the resume rows: the item's backdrop (series backdrop for episodes), else its still or poster. */
 function resumeImageUrl(item: MediaItem): string {
   return imageUrl(item.images.backdrop ?? item.images.thumb ?? item.images.poster, imageSizes.value.resume);
 }
 
-function resumeTitle(item: MediaItem): string {
-  return item.kind === 'episode' ? item.seriesTitle || item.title : item.title;
-}
-
-function remainingTime(item: MediaItem): string {
-  const left = remainingMs(item);
-  return left < MIN_REMAINING_MS ? '' : formatRemaining(Math.floor(left / 1000));
-}
-
-const markingPlayed = ref<Set<string>>(new Set());
-
-async function markPlayed(item: MediaItem) {
-  if (markingPlayed.value.has(item.id)) return;
-  markingPlayed.value.add(item.id);
-  try {
-    await backend.value.userData.setPlayed(item.id, true);
-    resumeItems.value = resumeItems.value.filter((candidate) => candidate.id !== item.id);
-    nextUpItems.value = nextUpItems.value.filter((candidate) => candidate.id !== item.id);
-    cacheCurrentHome();
-  } finally {
-    markingPlayed.value.delete(item.id);
-  }
-}
-
 function playResume(item: MediaItem) {
-  const startMs = item.user.resumePositionMs;
-  router.push({ name: 'Player', params: { id: item.id }, query: startMs ? { startMs: String(startMs) } : {} });
+  router.push(resumeRoute(item));
 }
 
 function goToItem(item: MediaItem) {
   router.push({ name: 'ItemDetails', params: { id: item.id } });
 }
-
-useRetryWhileFailed(computed(() => error.value !== null), () => loadMedia());
-
-watch(isOffline, (offline) => { if (!offline) loadMedia(); });
-
-onMounted(() => {
-  loadMedia();
-});
 </script>

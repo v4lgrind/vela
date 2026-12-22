@@ -103,10 +103,24 @@ export function menuEntry(): HTMLElement | null {
   return items.find((el) => el.getAttribute('aria-current') === 'page') ?? items[0] ?? null;
 }
 
+/** Closest element of the next line up or down: a sheet can hold several buttons per line. */
+function onNextLine(items: HTMLElement[], focused: Element, direction: Direction): HTMLElement | undefined {
+  const from = focused.getBoundingClientRect();
+  const ranked = items.flatMap((el) => {
+    const r = el.getBoundingClientRect();
+    const gap = direction === 'down' ? r.top - from.bottom : from.top - r.bottom;
+    const past = direction === 'down' ? r.top > from.top : r.top < from.top;
+    return past && gap >= 0 ? [{ el, gap, shift: Math.abs(r.left + r.width / 2 - from.left - from.width / 2) }] : [];
+  });
+  return ranked.sort((a, b) => a.gap - b.gap || a.shift - b.shift)[0]?.el;
+}
+
 function fromDialog(dialog: Element, focused: Element | null, direction: Direction): HTMLElement | null {
   const items = itemsOf(dialog);
   const index = items.indexOf(focused as HTMLElement);
-  return index < 0 ? items[0] ?? null : items[index + step(direction)] ?? null;
+  if (index < 0) return items[0] ?? null;
+  const vertical = direction === 'up' || direction === 'down';
+  return (vertical && onNextLine(items, items[index], direction)) || (items[index + step(direction)] ?? null);
 }
 
 function fromMenu(menu: Element, focused: Element, direction: Direction): HTMLElement | null | undefined {

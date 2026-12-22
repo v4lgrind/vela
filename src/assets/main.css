@@ -290,7 +290,8 @@ html[data-tv] select:focus-visible {
   outline-color: var(--color-text-heading);
 }
 [data-tv-menu] a:focus,
-[data-tv-button]:focus {
+[data-tv-button]:focus,
+html[data-tv] [role^="menuitem"][data-highlighted] {
   outline: none;
   border-radius: 10px;
   background: var(--color-text-heading);

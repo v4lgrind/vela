@@ -106,8 +106,8 @@ const { t } = useI18n();
 
 // cn() merges the base and outline radii, as the Toggle component does.
 const chip = cn(toggleVariants({ variant: 'outline' }));
-// The highlight must read in the day theme too (white/10 does not).
-const ITEM = cn(MENU_ITEM_CLASS, 'data-highlighted:bg-surface-hover');
+// The highlight must read in both themes: white/10 does not by day, surface-hover does not by night.
+const ITEM = cn(MENU_ITEM_CLASS, 'data-highlighted:bg-text-heading/10');
 const VIEWS = [
   { value: 'grid' as const, label: 'library.view.grid', icon: LayoutGrid },
   { value: 'list' as const, label: 'library.view.list', icon: List },

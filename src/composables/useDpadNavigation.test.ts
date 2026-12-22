@@ -336,6 +336,25 @@ describe('a dialog that does not take the focus itself', () => {
     expect(focused()).toBe('a2');
   });
 
+  it('goes line by line with up and down in a sheet of wrapped buttons', () => {
+    const BOXES: Record<string, [number, number]> = { name: [0, 0], date: [100, 0], random: [0, 50], asc: [0, 100], desc: [100, 100] };
+    open(`<div role="dialog" data-state="open">${Object.keys(BOXES).map((id) => `<button id="${id}"></button>`).join('')}</div>`);
+    for (const [id, [x, y]] of Object.entries(BOXES)) {
+      document.getElementById(id)!.getBoundingClientRect = () => new DOMRect(x, y, 80, 40);
+    }
+    const from = (id: string, key: string) => {
+      focus(id);
+      press(key);
+      return focused();
+    };
+    expect(from('name', 'ArrowRight')).toBe('date');
+    expect(from('name', 'ArrowDown')).toBe('random');
+    expect(from('random', 'ArrowDown')).toBe('asc');
+    expect(from('date', 'ArrowDown')).toBe('random');
+    expect(from('desc', 'ArrowUp')).toBe('random');
+    expect(from('random', 'ArrowUp')).toBe('name');
+  });
+
   it('leaves it where it is inside the dialog, or in a dropdown opened from it', async () => {
     open(PAGE);
     document.body.insertAdjacentHTML('beforeend', DIALOG.replace('</div>', '<button id="no">n</button></div>'));

@@ -60,13 +60,34 @@ export function useDpadNavigation() {
   // Android TV sends every repeat of a held key with `repeat: false`: a second keydown without a keyup is a held key.
   let heldKey: string | null = null;
   let held = false;
+  const releaseKey = () => { heldKey = null; pressedCard = null; };
+
+  /** Card OK is down on: a click when released, `tv-hold` (its actions) when held. */
+  let pressedCard: HTMLElement | null = null;
+
+  function pressCard(target: HTMLElement): boolean {
+    pressedCard = target.closest<HTMLElement>('[data-tv-card]');
+    return pressedCard !== null;
+  }
+
+  function holdCard() {
+    pressedCard?.dispatchEvent(new CustomEvent('tv-hold'));
+    pressedCard = null;
+  }
+
+  function onKeyup(e: KeyboardEvent) {
+    const card = pressedCard;
+    releaseKey();
+    if (e.key === 'Enter' && card && card === document.activeElement) card.click();
+  }
 
   /** Rows, menu and dialogs of the TV interface. True when the key is dealt with. */
   function handleTvKeydown(e: KeyboardEvent): boolean {
     held = heldKey === e.key;
     heldKey = e.key;
-    if (e.key === 'Enter' && held) {
+    if (e.key === 'Enter' && (held || pressCard(e.target as HTMLElement))) {
       e.preventDefault();
+      if (held) holdCard();
       return true;
     }
     if (isDropdownOpen()) return true;
@@ -80,7 +101,6 @@ export function useDpadNavigation() {
     return true;
   }
 
-  const releaseKey = () => { heldKey = null; };
   const onFocusIn = (e: FocusEvent) => rememberCard(e.target as HTMLElement);
 
   function handleKeydown(e: KeyboardEvent) {
@@ -124,13 +144,13 @@ export function useDpadNavigation() {
   onMounted(() => {
     window.addEventListener('keydown', handleKeydown, { capture: true });
     if (!isTv) return;
-    window.addEventListener('keyup', releaseKey, { capture: true });
+    window.addEventListener('keyup', onKeyup, { capture: true });
     window.addEventListener('blur', releaseKey);
     document.addEventListener('focusin', onFocusIn);
   });
   onUnmounted(() => {
     window.removeEventListener('keydown', handleKeydown, { capture: true });
-    window.removeEventListener('keyup', releaseKey, { capture: true });
+    window.removeEventListener('keyup', onKeyup, { capture: true });
     window.removeEventListener('blur', releaseKey);
     document.removeEventListener('focusin', onFocusIn);
   });

@@ -100,11 +100,13 @@ export function useHomeData() {
 
   const markingPlayed = ref<Set<string>>(new Set());
 
-  async function markPlayed(item: MediaItem) {
+  async function markPlayed(item: MediaItem, played = true) {
     if (markingPlayed.value.has(item.id)) return;
     markingPlayed.value.add(item.id);
     try {
-      await backend.value.userData.setPlayed(item.id, true);
+      await backend.value.userData.setPlayed(item.id, played);
+      item.user.played = played;
+      if (!played) return;
       resumeItems.value = resumeItems.value.filter((candidate) => candidate.id !== item.id);
       nextUpItems.value = nextUpItems.value.filter((candidate) => candidate.id !== item.id);
       cacheCurrentHome();

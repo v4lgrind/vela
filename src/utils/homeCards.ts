@@ -3,6 +3,7 @@ import type { RouteLocationRaw } from 'vue-router';
 import { remainingMs } from '@/domain';
 import type { MediaItem } from '@/domain';
 import { formatRemaining } from '@/i18n/format';
+import { playerQuery } from '@/utils/detailView';
 
 const MIN_REMAINING_MS = 60_000;
 
@@ -16,10 +17,9 @@ export function remainingTime(item: MediaItem): string {
   return left < MIN_REMAINING_MS ? '' : formatRemaining(Math.floor(left / 1000));
 }
 
-/** Plays from where the item was left. */
-export function resumeRoute(item: MediaItem): RouteLocationRaw {
-  const startMs = item.user.resumePositionMs;
-  return { name: 'Player', params: { id: item.id }, query: startMs ? { startMs: String(startMs) } : {} };
+/** Plays from where the item was left, or from the start. */
+export function resumeRoute(item: MediaItem, fromStart = false): RouteLocationRaw {
+  return { name: 'Player', params: { id: item.id }, query: playerQuery(item.user.resumePositionMs ?? 0, fromStart) };
 }
 
 /** "S1E2 · Pilot"; empty for anything but an episode. */

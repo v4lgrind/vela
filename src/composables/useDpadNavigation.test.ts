@@ -170,6 +170,56 @@ describe('remote navigation on a television', () => {
   });
 });
 
+describe('OK on a card', () => {
+  const CARD = '<div data-tv-row><button id="card" data-tv-card>c</button><button id="plain">p</button></div>';
+  const click = vi.fn();
+  const hold = vi.fn();
+  function openCard() {
+    click.mockReset();
+    hold.mockReset();
+    open(CARD);
+    const card = document.getElementById('card')!;
+    card.addEventListener('click', click);
+    card.addEventListener('tv-hold', hold);
+    card.focus();
+  }
+
+  it('is a click when released, not when pressed', () => {
+    openCard();
+    expect(down('Enter').defaultPrevented).toBe(true);
+    expect(click).not.toHaveBeenCalled();
+    up('Enter');
+    expect(click).toHaveBeenCalledOnce();
+    expect(hold).not.toHaveBeenCalled();
+  });
+
+  it('held: asks for the actions once, and is not a click', () => {
+    openCard();
+    down('Enter'); down('Enter'); down('Enter');
+    up('Enter');
+    expect(hold).toHaveBeenCalledOnce();
+    expect(click).not.toHaveBeenCalled();
+    press('Enter');
+    expect(click).toHaveBeenCalledOnce();
+  });
+
+  it('is dropped when the focus moved away before the release', () => {
+    openCard();
+    down('Enter');
+    focus('plain');
+    up('Enter');
+    expect(click).not.toHaveBeenCalled();
+  });
+
+  it('goes to the neighbour when the card in use disappears', () => {
+    open(PAGE);
+    focus('a2');
+    document.getElementById('a2')!.remove();
+    press('ArrowRight');
+    expect(focused()).toBe('a3');
+  });
+});
+
 describe('arrow keys elsewhere', () => {
   it('go to the nearest element, as before', () => {
     platform.isTv = false;

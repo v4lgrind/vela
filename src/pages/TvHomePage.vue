@@ -6,7 +6,7 @@
       <TvRow v-for="row in rows" :key="row.key" :title="row.title">
         <TvCard v-for="item in row.items" :key="item.id" :item="item" :wide="row.wide" :title="resumeTitle(item)"
           :subtitle="row.wide ? remainingTime(item) || episodeLabel(item) : undefined" :data-focus-key="`${row.key}:${item.id}`"
-          @focus="onFocus(item)" @click="open(row, item)" />
+          @focus="onFocus(item)" @click="open(row, item)" @tv-hold="held = item" />
       </TvRow>
     </div>
 
@@ -24,15 +24,18 @@
         </button>
       </div>
     </div>
+
+    <TvItemActions :item="held" :set-watched="markPlayed" @close="held = null" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, shallowRef } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
 import TvCard from '@/components/tv/TvCard.vue';
+import TvItemActions from '@/components/tv/TvItemActions.vue';
 import TvPreview from '@/components/tv/TvPreview.vue';
 import TvRow from '@/components/tv/TvRow.vue';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -50,7 +53,7 @@ const PREVIEW_DELAY_MS = 220;
 const { t } = useI18n();
 const router = useRouter();
 const homeStore = useHomeStore();
-const { libraries, resumeItems, nextUpItems, latestByLibrary, loading, latestLoading, error, isOffline, loadMedia } = useHomeData();
+const { libraries, resumeItems, nextUpItems, latestByLibrary, loading, latestLoading, error, isOffline, loadMedia, markPlayed } = useHomeData();
 
 const rows = computed<Row[]>(() => [
   { key: 'resume', title: t('home.continueWatching'), items: resumeItems.value, wide: true },
@@ -61,6 +64,9 @@ const rows = computed<Row[]>(() => [
 ].filter((row) => row.items.length));
 const hasCards = computed(() => rows.value.length > 0);
 const message = computed(() => (isOffline.value ? t('tv.offline') : error.value ?? t('tv.emptyHome')));
+
+/** The card OK is held on: its actions are open. */
+const held = ref<MediaItem | null>(null);
 
 const previewed = shallowRef<MediaItem | null>(null);
 let previewTimer: ReturnType<typeof setTimeout> | undefined;

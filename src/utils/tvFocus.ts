@@ -20,8 +20,8 @@ const OPEN_DIALOG = '[role="dialog"][data-state="open"], [role="alertdialog"][da
 const OPEN_DROPDOWN = '[role="menu"][data-state="open"], [role="listbox"][data-state="open"]';
 const OUT_OF_REACH = '[hidden], [inert], [aria-hidden="true"]';
 
-/** The card left in each row, and the row left for the menu. */
-const lastCard = new WeakMap<Element, HTMLElement>();
+/** The card left in each row (and its place, if it goes away), and the row left for the menu. */
+const lastCard = new WeakMap<Element, { el: HTMLElement; index: number }>();
 let lastRow: Element | null = null;
 
 const step = (direction: Direction) => (direction === 'right' || direction === 'down' ? 1 : -1);
@@ -41,14 +41,15 @@ function cardOf(row: Element | null | undefined): HTMLElement | null {
   if (!row?.isConnected) return null;
   const items = itemsOf(row);
   const last = lastCard.get(row);
-  return last && items.includes(last) ? last : items[0] ?? null;
+  if (last && items.includes(last.el)) return last.el;
+  return items[Math.min(last?.index ?? 0, items.length - 1)] ?? null;
 }
 
 /** Keep track of the focus, however it got there. */
 export function rememberCard(el: HTMLElement): void {
   const row = el.closest?.(ROW);
   if (!row) return;
-  lastCard.set(row, el);
+  lastCard.set(row, { el, index: Math.max(0, itemsOf(row).indexOf(el)) });
   lastRow = row;
 }
 

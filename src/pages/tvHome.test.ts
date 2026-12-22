@@ -3,13 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
+import { useToast } from '@/composables/useToast';
 import type { MediaItem } from '@/domain';
 import { i18n } from '@/i18n';
 
 import TvHomePage from './TvHomePage.vue';
 
 const imageUrl = vi.fn((image?: string) => (image ? `https://srv/${image}` : ''));
-vi.mock('@/composables/useBackend', () => ({ useImageUrl: () => imageUrl }));
+const setFavorite = vi.fn();
+const backend = { capabilities: { favorites: true }, userData: { setFavorite } };
+vi.mock('@/composables/useBackend', () => ({ useImageUrl: () => imageUrl, useBackend: () => ({ value: backend }) }));
 
 const home = {
   libraries: ref<unknown[]>([]), resumeItems: ref<MediaItem[]>([]), nextUpItems: ref<MediaItem[]>([]),
@@ -51,6 +54,7 @@ beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
   Element.prototype.scrollIntoView = vi.fn();
   window.history.replaceState({ position: 1, forward: null }, '');
+  setFavorite.mockResolvedValue(undefined);
   home.libraries.value = [{ id: 'lib', title: 'Films', kind: 'movies' }];
   home.resumeItems.value = [item('1', { user: { played: false, resumePositionMs: 2_700_000 } })];
   home.nextUpItems.value = [episode];
@@ -101,6 +105,61 @@ describe('TV home', () => {
     await open();
     const keys = cards().map((card) => card.attributes('data-focus-key'));
     expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  describe('actions on a held card', () => {
+    const labels = () => [...document.querySelectorAll('[role="dialog"] [data-tv-button]')].map((b) => b.textContent!.trim());
+    const choose = async (label: string) => {
+      [...document.querySelectorAll<HTMLElement>('[role="dialog"] [data-tv-button]')].find((b) => b.textContent!.trim() === label)!.click();
+      await flushPromises();
+    };
+    const hold = async (index: number) => { await cards()[index].trigger('tv-hold'); await flushPromises(); };
+    const { t } = i18n.global;
+
+    it('offers what fits the item', async () => {
+      home.latestByLibrary.value = { lib: [item('2', { kind: 'series', user: { played: true, favorite: true } })] };
+      await open();
+      await hold(0);
+      expect(labels()).toEqual([t('tv.details'), t('detail.fromStart'), t('common.markWatched'), t('audio.favoriteAdd')]);
+      await choose(t('tv.details'));
+      expect(router.currentRoute.value.fullPath).toBe('/item/1');
+      await hold(2);
+      expect(labels()).toEqual([t('tv.details'), t('common.markUnwatched'), t('audio.favoriteRemove')]);
+    });
+
+    it('hides favorites when the server has none', async () => {
+      backend.capabilities.favorites = false;
+      await open();
+      await hold(0);
+      expect(labels()).toHaveLength(3);
+      expect(labels()).not.toContain(t('audio.favoriteAdd'));
+      backend.capabilities.favorites = true;
+    });
+
+    it('plays from the start, marks as watched, adds to favorites', async () => {
+      await open();
+      const push = vi.spyOn(router, 'push');
+      await hold(0);
+      await choose(t('detail.fromStart'));
+      expect(push).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'Player', query: { startMs: '0' } }));
+      await hold(0);
+      await choose(t('common.markWatched'));
+      expect(home.markPlayed).toHaveBeenCalledWith(home.resumeItems.value[0], true);
+      await hold(0);
+      await choose(t('audio.favoriteAdd'));
+      expect(setFavorite).toHaveBeenCalledWith('1', true);
+      expect(home.resumeItems.value[0].user.favorite).toBe(true);
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
+    });
+
+    it('says when the server refuses', async () => {
+      setFavorite.mockRejectedValueOnce(new Error('500'));
+      await open();
+      await hold(0);
+      await choose(t('audio.favoriteAdd'));
+      expect(home.resumeItems.value[0].user.favorite).toBeFalsy();
+      expect(useToast().toasts.value.map((toast) => toast.message)).toContain(t('audio.favoriteFailed'));
+    });
   });
 
   it('offers to retry after an error', async () => {

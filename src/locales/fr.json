@@ -517,6 +517,7 @@
   "tv": {
     "retry": "Réessayer",
     "emptyHome": "Rien à regarder pour l'instant. Ajoutez des films ou des séries sur votre serveur.",
-    "offline": "Pas de connexion. Vela se rechargera au retour du réseau."
+    "offline": "Pas de connexion. Vela se rechargera au retour du réseau.",
+    "details": "Voir la fiche"
   }
 }

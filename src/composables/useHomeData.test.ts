@@ -73,6 +73,17 @@ describe('useHomeData', () => {
     expect(ids(useHomeStore().snapshot!.resumeItems)).toEqual(['b']);
   });
 
+  it('can also mark an item as not watched, which stays where it is', async () => {
+    const home = await open();
+    const recent = home.latestByLibrary.value.lib[0];
+    await home.markPlayed(recent);
+    expect(recent.user.played).toBe(true);
+    await home.markPlayed(recent, false);
+    expect(setPlayed).toHaveBeenLastCalledWith('new', false);
+    expect(recent.user.played).toBe(false);
+    expect(ids(home.latestByLibrary.value.lib)).toEqual(['new']);
+  });
+
   it('reports a failed load only when there is nothing to show', async () => {
     refresh.mockRejectedValue(new Error('down'));
     const home = await open();

@@ -230,11 +230,11 @@ describe('OK on a card', () => {
   });
 });
 
-describe('a dialog shown while nothing has the focus', () => {
+describe('a dialog that does not take the focus itself', () => {
   const DIALOG = '<div role="dialog" data-state="open" id="dialog"><button id="yes">y</button></div>';
-  const settle = () => new Promise((resolve) => { setTimeout(resolve); });
+  const settle = () => new Promise((resolve) => { setTimeout(resolve, 10); });
 
-  it('gets it, and leaves it to the cards when it closes', async () => {
+  it('gets it when nothing has it, and leaves it to the cards when it closes', async () => {
     open(PAGE);
     document.body.insertAdjacentHTML('beforeend', DIALOG);
     await settle();
@@ -244,12 +244,28 @@ describe('a dialog shown while nothing has the focus', () => {
     expect(focused()).toBe('a1');
   });
 
-  it('does not take it from a card', async () => {
+  it('takes it from a card, then gives it back', async () => {
     open(PAGE);
     focus('a2');
     document.body.insertAdjacentHTML('beforeend', DIALOG);
     await settle();
+    expect(focused()).toBe('yes');
+    document.getElementById('dialog')!.remove();
+    await settle();
     expect(focused()).toBe('a2');
+  });
+
+  it('leaves it where it is inside the dialog, or in a dropdown opened from it', async () => {
+    open(PAGE);
+    document.body.insertAdjacentHTML('beforeend', DIALOG.replace('</div>', '<button id="no">n</button></div>'));
+    focus('no');
+    await settle();
+    expect(focused()).toBe('no');
+    document.body.insertAdjacentHTML('beforeend', '<div role="menu" data-state="open" id="menu"><button id="entry">e</button></div>');
+    focus('entry');
+    await settle();
+    expect(focused()).toBe('entry');
+    document.getElementById('menu')!.remove();
     document.getElementById('dialog')!.remove();
   });
 });

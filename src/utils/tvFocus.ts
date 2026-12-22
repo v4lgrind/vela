@@ -67,10 +67,13 @@ export const isPopupOpen = () => isDropdownOpen() || document.querySelector(OPEN
 
 const topDialog = () => [...document.querySelectorAll(OPEN_DIALOG)].pop();
 
-/** First element of the open dialog, if there is one. */
-export function openDialogEntry(): HTMLElement | null {
+/** Where the focus must go after a dialog opened without taking it, or closed without giving it back; null if it is fine. */
+export function strayFocusTarget(): HTMLElement | null {
+  if (isDropdownOpen()) return null;
+  const focused = document.activeElement;
   const dialog = topDialog();
-  return dialog ? itemsOf(dialog)[0] ?? null : null;
+  if (dialog) return dialog.contains(focused) ? null : itemsOf(dialog)[0] ?? null;
+  return focused === document.body ? currentCard() : null;
 }
 
 export const isInMenu = (el: Element | null) => Boolean(el?.closest(MENU));

@@ -53,12 +53,13 @@ function playAction(item: MediaItem): Action[] {
   }];
 }
 
-function watchedAction(item: MediaItem): Action {
+function watchedAction(item: MediaItem): Action[] {
+  if (props.offline) return [];
   const { played } = item.user;
-  return {
+  return [{
     key: 'watched', label: t(played ? 'common.markUnwatched' : 'common.markWatched'), icon: Check,
     run: () => props.setWatched(item, !played).catch((e) => fail(e, 'detail.watchedFailed')),
-  };
+  }];
 }
 
 function favoriteAction(item: MediaItem): Action[] {
@@ -77,7 +78,7 @@ const actions = computed<Action[]>(() => {
   return [
     { key: 'details', label: t('tv.details'), icon: Info, run: () => router.push({ name: 'ItemDetails', params: { id: item.id } }) },
     ...playAction(item),
-    watchedAction(item),
+    ...watchedAction(item),
     ...favoriteAction(item),
   ];
 });

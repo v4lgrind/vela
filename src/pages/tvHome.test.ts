@@ -139,11 +139,11 @@ describe('TV home', () => {
       backend.capabilities.favorites = true;
     });
 
-    it('needs the server for the favorites', async () => {
+    it('hides what needs the server when offline', async () => {
       home.isOffline.value = true;
       await open();
       await hold(0);
-      expect(labels()).not.toContain(t('audio.favoriteAdd'));
+      expect(labels()).toEqual([t('tv.details'), t('detail.fromStart')]);
     });
 
     it('goes to the next card when the title marked as watched leaves the row', async () => {
@@ -155,6 +155,8 @@ describe('TV home', () => {
       await vi.runAllTimersAsync();
       expect(document.activeElement).toBe(cards()[0].element);
       expect(focusedText()).toContain('Film 4');
+      // The next episode to watch comes from the server.
+      expect(home.loadMedia).toHaveBeenCalled();
     });
 
     it('plays from the start, marks as watched, adds to favorites', async () => {
@@ -219,6 +221,11 @@ describe('TV home', () => {
     home.isOffline.value = true;
     await nextTick();
     expect(wrapper.text()).toContain(i18n.global.t('tv.offline'));
+  });
+
+  it('refreshes at each opening: a title may have been watched elsewhere in the app', async () => {
+    await open();
+    expect(markStale).toHaveBeenCalledOnce();
   });
 
   it('refreshes when the app comes back to the screen', async () => {

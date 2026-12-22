@@ -14,7 +14,7 @@ appId: cloud.valgrind.vela
 - pressKey: Remote Dpad Right
 - pressKey: Remote Dpad Right
 - copyTextFrom:
-    text: "(E2E|Filler|Alpha).*"
+    text: ".+"
     focused: true
 - evalScript: ${output.card = maestro.copiedText}
 # OK ouvre la fiche, Retour ramène à la même carte.

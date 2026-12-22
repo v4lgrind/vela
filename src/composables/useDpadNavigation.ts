@@ -1,6 +1,6 @@
 import { onMounted, onUnmounted } from 'vue';
 
-import { currentCard, DIRECTIONS, FOCUSABLE, isDropdownOpen, openDialogEntry, rememberCard, revealCard, tvTarget } from '@/utils/tvFocus';
+import { DIRECTIONS, FOCUSABLE, isDropdownOpen, rememberCard, revealCard, strayFocusTarget, tvTarget } from '@/utils/tvFocus';
 
 import { usePlatform } from './usePlatform';
 
@@ -105,10 +105,12 @@ export function useDpadNavigation() {
 
   const onFocusIn = (e: FocusEvent) => rememberCard(e.target as HTMLElement);
 
-  /** Dialogs come and go as children of `<body>`: one opened or closed with nothing focused would leave OK without effect. */
+  /**
+   * Dialogs come and go as children of `<body>`. Most move the focus themselves, hence the wait; drawers do not,
+   * and OK would act on the card behind them.
+   */
   const dialogs = new MutationObserver(() => {
-    if (document.activeElement !== document.body) return;
-    (openDialogEntry() ?? currentCard())?.focus({ preventScroll: true });
+    setTimeout(() => strayFocusTarget()?.focus({ preventScroll: true }));
   });
 
   function handleKeydown(e: KeyboardEvent) {

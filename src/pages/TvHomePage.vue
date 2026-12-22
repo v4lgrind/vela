@@ -26,7 +26,7 @@
       </div>
     </div>
 
-    <TvItemActions :item="held" :offline="isOffline" :set-watched="markPlayed" :set-favorite="setFavorite" @close="held = null" />
+    <TvItemActions :item="held" :offline="isOffline" :set-watched="setWatched" :set-favorite="setFavorite" @close="held = null" />
   </div>
 </template>
 
@@ -86,13 +86,18 @@ function open(row: Row, item: MediaItem) {
 
 useTvFocusRestore(computed(() => hasCards.value || !isLoading.value));
 
-// A television app stays open for days, and has no refresh button.
-function onVisible() {
-  // After an error, useHomeData already retries by itself.
-  if (document.visibilityState === 'hidden' || error.value) return;
+// No refresh button on television: fresh data loads behind the saved home at each opening, when the app
+// comes back to the screen (it stays open for days), and after a change (the next episode to watch).
+homeStore.markStale();
+function refresh() {
   homeStore.markStale();
   void loadMedia();
 }
+function onVisible() {
+  // After an error, useHomeData already retries by itself.
+  if (document.visibilityState !== 'hidden' && !error.value) refresh();
+}
+const setWatched = (item: MediaItem, played: boolean) => markPlayed(item, played).then(refresh);
 onMounted(() => document.addEventListener('visibilitychange', onVisible));
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', onVisible);

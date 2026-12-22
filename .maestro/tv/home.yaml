@@ -100,7 +100,7 @@ appId: cloud.valgrind.vela
 # Tri : le panneau prend le focus, OK choisit.
 - pressKey: Remote Dpad Up
 - repeat:
-    times: 3
+    times: 2
     commands:
       - pressKey: Remote Dpad Right
 - extendedWaitUntil:

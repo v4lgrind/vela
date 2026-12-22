@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col h-dvh bg-background">
-    <!-- Header: pill search field + cancel -->
+    <!-- Header: pill search field + cancel (the remote has its own Back button) -->
     <div class="flex items-center gap-2.5 px-gutter pb-3 md:px-gutter-wide"
       style="padding-top: calc(12px + var(--sat, env(safe-area-inset-top, 0px)))">
       <div data-tv-field class="flex-1 flex items-center gap-2.5 bg-surface border border-border-default rounded-2xl px-4 py-3 focus-within:border-accent-purple transition-colors">
@@ -15,7 +15,7 @@
           @keydown.esc="router.back()"
         />
       </div>
-      <Button variant="link" class="shrink-0 px-1 font-semibold text-accent-purple" @click="router.back()">
+      <Button v-if="!isTv" variant="link" class="shrink-0 px-1 font-semibold text-accent-purple" @click="router.back()">
         {{ t('common.cancel') }}
       </Button>
     </div>

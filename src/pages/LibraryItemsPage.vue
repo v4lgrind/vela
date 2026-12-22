@@ -45,7 +45,7 @@
       </button>
       <div v-else class="flex-1" />
 
-      <Button v-if="!showSongList" variant="ghost" size="icon" class="shrink-0 rounded-full" :aria-label="t('library.toggleView')" @click="toggleViewMode">
+      <Button v-if="!showSongList && !isTv" variant="ghost" size="icon" class="shrink-0 rounded-full" :aria-label="t('library.toggleView')" @click="toggleViewMode">
         <List v-if="viewMode === 'grid'" class="size-5" />
         <LayoutGrid v-else class="size-5" />
       </Button>
@@ -57,6 +57,8 @@
           {{ activeFilterCount }}
         </span>
       </Button>
+      <!-- Last: nothing to reach beyond it, the arrows would change the view on the way. -->
+      <ViewSwitch v-if="!showSongList && isTv" :view-mode="viewMode" @view="setViewMode" />
     </section>
     <p v-if="isOffline" class="-mt-2 mb-3 text-caption text-text-muted">{{ t('library.offlineLocked') }}</p>
 
@@ -306,8 +308,10 @@ import AlphaIndex from '@/components/AlphaIndex.vue';
 import LibraryTable from '@/components/library/LibraryTable.vue';
 import LibraryToolbar from '@/components/library/LibraryToolbar.vue';
 import SongTable from '@/components/library/SongTable.vue';
+import ViewSwitch from '@/components/library/ViewSwitch.vue';
 import { useDesktopLayout } from '@/composables/useDesktopLayout';
 import { useSongFavorite } from '@/composables/useSongFavorite';
+import { usePlatform } from '@/composables/usePlatform';
 import { useTvFocusRestore, useTvItem } from '@/composables/useTvFocusRestore';
 import { formatDuration } from '@/i18n/format';
 import { Play, Check, Download as DownloadIcon, Loader2, SlidersHorizontal, LayoutGrid, List, Shuffle, EyeOff, Heart, Star, WifiOff } from 'lucide-vue-next';
@@ -789,6 +793,7 @@ async function toggleWatched(item: MediaItem) {
 }
 
 const tvItem = useTvItem();
+const { isTv } = usePlatform();
 useTvFocusRestore(computed(() => !loading.value));
 
 // Kept alive by App.vue: going back from something opened here keeps the list

@@ -39,6 +39,11 @@ describe('SearchPage on television', () => {
     expect(document.activeElement?.id).toBe('menu');
   });
 
+  it.each([[true, false], [false, true]])('has a Cancel button only without a remote (television: %s)', async (isTv, shown) => {
+    platform.isTv = isTv;
+    expect((await open()).text().includes(i18n.global.t('common.cancel'))).toBe(shown);
+  });
+
   it.each([[true, 'on'], [false, 'off']])('applies the filter the arrows reach (television: %s)', async (isTv, state) => {
     platform.isTv = isTv;
     const wrapper = await open();

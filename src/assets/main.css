@@ -275,6 +275,18 @@ a:focus-visible {
   border-radius: 8px;
 }
 
+/* Television: what has the focus must be obvious from the sofa. */
+[data-tv-menu] a:focus,
+[data-tv-button]:focus {
+  outline: none;
+  border-radius: 10px;
+  background: var(--color-text-heading);
+  color: var(--color-background);
+}
+[data-tv-card]:focus {
+  outline: none;
+}
+
 /* Scrollbar hide utility */
 @utility scrollbar-hide {
   scrollbar-width: none;

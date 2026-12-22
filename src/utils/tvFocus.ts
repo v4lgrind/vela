@@ -60,7 +60,12 @@ export function currentCard(): HTMLElement | null {
 /** Dropdowns and selects move their own focus. */
 export const isDropdownOpen = () => document.querySelector(OPEN_DROPDOWN) !== null;
 
-function menuEntry(): HTMLElement | null {
+/** A dialog, dropdown or select is open: Back closes it. */
+export const isPopupOpen = () => isDropdownOpen() || document.querySelector(OPEN_DIALOG) !== null;
+
+export const isInMenu = (el: Element | null) => Boolean(el?.closest(MENU));
+
+export function menuEntry(): HTMLElement | null {
   const menu = document.querySelector(MENU);
   const items = menu ? itemsOf(menu) : [];
   return items.find((el) => el.getAttribute('aria-current') === 'page') ?? items[0] ?? null;
@@ -101,8 +106,9 @@ export function tvTarget(focused: Element | null, direction: Direction): HTMLEle
   return currentCard() ?? undefined;
 }
 
-/** Bring a card to its resting place (its scroll margins); no animation while a key is held. */
+/** Bring a card to its resting place (its scroll margins); no animation while a key is held. Menu entries barely move. */
 export function revealCard(el: HTMLElement, held = false): void {
   const still = held || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  el.scrollIntoView({ behavior: still ? 'instant' : 'smooth', block: 'start', inline: 'start' });
+  const place = isInMenu(el) ? 'nearest' : 'start';
+  el.scrollIntoView({ behavior: still ? 'instant' : 'smooth', block: place, inline: place });
 }

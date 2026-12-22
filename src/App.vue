@@ -97,6 +97,7 @@ function applyTheme(preference: 'dark' | 'light' | 'system') {
   // A bright screen has no place in a dark living room.
   const scheme = isTv ? 'dark' : preference;
   const html = document.documentElement;
+  html.toggleAttribute('data-tv', isTv);
   if (scheme === 'light') {
     html.classList.add('light');
     updateStatusBar(false);

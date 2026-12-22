@@ -1,6 +1,6 @@
 import { onMounted, onUnmounted } from 'vue';
 
-import { DIRECTIONS, FOCUSABLE, isDropdownOpen, rememberCard, revealCard, strayFocusTarget, tvTarget } from '@/utils/tvFocus';
+import { type Direction, DIRECTIONS, FOCUSABLE, isDropdownOpen, isInMenu, menuEntry, rememberCard, revealCard, strayFocusTarget, tvTarget } from '@/utils/tvFocus';
 
 import { usePlatform } from './usePlatform';
 
@@ -9,9 +9,9 @@ function getCenter(el: Element) {
   return { x: r.left + r.width / 2, y: r.top + r.height / 2, rect: r };
 }
 
-function findNext(focused: Element, direction: 'up' | 'down' | 'left' | 'right'): HTMLElement | null {
+function findNext(focused: Element, direction: Direction, accepts = (_el: HTMLElement) => true): HTMLElement | null {
   const candidates = Array.from(document.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-    (el) => el !== focused && !el.closest('[aria-hidden="true"]') && isVisible(el)
+    (el) => el !== focused && !el.closest('[aria-hidden="true"]') && isVisible(el) && accepts(el)
   );
 
   const { x: fx, y: fy, rect: fr } = getCenter(focused);
@@ -42,6 +42,25 @@ function findNext(focused: Element, direction: 'up' | 'down' | 'left' | 'right')
   if (!scored.length) return null;
   scored.sort((a, b) => a.score - b.score);
   return scored[0].el;
+}
+
+/** Same column (up, down) or same row (left, right) as the focused element. */
+function isAligned(focused: Element, el: Element, direction: Direction): boolean {
+  const a = focused.getBoundingClientRect();
+  const b = el.getBoundingClientRect();
+  return direction === 'up' || direction === 'down'
+    ? b.left < a.right && b.right > a.left
+    : b.top < a.bottom && b.bottom > a.top;
+}
+
+/**
+ * Television pages without rows: along the column or the row first, else the nearest element. The menu only opens
+ * with left, when nothing is left of the focus. Buttons that only show under a mouse pointer are skipped.
+ */
+function findNextOnTv(focused: Element, direction: Direction): HTMLElement | null {
+  const inPage = (el: HTMLElement) => !isInMenu(el) && (el.checkVisibility?.({ opacityProperty: true }) ?? true);
+  const aligned = findNext(focused, direction, (el) => inPage(el) && isAligned(focused, el, direction));
+  return aligned ?? (direction === 'left' ? menuEntry() : findNext(focused, direction, inPage));
 }
 
 function isVisible(el: HTMLElement): boolean {
@@ -124,7 +143,7 @@ export function useDpadNavigation() {
 
     const focused = document.activeElement as HTMLElement;
 
-    let dir: 'up' | 'down' | 'left' | 'right' | null = null;
+    let dir: Direction | null = null;
     switch (e.key) {
       case 'ArrowRight': dir = 'right'; break;
       case 'ArrowLeft':  dir = 'left';  break;
@@ -133,7 +152,7 @@ export function useDpadNavigation() {
     }
 
     if (dir) {
-      const next = focused ? findNext(focused, dir) : null;
+      const next = focused ? (isTv ? findNextOnTv : findNext)(focused, dir) : null;
       if (next) {
         e.preventDefault();
         next.focus();

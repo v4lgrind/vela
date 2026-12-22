@@ -31,7 +31,7 @@
 
 1. Focus, menu, home.
 2. TV player.
-3. Libraries, detail pages, search. `LibraryItemsPage` is under `keep-alive`: `useTvFocusRestore` needs `onActivated` there. Hide tracks in search: nothing on TV can stop them. Detail pages opened from a library need their menu entry marked as current.
+3. Libraries, detail pages, search. `LibraryItemsPage` is under `keep-alive`: it uses `useTvKeptFocus`. Hide tracks in search: nothing on TV can stop them. Detail pages opened from a library need their menu entry marked as current.
 4. Sign-in, accounts, settings, README / PRODUCT.md / DESIGN.md.
 
 Until lot 4, screens not redesigned yet keep the tablet layout, with today's nearest-element focus.

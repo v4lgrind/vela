@@ -1,16 +1,15 @@
-# Accueil TV, à la télécommande : focus, rangées, menu, fiche et Retour.
+# Accueil TV, à la télécommande : focus, rangées, menu, fiche, Retour et bibliothèque.
 # La connexion se fait encore au toucher (écran TV au lot 4).
+# Serveur neuf : ni « Reprendre » ni « À suivre », l'accueil commence par les films ajoutés.
 appId: cloud.valgrind.vela
 ---
 - runFlow: ../_subflows/login.yaml
-# Le focus arrive tout seul sur la première carte (« À suivre »).
+# Le focus arrive tout seul sur la première carte.
 - extendedWaitUntil:
     visible:
-      text: "E2E Show.*"
+      text: "Filler.*"
       focused: true
     timeout: 20000
-# Rangée suivante (ajouts récents), troisième carte.
-- pressKey: Remote Dpad Down
 - pressKey: Remote Dpad Right
 - pressKey: Remote Dpad Right
 - copyTextFrom:
@@ -28,8 +27,8 @@ appId: cloud.valgrind.vela
       text: "${output.card}"
       focused: true
     timeout: 20000
-# Retour à la première rangée, menu depuis sa première carte, puis de nouveau la carte.
-- pressKey: Remote Dpad Up
+# Rangée suivante, menu depuis sa première carte, puis de nouveau la carte.
+- pressKey: Remote Dpad Down
 - extendedWaitUntil:
     visible:
       text: "E2E Show.*"
@@ -45,5 +44,20 @@ appId: cloud.valgrind.vela
 - extendedWaitUntil:
     visible:
       text: "E2E Show.*"
+      focused: true
+    timeout: 10000
+# Bibliothèque ouverte depuis le menu : bas mène aux affiches, pas au menu.
+- pressKey: Remote Dpad Left
+- pressKey: Remote Dpad Down
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: "Downloaded"
+    timeout: 20000
+- pressKey: Remote Dpad Down
+- pressKey: Remote Dpad Down
+- pressKey: Remote Dpad Down
+- extendedWaitUntil:
+    visible:
+      text: "Alpha Test.*"
       focused: true
     timeout: 10000

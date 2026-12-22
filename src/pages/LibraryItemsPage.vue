@@ -306,6 +306,7 @@ import LibraryToolbar from '@/components/library/LibraryToolbar.vue';
 import SongTable from '@/components/library/SongTable.vue';
 import { useDesktopLayout } from '@/composables/useDesktopLayout';
 import { useSongFavorite } from '@/composables/useSongFavorite';
+import { useTvKeptFocus } from '@/composables/useTvKeptFocus';
 import { formatDuration } from '@/i18n/format';
 import { Play, Check, Download as DownloadIcon, Loader2, SlidersHorizontal, LayoutGrid, List, Shuffle, EyeOff, Heart, Star, WifiOff } from 'lucide-vue-next';
 import { useOfflineStore } from '@/store/offline-store';
@@ -787,6 +788,7 @@ async function toggleWatched(item: MediaItem) {
 
 // Kept alive by App.vue: going back from something opened here keeps the list
 // as it was; arriving from anywhere else (or after a failed load) reloads it.
+useTvKeptFocus();
 const DRILL_DOWN_ROUTES = ['ItemDetails', 'libraryItem', 'PersonDetail', 'Player'];
 let reloadOnReturn = false;
 onBeforeRouteLeave((to) => {

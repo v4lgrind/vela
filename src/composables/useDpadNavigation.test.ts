@@ -170,6 +170,50 @@ describe('remote navigation on a television', () => {
   });
 });
 
+describe('a page without rows on a television', () => {
+  /** jsdom has no layout: [x, y, width, height] of each element, as on the library page. */
+  const BOXES: Record<string, [number, number, number, number]> = {
+    search: [12, 102, 48, 46], home: [12, 154, 48, 46],
+    filter: [96, 57, 120, 40], play: [120, 250, 28, 28], film1: [96, 120, 150, 225], film2: [262, 120, 150, 225],
+    film3: [96, 390, 150, 225], letter: [420, 360, 30, 20], film4: [262, 390, 150, 225],
+  };
+  beforeEach(() => {
+    open(`<nav data-tv-menu><a href="#s" id="search">s</a><a href="#h" id="home" aria-current="page">h</a></nav>
+      ${Object.keys(BOXES).slice(2).map((id) => `<button id="${id}">${id}</button>`).join('')}`);
+    for (const [id, box] of Object.entries(BOXES)) {
+      const el = document.getElementById(id)!;
+      Object.defineProperty(el, 'offsetParent', { value: document.body });
+      el.getBoundingClientRect = () => new DOMRect(...box);
+      // The play button only shows under a mouse pointer.
+      el.checkVisibility = (options) => id !== 'play' || !options?.opacityProperty;
+    }
+  });
+
+  it('goes down to the posters, never to the menu or to an invisible button', () => {
+    focus('filter');
+    press('ArrowDown');
+    expect(focused()).toBe('film1');
+    press('ArrowUp');
+    expect(focused()).toBe('filter');
+  });
+
+  it('stays in the same column when something else is closer', () => {
+    focus('film2');
+    press('ArrowDown');
+    expect(focused()).toBe('film4');
+  });
+
+  it('opens the menu with left, from the first column only', () => {
+    focus('film4');
+    press('ArrowLeft');
+    expect(focused()).toBe('film3');
+    press('ArrowLeft');
+    expect(focused()).toBe('home');
+    press('ArrowRight');
+    expect(focused()).toBe('film1');
+  });
+});
+
 describe('OK on a card', () => {
   const CARD = '<div data-tv-row><button id="card" data-tv-card>c</button><button id="plain">p</button></div>';
   const click = vi.fn();

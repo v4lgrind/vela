@@ -276,6 +276,12 @@ a:focus-visible {
 }
 
 /* Television: what has the focus must be obvious from the sofa. */
+/* Pages without rows: the ring goes inside, posters and screen edges would cut it. The margin shows the title below. */
+:where(html[data-tv]) :is([tabindex="0"], button, a):focus-visible {
+  outline-width: 4px;
+  outline-offset: -4px;
+  scroll-margin-block: 56px;
+}
 [data-tv-menu] a:focus,
 [data-tv-button]:focus {
   outline: none;

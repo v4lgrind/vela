@@ -111,12 +111,12 @@
                             </button>
 
                             <!-- Bulk download Season / Series -->
-                            <button v-if="item.kind === 'season'" @click="openBulkDialog('season')"
+                            <button v-if="item.kind === 'season' && !isTv" @click="openBulkDialog('season')"
                                 :aria-label="t('detail.bulkTitle', { name: item.title })"
                                 class="flex items-center justify-center size-[50px] rounded-2xl xl:rounded-full bg-surface border border-border-default text-text-heading xl:border-transparent xl:bg-text-heading/12 xl:backdrop-blur-md xl:hover:bg-text-heading/20 active:scale-95 transition cursor-pointer">
                                 <DownloadIcon class="size-5" />
                             </button>
-                            <button v-if="item.kind === 'series'" @click="openBulkDialog('series')"
+                            <button v-if="item.kind === 'series' && !isTv" @click="openBulkDialog('series')"
                                 :aria-label="t('detail.bulkTitle', { name: item.title })"
                                 class="flex items-center justify-center size-[50px] rounded-2xl xl:rounded-full bg-surface border border-border-default text-text-heading xl:border-transparent xl:bg-text-heading/12 xl:backdrop-blur-md xl:hover:bg-text-heading/20 active:scale-95 transition cursor-pointer">
                                 <DownloadIcon class="size-5" />
@@ -297,7 +297,7 @@
                 <Section v-if="desktop && item.kind === 'series' && seasons.length" :title="t('detail.episodesTitle')">
                     <template #actions>
                         <!-- Tied to the season on screen (not the tab being loaded): never queues the wrong season -->
-                        <button v-if="shownSeason && seasonLeftToDownload" type="button" @click="openBulkDialog('season')"
+                        <button v-if="shownSeason && seasonLeftToDownload && !isTv" type="button" @click="openBulkDialog('season')"
                             class="inline-flex min-h-11 items-center gap-1.5 px-1 text-caption font-medium text-accent-purple transition-colors hover:text-accent-purple-light cursor-pointer">
                             {{ shownSeason.seasonNumber ? t('detail.downloadSeason', { n: shownSeason.seasonNumber }) : t('detail.downloadSeasonNamed', { name: shownSeason.title }) }}
                             <DownloadIcon class="size-4" :stroke-width="1.8" aria-hidden="true" />
@@ -390,7 +390,7 @@
                                             :title="t('detail.downloading', { percent: downloadStore.getTask(ep.id)?.progress ?? 0 })">
                                             <Loader2 class="size-3.5 animate-spin" />
                                         </span>
-                                        <button v-else
+                                        <button v-else-if="!isTv"
                                             @click.stop="handleEpisodeDownload(ep)"
                                             class="flex size-10 items-center justify-center rounded-full bg-surface-hover text-text-muted hover:bg-surface-raised hover:text-text-heading transition-all active:scale-95 cursor-pointer"
                                             :aria-label="t('detail.download')">
@@ -662,6 +662,7 @@ const { toggle: toggleSongFavorite } = useSongFavorite();
 const { showError } = toast;
 
 const loading = ref(true);
+// Television: no downloads, and the remote has its own Back button.
 const { isTv } = usePlatform();
 const tvItem = useTvItem();
 useTvFocusRestore(computed(() => !loading.value));
@@ -1277,7 +1278,7 @@ const fileSizeHuman = computed(() => formatBytes(firstSource.value?.sizeBytes));
 const DOWNLOADABLE_KINDS = new Set<MediaItem['kind']>(['movie', 'episode', 'track', 'album']);
 
 function canDownload(media: MediaItem | null): boolean {
-    return !!media && DOWNLOADABLE_KINDS.has(media.kind) && (session.backend?.capabilities.downloads ?? false);
+    return !isTv && !!media && DOWNLOADABLE_KINDS.has(media.kind) && (session.backend?.capabilities.downloads ?? false);
 }
 
 // A server can't serve an album as one file: an album download is its tracks.

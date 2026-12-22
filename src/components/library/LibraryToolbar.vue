@@ -1,7 +1,7 @@
 <template>
   <!-- Desktop library toolbar: filters on the left, sort and view on the right. Phones use the chips and the sheet. -->
   <div class="sticky top-[var(--sat,env(safe-area-inset-top,0px))] z-10 -mx-1 mb-4 flex items-center gap-2 bg-background px-1 py-3">
-    <Toggle variant="outline" :model-value="downloaded || offline" :disabled="offline" @update:model-value="emit('toggleDownloaded')">
+    <Toggle v-if="!isTv" variant="outline" :model-value="downloaded || offline" :disabled="offline" @update:model-value="emit('toggleDownloaded')">
       <WifiOff v-if="offline" :stroke-width="1.8" /><DownloadIcon v-else :stroke-width="1.8" /> {{ t('library.downloaded') }}
     </Toggle>
     <Toggle v-if="music" variant="outline" :model-value="favorites" @update:model-value="emit('toggleFavorites')">
@@ -78,6 +78,7 @@ import { useI18n } from 'vue-i18n';
 import { MENU_CONTENT_CLASS, MENU_ITEM_CLASS, menuCollisionPadding } from '@/components/music/musicActionView';
 import { Button } from '@/components/ui/button';
 import { Toggle, toggleVariants } from '@/components/ui/toggle';
+import { usePlatform } from '@/composables/usePlatform';
 import type { SortField } from '@/domain';
 import { cn } from '@/lib/utils';
 import { genresLabel, SORT_OPTIONS, sortLabel } from '@/utils/libraryView';
@@ -98,6 +99,8 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+// Nothing is downloaded on television.
+const { isTv } = usePlatform();
 
 // cn() merges the base and outline radii, as the Toggle component does.
 const chip = cn(toggleVariants({ variant: 'outline' }));

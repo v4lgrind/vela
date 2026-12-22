@@ -103,6 +103,13 @@ describe('LibraryToolbar', () => {
     expect(bar.emitted('view')).toEqual([['list']]);
   });
 
+  it('television: no Téléchargés, nothing is downloaded there', () => {
+    platform.isTv = true;
+    const bar = mountToolbar();
+    expect(button(bar, t('library.downloaded'))).toBeUndefined();
+    expect(button(bar, t('library.unwatched'))).toBeDefined();
+  });
+
   it.each([[true, [['list']]], [false, undefined]])('view switch follows the arrows, without OK (television: %s)', async (isTv, emitted) => {
     platform.isTv = isTv;
     vi.useFakeTimers();

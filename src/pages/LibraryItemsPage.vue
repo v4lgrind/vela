@@ -27,7 +27,7 @@
 
     <!-- Phones and tablets: quick toggle, active filters summary, view mode, sort & filter sheet -->
     <section v-else-if="!showCharts" class="mb-4 flex items-center gap-2">
-      <Toggle variant="outline" class="shrink-0 gap-1.5" :model-value="localMode" :disabled="isOffline"
+      <Toggle v-if="!isTv" variant="outline" class="shrink-0 gap-1.5" :model-value="localMode" :disabled="isOffline"
         @update:model-value="toggleDownloaded">
         <WifiOff v-if="isOffline" /><DownloadIcon v-else /> {{ t('library.downloaded') }}
       </Toggle>
@@ -60,7 +60,7 @@
       <!-- Last: nothing to reach beyond it, the arrows would change the view on the way. -->
       <ViewSwitch v-if="!showSongList && isTv" :view-mode="viewMode" @view="setViewMode" />
     </section>
-    <p v-if="isOffline" class="-mt-2 mb-3 text-caption text-text-muted">{{ t('library.offlineLocked') }}</p>
+    <p v-if="isOffline" class="-mt-2 mb-3 text-caption text-text-muted">{{ t(isTv ? 'tv.offline' : 'library.offlineLocked') }}</p>
 
     <Drawer v-model:open="sheetOpen" :should-scale-background="false">
       <DrawerContent class="max-h-[85dvh] border-border-default bg-surface md:mx-auto md:max-w-xl">
@@ -264,7 +264,7 @@
       </ul>
 
       <p v-if="error && !items.length" class="py-12 text-center text-body text-error">{{ error }}</p>
-      <p v-if="!loading && !error && !items.length" class="py-12 text-center text-body text-text-muted">{{ t('library.empty') }}</p>
+      <p v-if="!loading && !error && !items.length && !(isTv && isOffline)" class="py-12 text-center text-body text-text-muted">{{ t('library.empty') }}</p>
 
       <!-- A-Z Quick Jump Sidebar -->
       <AlphaIndex v-if="showIndex" :letters="alphabet" :active="nameStartsWith" @select="jumpToLetter" />
@@ -397,6 +397,8 @@ const isMusicLibrary = computed(() => currentLibrary.value.kind === 'music');
 // "Téléchargés": list only downloaded media, built from the device (forced on offline).
 const metadataCache = useMetadataCacheStore();
 const { artworkUrl, preload } = useOfflineArtwork();
+// Nothing is downloaded on television.
+const { isTv } = usePlatform();
 const downloadedOnly = ref(false);
 const isOffline = computed(() => !offlineStore.isFullyOnline);
 const localMode = computed(() => downloadedOnly.value || isOffline.value);
@@ -546,7 +548,7 @@ function restoreLibraryState() {
       if (Array.isArray(state.selectedGenres)) selectedGenres.value = state.selectedGenres.filter((g) => typeof g === 'string');
       if (typeof state.nameStartsWith === 'string') nameStartsWith.value = state.nameStartsWith;
       if (MUSIC_TABS.some((t) => t.value === state.musicTab)) musicTab.value = state.musicTab!;
-      downloadedOnly.value = state.downloadedOnly === true;
+      downloadedOnly.value = state.downloadedOnly === true && !isTv;
     }
   } catch (e) {
     logger.warn('Failed to restore library state', e);
@@ -793,7 +795,6 @@ async function toggleWatched(item: MediaItem) {
 }
 
 const tvItem = useTvItem();
-const { isTv } = usePlatform();
 useTvFocusRestore(computed(() => !loading.value));
 
 // Kept alive by App.vue: going back from something opened here keeps the list

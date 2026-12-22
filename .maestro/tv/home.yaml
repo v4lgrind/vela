@@ -99,10 +99,7 @@ appId: cloud.valgrind.vela
     timeout: 10000
 # Tri : le panneau prend le focus, OK choisit.
 - pressKey: Remote Dpad Up
-- repeat:
-    times: 2
-    commands:
-      - pressKey: Remote Dpad Right
+- pressKey: Remote Dpad Right
 - extendedWaitUntil:
     visible:
       text: "Sort and filter"

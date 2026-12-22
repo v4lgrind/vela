@@ -112,8 +112,8 @@
         </div>
       </section>
 
-      <!-- Connectivity -->
-      <section class="mb-7">
+      <!-- Connectivity: offline mode plays downloads, there are none on television -->
+      <section v-if="!isTv" class="mb-7">
         <p class="settings-label">{{ t('settings.connectivity') }}</p>
         <div class="settings-card">
           <label class="flex min-h-12 items-center gap-3 px-4 py-3.5">
@@ -156,12 +156,14 @@ import { AppPage, ListRow, PageHeader } from '@/components/layout';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ChevronRight, LogOut, Server, Palette, MonitorPlay, Music, Users, AudioLines } from 'lucide-vue-next';
+import { usePlatform } from '@/composables/usePlatform';
 import { useTvFocusRestore } from '@/composables/useTvFocusRestore';
 import { usePreferencesStore } from '@/store/preferences-store';
 import { useAppUpdateStore } from '@/store/app-update-store';
 import AppUpdateSettings from '@/components/update/AppUpdateSettings.vue';
 import { useSessionStore } from '@/store/session-store';
 
+const { isTv } = usePlatform();
 useTvFocusRestore(ref(true));
 const { t } = useI18n();
 const router = useRouter();

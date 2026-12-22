@@ -26,6 +26,8 @@ export interface AirPlayPluginInterface {
   cancelPairing(): Promise<void>;
   addListener(event: 'devicesChanged', handler: (e: { devices: AirPlayDevice[] }) => void): Promise<PluginListenerHandle>;
   addListener(event: 'stateChange', handler: (e: { state: AirPlayState; deviceName?: string; error?: string }) => void): Promise<PluginListenerHandle>;
+  /** Diagnostic lines, for the debug log page */
+  addListener(event: 'log', handler: (e: { message: string }) => void): Promise<PluginListenerHandle>;
   addListener(event: 'pairingDone', handler: (e: { ok: boolean; error?: string }) => void): Promise<PluginListenerHandle>;
 }
 

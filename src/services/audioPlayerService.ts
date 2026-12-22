@@ -23,6 +23,7 @@ import { useToast } from '@/composables/useToast';
 import { WebAudioEngine } from './audio/webAudioEngine';
 import type { AudioEngine, EngineState, QueueItem } from './audio/types';
 import { autoLibraryConfig } from '@/utils/autoLibraryConfig';
+import { debugLog } from '@/utils/debugLog';
 import { logger } from '@/utils/logger';
 import type { MediaBackend, PlaybackReporter, Track } from '@/domain';
 import { needsServerDetails, trackToAudioTrack, withServerDetails } from '@/utils/audioTrack';
@@ -255,6 +256,7 @@ class AudioPlayerService implements AudioController {
     AirPlay.getState()
       .then(({ connected, deviceName }) => { store.airplayDevice = connected ? deviceName ?? 'AirPlay' : null; })
       .catch(() => {});
+    AirPlay.addListener('log', ({ message }) => debugLog(`[AirPlay] ${message}`, 'kotlin'));
     AirPlay.addListener('stateChange', ({ state, deviceName, error }) => {
       store.airplayDevice = state === 'connecting' || state === 'connected' ? deviceName ?? 'AirPlay' : null;
       if (state === 'error') {

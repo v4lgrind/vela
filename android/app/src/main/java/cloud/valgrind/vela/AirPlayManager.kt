@@ -1,18 +1,21 @@
 package cloud.valgrind.vela
 
 import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import java.io.File
 import java.io.OutputStream
+import java.net.Inet4Address
 import java.net.URL
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -40,6 +43,7 @@ object AirPlayManager {
     private const val MAX_QUEUED_BYTES = BYTES_PER_SECOND * 2
     /** A paused receiver is released after this long, so other senders can use it. */
     private const val IDLE_RELEASE_MS = 120_000L
+    private const val CONNECT_TIMEOUT_MS = 15_000L
     private const val MAX_RECONNECTS = 3
     private const val RECONNECT_DELAY_MS = 1000L
     /** A session that held this long was healthy: its drop starts a new round of reconnects. */
@@ -73,13 +77,15 @@ object AirPlayManager {
 
     interface Listener {
         fun onStateChanged(state: String, device: Device?, error: String?)
+        /** A diagnostic line for the in-app log page. Any thread. */
+        fun onLog(line: String)
     }
 
     var listener: Listener? = null
 
     // Audio processors spliced into MusicService's audio sink. Inactive (pass
     // through) unless a session is up.
-    val resampler = SonicAudioProcessor()
+    val resampler = ResamplingAudioProcessor()
     val tee = TeeAudioProcessor(object : TeeAudioProcessor.AudioBufferSink {
         // Also called at the end of every track: only the format matters here,
         // real flushes (seek, stop) come through onSinkFlush.
@@ -87,6 +93,7 @@ object AirPlayManager {
             sinkRate = sampleRateHz
             sinkChannels = channelCount
             sinkEncoding = encoding
+            if (session != null) log("Audio format: $sampleRateHz Hz, $channelCount channels, encoding $encoding")
         }
 
         override fun handleBuffer(buffer: ByteBuffer) = onPcm(buffer)
@@ -125,9 +132,25 @@ object AirPlayManager {
         @Volatile var lastError: String? = null
         @Volatile var idleTimedOut = false
         @Volatile var closed = false
+        /** Playback thread: the first decoded audio was logged. */
+        var pcmLogged = false
     }
 
     private val playerListener = object : Player.Listener {
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            val name = when (playbackState) {
+                Player.STATE_IDLE -> "idle"
+                Player.STATE_BUFFERING -> "loading"
+                Player.STATE_READY -> "ready"
+                else -> "ended"
+            }
+            if (session != null) log("Player: $name, playWhenReady=${player?.playWhenReady}")
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            if (session != null) log("Player error: ${error.errorCodeName} (${error.cause})", warn = true)
+        }
+
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             playing = isPlaying
             if (isPlaying && session == null) standby?.let { device -> appContext?.let { spawn(it, device) } }
@@ -199,7 +222,7 @@ object AirPlayManager {
         var credentials: String? = null
         thread("airplay-pair-err") {
             process.errorStream.bufferedReader().forEachLine { line ->
-                Log.d(TAG, "pair: $line")
+                log("pair: $line")
                 if (line.contains("Enter the PIN")) mainHandler.post(onPinRequested)
             }
         }
@@ -249,7 +272,7 @@ object AirPlayManager {
         // local output. Re-preparing makes the audio sink pick up the change.
         localVolume = exo.volume
         exo.volume = 0f
-        resampler.setOutputSampleRateHz(SAMPLE_RATE)
+        resampler.outputSampleRateHz = SAMPLE_RATE
         reconfigure(exo)
     }
 
@@ -265,6 +288,9 @@ object AirPlayManager {
             "--txt", device.txt.entries.joinToString(" ") { "${it.key}=${it.value}" },
         )
         prefs(context).getString("creds:${device.id}", null)?.let { args += listOf("--auth", it) }
+        // Left to itself, cliairplay binds to the first interface it finds, e.g. mobile data:
+        // the receiver's answers never come back and the connection hangs.
+        localAddress(device)?.let { args += listOf("--if", it) }
         args += device.host
 
         val process = try {
@@ -273,12 +299,33 @@ object AirPlayManager {
             emit("error", device, e.message)
             return false
         }
+        log("Connecting to ${device.name} (${device.txt["model"]}) at ${device.host}:${device.port}, protocol ${protocols.first()}")
+        // Scheme and host only: the query may hold the server token.
+        val source = player?.currentMediaItem?.localConfiguration?.uri
+        log("Track source: ${source?.scheme}://${source?.host}")
+        thread("airplay-route") { log(AirPlayDiagnostics.route(device.host, device.port)) }
         val s = Session(device, process, cmdPipe, protocols)
         session = s
         emit("connecting", device, null)
         startIo(s)
         sendMetadata(s)
+        mainHandler.postDelayed({
+            if (session === s && s.connectedAt == 0L) {
+                log("No connection after ${CONNECT_TIMEOUT_MS / 1000} s, giving up", warn = true)
+                kill(s.process)
+            }
+        }, CONNECT_TIMEOUT_MS)
         return true
+    }
+
+    /** Null when unknown: cliairplay then picks an interface. */
+    private fun localAddress(device: Device): String? {
+        var address: String? = null
+        // Instant, but Android forbids socket calls on the main thread.
+        thread("airplay-local-ip") {
+            address = (AirPlayDiagnostics.localAddress(device.host, device.port) as? Inet4Address)?.hostAddress
+        }.join(500)
+        return address
     }
 
     /** Main thread. Ends the session and gives the sound back to the device. */
@@ -295,7 +342,14 @@ object AirPlayManager {
     private fun close(s: Session) {
         s.closed = true
         s.commands.offer("ACTION=DISCONNECT")
-        mainHandler.postDelayed({ s.process.destroy() }, 2000)
+        mainHandler.postDelayed({
+            if (s.connectedAt == 0L) kill(s.process) else s.process.destroy()
+        }, 2000)
+    }
+
+    /** cliairplay ignores SIGTERM while it is connecting. */
+    private fun kill(process: Process) {
+        if (Build.VERSION.SDK_INT >= 26) process.destroyForcibly() else process.destroy()
     }
 
     fun setVolume(volume: Int) {
@@ -307,7 +361,7 @@ object AirPlayManager {
 
     private fun restoreLocalOutput() {
         player?.let { exo ->
-            resampler.setOutputSampleRateHz(SonicAudioProcessor.SAMPLE_RATE_NO_CHANGE)
+            resampler.outputSampleRateHz = SonicAudioProcessor.SAMPLE_RATE_NO_CHANGE
             exo.volume = localVolume
             reconfigure(exo)
         }
@@ -351,7 +405,7 @@ object AirPlayManager {
                     out.flush()
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "Command pipe closed: ${e.message}")
+                log("Command pipe closed: ${e.message}", warn = true)
             } finally {
                 runCatching { out?.close() }
             }
@@ -371,7 +425,7 @@ object AirPlayManager {
                     }
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "Audio stream closed: ${e.message}")
+                log("Audio stream closed: ${e.message}", warn = true)
             }
         }
         // Status lines come on both streams.
@@ -389,6 +443,8 @@ object AirPlayManager {
         s.closed = true
         val context = appContext ?: return
         val connected = s.connectedAt != 0L
+        log("Sender exited with code $code, connected=$connected, last error: ${s.lastError}")
+        if (!connected) thread("airplay-probe") { log(AirPlayDiagnostics.probe(s.device.host, s.device.port)) }
         if (connected && SystemClock.elapsedRealtime() - s.connectedAt > STABLE_SESSION_MS) reconnects = 0
         when {
             // Nothing played for a while: stay on this device and start a
@@ -398,7 +454,7 @@ object AirPlayManager {
             // Dropped (exit 0 is the receiver leaving us for another sender).
             code != 0 && reconnects < MAX_RECONNECTS && (connected || reconnects > 0) -> {
                 reconnects++
-                Log.w(TAG, "Connection lost (${s.lastError}), reconnecting ($reconnects/$MAX_RECONNECTS)")
+                log("Connection lost (${s.lastError}), reconnecting ($reconnects/$MAX_RECONNECTS)", warn = true)
                 standby = s.device
                 val protocols = if (connected) s.protocols else s.device.protocols
                 mainHandler.postDelayed({
@@ -415,10 +471,12 @@ object AirPlayManager {
     private fun onStatus(s: Session, line: String) {
         if (!line.startsWith("[STATUS]") && !line.startsWith("[EVENT]") && !line.startsWith("[ERROR]")) {
             // e.g. "PCM input starved", the trace of an audible gap.
-            if (line.contains("WARN") || line.contains("ERROR") || line.contains("starved")) Log.w(TAG, line)
+            // Until connected, every line helps to see where the handshake stops.
+            val warn = line.contains("WARN") || line.contains("ERROR") || line.contains("starved")
+            if (warn || s.connectedAt == 0L) log(line, warn)
             return
         }
-        Log.d(TAG, line)
+        log(line)
         when {
             line.startsWith("[STATUS] connected") -> {
                 s.connectedAt = SystemClock.elapsedRealtime()
@@ -507,6 +565,10 @@ object AirPlayManager {
 
     private fun onPcm(buffer: ByteBuffer) {
         val s = session ?: return
+        if (!s.pcmLogged) {
+            s.pcmLogged = true
+            log("First audio from the player: ${buffer.remaining()} bytes at $sinkRate Hz, encoding $sinkEncoding")
+        }
         if (s.closed || sinkRate != SAMPLE_RATE || sinkEncoding != C.ENCODING_PCM_16BIT) return
         val chunk = toStereo(buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN), sinkChannels) ?: return
         s.audio.offer(chunk)
@@ -533,7 +595,13 @@ object AirPlayManager {
 
     // --- Helpers ---
 
+    fun log(line: String, warn: Boolean = false) {
+        if (warn) Log.w(TAG, line) else Log.d(TAG, line)
+        listener?.onLog(line)
+    }
+
     private fun emit(state: String, device: Device?, error: String?) {
+        log("State: $state${error?.let { " ($it)" } ?: ""}")
         listener?.onStateChanged(state, device, error)
     }
 

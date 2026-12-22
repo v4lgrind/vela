@@ -1,6 +1,6 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { nextTick, ref } from 'vue';
+import { nextTick, onMounted, ref } from 'vue';
 
 import { useTvFocusRestore } from './useTvFocusRestore';
 
@@ -43,6 +43,18 @@ describe('useTvFocusRestore', () => {
     await openPage(4);
     focusKey('c');
     await openPage(4);
+    expect(focused()).toBe('a');
+  });
+
+  it('waits for the cards when the content is restored as the page mounts', async () => {
+    wrapper?.unmount();
+    window.history.replaceState({ position: 6, forward: null }, '');
+    const ready = ref(false);
+    wrapper = mount({
+      template: '<div data-tv-row v-if="ready"><button data-focus-key="a">a</button></div>',
+      setup: () => { onMounted(() => { ready.value = true; }); useTvFocusRestore(ready); return { ready }; },
+    }, { attachTo: document.body });
+    await nextTick();
     expect(focused()).toBe('a');
   });
 

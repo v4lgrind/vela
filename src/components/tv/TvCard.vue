@@ -1,6 +1,6 @@
 <template>
   <button type="button" data-tv-card :aria-label="[title, subtitle].filter(Boolean).join(', ')"
-    class="group/card block shrink-0 scroll-mt-14 text-left" :class="wide ? 'w-[184px]' : 'w-[104px]'">
+    class="group/card block shrink-0 scroll-mt-12 text-left" :class="wide ? 'w-[184px]' : 'w-[104px]'">
     <span class="relative block overflow-hidden rounded-[10px] bg-surface-raised outline-offset-3 outline-accent-purple
                  transition-transform duration-150 group-focus/card:scale-105 group-focus/card:outline-3"
       :class="wide ? 'h-[104px]' : 'h-[156px]'">

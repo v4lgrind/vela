@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted, watch, type Ref } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, watch, type Ref } from 'vue';
 
 import { currentCard, revealCard } from '@/utils/tvFocus';
 
@@ -24,15 +24,17 @@ export function useTvFocusRestore(ready: Ref<boolean>): void {
   let done = false;
   function focusCard() {
     if (!ready.value || done) return;
-    done = true;
     const saved = savedKey && [...document.querySelectorAll<HTMLElement>('[data-focus-key]')].find((el) => el.dataset.focusKey === savedKey);
     const card = saved || currentCard();
-    card?.focus({ preventScroll: true });
-    if (card) revealCard(card, true);
+    if (!card) return;
+    done = true;
+    card.focus({ preventScroll: true });
+    revealCard(card, true);
   }
   watch(ready, focusCard, { flush: 'post' });
   onMounted(() => {
     document.addEventListener('focusin', save);
-    focusCard();
+    // Content restored while mounting is not in the page yet.
+    void nextTick(focusCard);
   });
 }

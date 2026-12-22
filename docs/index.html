@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vela, a calm player for Jellyfin and Plex</title>
+<meta name="description" content="A calm, offline-ready media player for your own Jellyfin or Plex server. Films, series and music on Android, Windows and Linux.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Vela">
+<meta property="og:description" content="A calm home for your films, series and music. For your own Jellyfin or Plex server.">
+<meta property="og:image" content="https://v4lgrind.github.io/vela/assets/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="The Vela logo next to the app on a computer and a phone">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://v4lgrind.github.io/vela/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://v4lgrind.github.io/vela/">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/outfit.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  /* Same font and night palette as the app (DESIGN.md, "The Night Sky"). */
+  @font-face { font-family:'Outfit'; font-weight:100 900; font-display:swap; src:url('assets/outfit.woff2') format('woff2'); }
+  :root { color-scheme:dark;
+    --void:#000; --surface:#121417; --raised:#1a1e23; --line:#20242b; --line-strong:#2a2f37;
+    --starlight:#fff; --moon:#c7ced6; --haze:#9aa3ad; --star:#2f9bff; --ink:#04121f; --logo-star:#f5f8fa;
+    --bar-h:64px; --pad:clamp(16px, 4vw, 40px); }
+
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; scroll-padding-top:calc(var(--bar-h) + 16px); }
+  @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+  body { margin:0; background:var(--void); color:var(--moon); font:400 17px/1.55 'Outfit', system-ui, sans-serif; -webkit-text-size-adjust:100%; overflow-x:clip; }
+  ::selection { background:color-mix(in srgb, var(--star) 40%, transparent); }
+  :focus-visible { outline:2px solid var(--star); outline-offset:2px; border-radius:8px; }
+  img, svg { display:block; max-width:100%; height:auto; }
+  a { color:var(--starlight); text-underline-offset:4px; text-decoration-color:var(--haze); }
+  a:hover { text-decoration-color:var(--star); }
+  h1, h2, h3 { color:var(--starlight); margin:0; text-wrap:balance; }
+  h1 { font-size:clamp(2.5rem, 6vw, 4.5rem); font-weight:700; line-height:1.05; letter-spacing:-.025em; }
+  h2 { font-size:clamp(1.75rem, 3.6vw, 2.6rem); font-weight:700; line-height:1.12; letter-spacing:-.015em; }
+  h3 { font-size:1.15rem; font-weight:600; line-height:1.3; }
+  p { margin:0; text-wrap:pretty; }
+  .wrap { max-width:1200px; margin-inline:auto; padding-inline:var(--pad); }
+  section { padding-block:clamp(40px, 5.5vw, 72px); }
+  .intro { max-width:60ch; margin-top:16px; font-size:1.1rem; }
+
+  /* top bar */
+  .bar { position:sticky; top:0; z-index:5; background:rgba(0,0,0,.72); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); border-bottom:1px solid var(--line); }
+  .bar .wrap { height:var(--bar-h); display:flex; align-items:center; gap:clamp(4px, 1.5vw, 16px); }
+  .bar .brand { margin-right:auto; }
+  .bar .brand img { height:36px; width:auto; }
+  .bar nav { display:flex; }
+  .bar nav a, .lang { display:inline-flex; align-items:center; justify-content:center; min-height:44px; min-width:44px; padding-inline:10px; color:var(--moon); font:500 15px 'Outfit', sans-serif; text-decoration:none; }
+  .bar nav a:hover, .lang:hover { color:var(--starlight); }
+  .lang { background:none; border:1px solid var(--line-strong); border-radius:999px; cursor:pointer; }
+  @media (max-width:720px) { .bar .wide { display:none !important; } }
+
+  /* buttons */
+  .btn { display:inline-flex; align-items:center; justify-content:center; min-height:52px; padding:12px 28px; border-radius:999px; font-weight:600; text-decoration:none; background:var(--raised); color:var(--starlight); transition:background-color .15s, transform .1s; }
+  .btn:hover { background:var(--line-strong); }
+  .btn.primary { background:var(--star); color:var(--ink); }
+  .btn.primary:hover { background:#5bb0ff; }
+  .btn:active { transform:scale(.97); }
+
+  /* screenshots */
+  .screen { border:1px solid var(--line-strong); border-radius:16px; overflow:hidden; background:var(--surface); }
+  .screen img { width:100%; }
+  .phone { border-radius:clamp(18px, 2.4vw, 28px); }
+
+  /* hero */
+  .hero { padding-block:clamp(48px, 8vw, 96px) 0; text-align:center; }
+  .hero h1 { max-width:15ch; margin-inline:auto; }
+  .hero .lead { max-width:52ch; margin:20px auto 0; font-size:clamp(1.1rem, 1.6vw, 1.25rem); }
+  .ctas { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin-top:32px; }
+  .hero .note { margin-top:18px; color:var(--haze); font-size:15px; }
+  .stage { position:relative; margin-top:clamp(40px, 6vw, 72px); padding-right:clamp(0px, 6vw, 72px); padding-bottom:clamp(28px, 5vw, 56px); }
+  .stage .phone { position:absolute; right:0; bottom:0; width:21%; box-shadow:0 20px 60px rgba(0,0,0,.8); }
+  @media (max-width:600px) { .stage .phone { width:25%; } }
+
+  /* what it does */
+  .features { display:grid; grid-template-columns:repeat(3, 1fr); gap:40px 32px; margin-top:48px; }
+  @media (max-width:900px) { .features { grid-template-columns:repeat(2, 1fr); } }
+  @media (max-width:560px) { .features { grid-template-columns:1fr; gap:28px; } }
+  .features p { margin-top:8px; }
+
+  /* phone strip */
+  .strip { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(200px, 1fr); gap:20px; margin:40px 0 0; padding:0 0 12px; list-style:none; overflow-x:auto; scroll-snap-type:x proximity; scrollbar-color:var(--line-strong) transparent; }
+  .strip li { scroll-snap-align:start; }
+  .strip p { margin-top:14px; font-size:15px; }
+
+  /* music */
+  .music { display:grid; grid-template-columns:minmax(0, 4fr) minmax(0, 7fr); gap:clamp(32px, 5vw, 64px); align-items:center; }
+  @media (max-width:900px) { .music { grid-template-columns:1fr; } }
+  .music ul { margin:24px 0 0; padding:0; list-style:none; }
+  .music li { padding-block:12px; border-top:1px solid var(--line); }
+
+  /* getting started: the stars of the logo, joined by its line */
+  .steps { display:grid; grid-template-columns:repeat(3, 1fr); margin:56px 0 0; padding:0; list-style:none; }
+  .steps li { position:relative; padding:44px 32px 0 0; }
+  .steps li::before { content:''; position:absolute; top:0; left:0; z-index:1; width:20px; height:20px; border-radius:50%; background:var(--logo-star); }
+  .steps li:not(:last-child)::after { content:''; position:absolute; top:5px; left:10px; width:100%; height:10px;
+    background:radial-gradient(circle at 50% 50%, var(--star) 5px, transparent 5.5px), linear-gradient(#1b4a75, #1b4a75) center / 100% 2px no-repeat; }
+  .steps p { margin-top:8px; }
+  @media (max-width:800px) {
+    .steps { grid-template-columns:1fr; }
+    .steps li { padding:0 0 36px 44px; }
+    .steps li:last-child { padding-bottom:0; }
+    .steps li::before { top:3px; }
+    .steps li:not(:last-child)::after { top:13px; left:5px; width:10px; height:100%;
+      background:radial-gradient(circle at 50% 50%, var(--star) 5px, transparent 5.5px), linear-gradient(#1b4a75, #1b4a75) center / 2px 100% no-repeat; }
+  }
+  .platforms { width:100%; margin-top:64px; border-collapse:collapse; text-align:left; }
+  .platforms th, .platforms td { padding:16px 16px 16px 0; border-top:1px solid var(--line); vertical-align:top; }
+  .platforms th { color:var(--starlight); font-weight:600; white-space:nowrap; }
+  .platforms code { font:14px/1.6 ui-monospace, Menlo, Consolas, monospace; color:var(--moon); overflow-wrap:anywhere; }
+  @media (max-width:600px) { .platforms, .platforms tbody, .platforms tr, .platforms th, .platforms td { display:block; } .platforms tr { padding-block:14px; border-top:1px solid var(--line); } .platforms th, .platforms td { padding:2px 0; border:0; } }
+  #start .ctas { justify-content:flex-start; }
+
+  footer { border-top:1px solid var(--line); padding-block:32px 48px; color:var(--haze); font-size:15px; }
+  footer p { max-width:80ch; }
+  footer p + p { margin-top:12px; }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Vela"><img src="assets/logo-dark.svg" alt="" width="194" height="72"></a>
+    <nav>
+      <a class="wide" href="#features" data-fr="Fonctions">Features</a>
+      <a class="wide" href="#music" data-fr="Musique">Music</a>
+      <a class="wide" href="#start" data-fr="Installer">Install</a>
+      <a href="https://github.com/v4lgrind/vela">GitHub</a>
+    </nav>
+    <button class="lang" type="button" lang="fr" aria-label="Passer en français" hidden>FR</button>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <h1 data-fr="Un coin de calme pour vos films, vos séries et votre musique.">A calm home for your films, series and music.</h1>
+    <p class="lead" data-fr="Vela lit la bibliothèque de votre propre serveur Jellyfin ou Plex, sur Android, Windows et Linux. Même sans réseau.">Vela plays the library on your own Jellyfin or Plex server, on Android, Windows and Linux. Even with no network.</p>
+    <div class="ctas">
+      <a class="btn primary" href="https://github.com/v4lgrind/vela/releases/latest" data-fr="Télécharger Vela">Download Vela</a>
+      <a class="btn" href="https://github.com/v4lgrind/vela" data-fr="Voir sur GitHub">View on GitHub</a>
+    </div>
+    <p class="note" data-fr="Gratuit et open source, licence MIT. En français et en anglais.">Free and open source, MIT license. In English and French.</p>
+    <div class="stage">
+      <div class="screen"><img src="screenshots/desktop-detail.webp" alt="Film page in Vela on a computer" data-fr-alt="Fiche d’un film dans Vela sur un ordinateur" width="1600" height="1000" fetchpriority="high"></div>
+      <div class="screen phone"><img src="screenshots/phone-home.webp" alt="Vela home screen on a phone" data-fr-alt="Accueil de Vela sur un téléphone" width="540" height="1199"></div>
+    </div>
+  </div>
+
+  <section id="features" class="wrap">
+    <h2 data-fr="Il lit vos fichiers tels qu’ils sont">It plays your files as they are</h2>
+    <p class="intro" data-fr="Vela vérifie ce que votre appareil sait décoder et lit le fichier d’origine dès que c’est possible. Le serveur ne convertit une vidéo que si l’appareil ne peut vraiment pas la lire, ou si vous demandez une qualité plus basse.">Vela checks what your device can decode and plays the original file whenever it can. The server only converts a video when the device really can’t play it, or when you ask for a lower quality.</p>
+    <div class="features">
+      <div><h3 data-fr="Hors ligne pour de vrai">Properly offline</h3>
+        <p data-fr="Téléchargez films, épisodes et albums dans la qualité de votre choix. Les affiches suivent, et la bibliothèque reste aussi agréable à parcourir.">Download films, episodes and albums at the quality you choose. The artwork comes along, so the library stays just as nice to browse.</p></div>
+      <div><h3 data-fr="Jellyfin et Plex">Jellyfin and Plex</h3>
+        <p data-fr="Plusieurs serveurs et comptes côte à côte, avec les profils Plex Home. Vous passez de l’un à l’autre dans les réglages.">Several servers and accounts side by side, Plex Home profiles included. Switch between them in the settings.</p></div>
+      <div><h3 data-fr="Reprendre où vous en étiez">Pick up where you stopped</h3>
+        <p data-fr="Reprise de lecture, épisode suivant, passage de l’intro et aperçus sur la barre de lecture.">Resume, next episode, skip intro and previews on the seek bar.</p></div>
+      <div><h3 data-fr="Sur la télé et les enceintes">On the TV and the speakers</h3>
+        <p data-fr="Depuis Android : Google Cast, AirPlay pour la musique, et Android Auto en voiture.">From Android: Google Cast, AirPlay for music, and Android Auto in the car.</p></div>
+      <div><h3 data-fr="Pensé pour chaque écran">Made for each screen</h3>
+        <p data-fr="Une interface pour le téléphone, une pour la tablette, une pour l’ordinateur. Thème clair ou sombre.">One layout for the phone, one for the tablet, one for the computer. Light or dark theme.</p></div>
+      <div><h3 data-fr="Toujours à jour">Always up to date</h3>
+        <p data-fr="Vela repère les nouvelles versions et propose de les installer. Vos comptes et téléchargements restent en place.">Vela spots new versions and offers to install them. Your accounts and downloads stay in place.</p></div>
+    </div>
+  </section>
+
+  <section class="wrap" aria-labelledby="phone-title">
+    <h2 id="phone-title" data-fr="Dans la poche">In your pocket</h2>
+    <ul class="strip" tabindex="0" aria-labelledby="phone-title">
+      <li><div class="screen phone"><img src="screenshots/phone-library.webp" alt="Film library grid" data-fr-alt="Grille de la bibliothèque de films" width="540" height="1199" loading="lazy"></div>
+        <p data-fr="Toute la bibliothèque, filtrée en un geste.">The whole library, filtered in one tap.</p></li>
+      <li><div class="screen phone"><img src="screenshots/phone-detail.webp" alt="Film page" data-fr-alt="Fiche d’un film" width="540" height="1199" loading="lazy"></div>
+        <p data-fr="Lire, télécharger, marquer comme vu.">Play, download, mark as watched.</p></li>
+      <li><div class="screen phone"><img src="screenshots/phone-downloads.webp" alt="Downloads on the device" data-fr-alt="Téléchargements sur l’appareil" width="540" height="1199" loading="lazy"></div>
+        <p data-fr="Ce qui est sur l’appareil, et la place occupée.">What is on the device, and the space it takes.</p></li>
+      <li><div class="screen phone"><img src="screenshots/phone-player.webp" alt="Music player with the album cover" data-fr-alt="Lecteur de musique avec la pochette de l’album" width="540" height="1199" loading="lazy"></div>
+        <p data-fr="La pochette en grand, les commandes sous le pouce.">A large cover, controls under your thumb.</p></li>
+      <li><div class="screen phone"><img src="screenshots/phone-lyrics.webp" alt="Synced lyrics" data-fr-alt="Paroles synchronisées" width="540" height="1199" loading="lazy"></div>
+        <p data-fr="Les paroles suivent la chanson.">Lyrics follow the song.</p></li>
+    </ul>
+  </section>
+
+  <section id="music" class="wrap music">
+    <div>
+      <h2 data-fr="La musique compte autant que la vidéo">Music matters as much as video</h2>
+      <ul>
+        <li data-fr="Qualité d’origine, FLAC compris">Original quality, FLAC included</li>
+        <li data-fr="Paroles synchronisées, file d’attente et playlists">Synced lyrics, queue and playlists</li>
+        <li data-fr="Radio lancée depuis un titre que vous aimez">Radio started from a song you like</li>
+        <li data-fr="Volume égalisé d’un titre à l’autre">Volume evened out between songs</li>
+        <li data-fr="Minuteur pour s’endormir">Sleep timer</li>
+      </ul>
+    </div>
+    <div class="screen"><img src="screenshots/desktop-lyrics.webp" alt="Album page on a computer with lyrics on the side" data-fr-alt="Page d’un album sur ordinateur, avec les paroles sur le côté" width="1600" height="1000" loading="lazy"></div>
+  </section>
+
+  <section id="start" class="wrap">
+    <h2 data-fr="Installer Vela">Install Vela</h2>
+    <ol class="steps">
+      <li><h3 data-fr="Téléchargez">Download</h3>
+        <p data-fr="Prenez le fichier de votre appareil dans la <a href='https://github.com/v4lgrind/vela/releases/latest'>dernière version</a>.">Get the file for your device from the <a href="https://github.com/v4lgrind/vela/releases/latest">latest release</a>.</p></li>
+      <li><h3 data-fr="Connectez votre serveur">Connect your server</h3>
+        <p data-fr="Jellyfin : l’adresse du serveur et votre compte, ou Quick Connect. Plex : un code à saisir sur <a href='https://plex.tv/link'>plex.tv/link</a>.">Jellyfin: the server address and your account, or Quick Connect. Plex: a code to enter on <a href="https://plex.tv/link">plex.tv/link</a>.</p></li>
+      <li><h3 data-fr="Lancez la lecture">Press play</h3>
+        <p data-fr="Votre bibliothèque est là, avec vos lectures en cours.">Your library is there, along with what you were watching.</p></li>
+    </ol>
+    <table class="platforms">
+      <tbody>
+        <tr><th scope="row">Android</th><td><code>Vela-&lt;version&gt;-android.apk</code></td><td data-fr="Android 7.0 ou plus récent. Téléphone, tablette et Android TV.">Android 7.0 or newer. Phone, tablet and Android TV.</td></tr>
+        <tr><th scope="row">Windows</th><td><code>Vela-&lt;version&gt;-windows-x64.exe</code></td><td data-fr="PC 64 bits.">64-bit PC.</td></tr>
+        <tr><th scope="row">Linux</th><td><code>Vela-&lt;version&gt;-linux-x86_64.AppImage</code></td><td data-fr="Rendez le fichier exécutable, puis lancez-le.">Make the file executable, then run it.</td></tr>
+      </tbody>
+    </table>
+    <div class="ctas"><a class="btn primary" href="https://github.com/v4lgrind/vela/releases/latest" data-fr="Télécharger la dernière version">Download the latest release</a></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p data-fr="Vela est un projet indépendant, sans lien avec le projet Jellyfin ni Plex, Inc. Jellyfin et Plex sont des marques de leurs propriétaires respectifs.">Vela is an independent project, not affiliated with the Jellyfin project or Plex, Inc. Jellyfin and Plex are trademarks of their respective owners.</p>
+    <p data-fr="Les captures montrent des œuvres sous licence libre : films ouverts de Blender Studio et musique Creative Commons. <a href='https://github.com/v4lgrind/vela/blob/main/docs/screenshots/CREDITS.md'>Crédits complets</a>.">Screenshots show freely licensed works: Blender Studio open movies and Creative Commons music. <a href="https://github.com/v4lgrind/vela/blob/main/docs/screenshots/CREDITS.md">Full credits</a>.</p>
+    <p><a href="https://github.com/v4lgrind/vela#readme" data-fr="Documentation">Documentation</a> · <a href="https://github.com/v4lgrind/vela/issues" data-fr="Signaler un bug">Report a bug</a> · <a href="https://github.com/v4lgrind/vela/blob/main/LICENSE" data-fr="Licence MIT">MIT license</a></p>
+  </div>
+</footer>
+
+<script>
+  // English lives in the markup, French in data-fr / data-fr-alt. The browser language decides until the button is used.
+  const texts = [...document.querySelectorAll('[data-fr]')].map(el => [el, el.innerHTML, el.dataset.fr]);
+  const alts = [...document.querySelectorAll('[data-fr-alt]')].map(el => [el, el.alt, el.dataset.frAlt]);
+  const titles = [document.title, 'Vela, un lecteur paisible pour Jellyfin et Plex'];
+  const button = document.querySelector('.lang');
+  function setLang(lang) {
+    const fr = lang === 'fr';
+    document.documentElement.lang = lang;
+    document.title = titles[+fr];
+    for (const [el, en, french] of texts) el.innerHTML = fr ? french : en;
+    for (const [el, en, french] of alts) el.alt = fr ? french : en;
+    button.lang = fr ? 'en' : 'fr';
+    button.textContent = fr ? 'EN' : 'FR';
+    button.ariaLabel = fr ? 'Switch to English' : 'Passer en français';
+  }
+  let saved = null;
+  try { saved = localStorage.getItem('vela-lang'); } catch { /* storage blocked: follow the browser */ }
+  setLang(saved ?? (navigator.language.startsWith('fr') ? 'fr' : 'en'));
+  button.hidden = false;
+  button.addEventListener('click', () => {
+    setLang(button.lang);
+    try { localStorage.setItem('vela-lang', document.documentElement.lang); } catch { /* not remembered */ }
+  });
+</script>
+</body>
+</html>

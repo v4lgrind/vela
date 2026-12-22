@@ -38,5 +38,8 @@ describe('television detection', () => {
     expect(await detect()).toBe(false);
     platform.android = false;
     expect(await detect()).toBe(true);
+    vi.stubEnv('DEV', false);
+    expect(await detect()).toBe(false);
+    vi.unstubAllEnvs();
   });
 });

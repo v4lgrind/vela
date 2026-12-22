@@ -5,7 +5,7 @@
     android:viewportWidth="320"
     android:viewportHeight="180">
     <path android:fillColor="@color/ic_launcher_background" android:pathData="M0,0 h320 v180 h-320 Z" />
-    <group android:translateX="29.9" android:translateY="39.6" android:scaleX="1.4" android:scaleY="1.4">
+    <group android:translateX="12.6" android:translateY="39.6" android:scaleX="1.4" android:scaleY="1.4">
         <group android:translateX="-18" android:translateY="-18">
             <path
                 android:pathData="M42.48,36.08 C55.28,41.2 64.24,48.88 68.08,57.84 L42.48,70.64 Z"

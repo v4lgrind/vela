@@ -22,7 +22,7 @@ let isTv = false;
 /** Call once before the app mounts. `?tv=1` previews the TV interface in the dev browser. */
 export async function detectTelevision(): Promise<void> {
   if (!isAndroid) {
-    isTv = import.meta.env.DEV && new URLSearchParams(window.location.search).get('tv') === '1';
+    isTv = !isDesktop && import.meta.env.DEV && new URLSearchParams(window.location.search).get('tv') === '1';
     return;
   }
   try {
@@ -55,7 +55,7 @@ export function usePlatform() {
     isAndroid,
     isDesktop,
     isNative: isAndroid,
-    /** Android TV: remote-only interface. */
+    /** Android TV: remote-only interface. Known once the app mounts: don't read it at module level. */
     isTv,
     platform: getClientPlatform(),
   };

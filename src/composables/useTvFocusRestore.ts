@@ -19,16 +19,20 @@ export function useTvFocusRestore(ready: Ref<boolean>): void {
     const key = (e.target as HTMLElement).closest<HTMLElement>('[data-focus-key]')?.dataset.focusKey;
     if (key) keys.set(position, key);
   }
-  onMounted(() => document.addEventListener('focusin', save));
   onBeforeUnmount(() => document.removeEventListener('focusin', save));
 
   let done = false;
-  watch(ready, (isReady) => {
-    if (!isReady || done) return;
+  function focusCard() {
+    if (!ready.value || done) return;
     done = true;
     const saved = savedKey && [...document.querySelectorAll<HTMLElement>('[data-focus-key]')].find((el) => el.dataset.focusKey === savedKey);
     const card = saved || currentCard();
     card?.focus({ preventScroll: true });
     if (card) revealCard(card, true);
-  }, { immediate: true, flush: 'post' });
+  }
+  watch(ready, focusCard, { flush: 'post' });
+  onMounted(() => {
+    document.addEventListener('focusin', save);
+    focusCard();
+  });
 }

@@ -21,3 +21,8 @@ export function resumeRoute(item: MediaItem): RouteLocationRaw {
   const startMs = item.user.resumePositionMs;
   return { name: 'Player', params: { id: item.id }, query: startMs ? { startMs: String(startMs) } : {} };
 }
+
+/** "S1E2 · Pilot"; empty for anything but an episode. */
+export function episodeLabel(item: MediaItem): string {
+  return item.kind === 'episode' ? `S${item.seasonNumber}E${item.episodeNumber} · ${item.title}` : '';
+}

@@ -12,6 +12,8 @@ const session = reactive({ activeKey: 'account' as string | null });
 const offline = reactive({ isFullyOnline: true, cacheLibraryArtwork: vi.fn() });
 const catalog = { resumeItems: vi.fn(), upNext: vi.fn(), latest: vi.fn() };
 const setPlayed = vi.fn();
+const platform = vi.hoisted(() => ({ isTv: false }));
+vi.mock('@/composables/usePlatform', () => ({ usePlatform: () => platform }));
 const refresh = vi.fn();
 vi.mock('@/store/session-store', () => ({ useSessionStore: () => session }));
 vi.mock('@/store/offline-store', () => ({ useOfflineStore: () => offline }));
@@ -75,6 +77,14 @@ describe('useHomeData', () => {
     refresh.mockRejectedValue(new Error('down'));
     const home = await open();
     expect(home.error.value).toBeTruthy();
+    wrapper.unmount();
+    refresh.mockResolvedValue([]);
+    await open();
+    wrapper.unmount();
+    useHomeStore().markStale();
+    refresh.mockRejectedValue(new Error('down'));
+    useHomeStore().snapshot!.libraries = [{ id: 'lib', title: 'Films', kind: 'movies', images: {} }];
+    expect((await open()).error.value).toBeNull();
   });
 
   it('waits for the network, then loads', async () => {
@@ -84,5 +94,17 @@ describe('useHomeData', () => {
     offline.isFullyOnline = true;
     await flushPromises();
     expect(home.resumeItems.value).toHaveLength(2);
+  });
+});
+
+describe('useHomeData on a television', () => {
+  it('leaves music and the offline artwork aside', async () => {
+    platform.isTv = true;
+    refresh.mockResolvedValue([{ id: 'lib', title: 'Films', kind: 'movies' }, { id: 'songs', title: 'Musique', kind: 'music' }]);
+    const home = await open();
+    expect(ids(home.libraries.value)).toEqual(['lib']);
+    expect(catalog.latest).toHaveBeenCalledTimes(1);
+    expect(offline.cacheLibraryArtwork).not.toHaveBeenCalled();
+    platform.isTv = false;
   });
 });

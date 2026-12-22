@@ -27,6 +27,13 @@ describe('Back on the remote', () => {
     expect(calls()).toEqual([1, 0, 0]);
   });
 
+  it('closes the menu when it leaves a page from there', () => {
+    document.getElementById('menu')!.focus();
+    tvBack({ ...nav, isHome: false });
+    expect(document.activeElement).toBe(document.body);
+    expect(calls()).toEqual([1, 0, 0]);
+  });
+
   it('goes home from a page opened directly', () => {
     tvBack({ ...nav, isHome: false, canGoBack: false });
     expect(calls()).toEqual([0, 1, 0]);

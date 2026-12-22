@@ -1,0 +1,92 @@
+<template>
+  <div class="relative h-dvh overflow-hidden bg-background text-text-primary">
+    <TvPreview v-if="previewed" :item="previewed" />
+
+    <div v-if="hasCards" class="absolute inset-x-0 bottom-0 top-[238px] overflow-y-auto pb-20 pt-3 scrollbar-hide">
+      <TvRow v-for="row in rows" :key="row.key" :title="row.title">
+        <TvCard v-for="item in row.items" :key="item.id" :item="item" :wide="row.wide" :title="resumeTitle(item)"
+          :subtitle="row.wide ? remainingTime(item) || episodeLabel(item) : undefined" :data-focus-key="`${row.key}:${item.id}`"
+          @focus="onFocus(item)" @click="open(row, item)" />
+      </TvRow>
+    </div>
+
+    <!-- First load: nothing cached yet -->
+    <div v-else-if="loading || latestLoading" class="flex gap-4 pl-7 pt-[290px]" role="status" :aria-label="t('common.loading')">
+      <Skeleton v-for="i in 4" :key="i" class="h-[104px] w-[184px] shrink-0 rounded-[10px]" />
+    </div>
+
+    <div v-else class="flex h-full flex-col items-start justify-center gap-6 pl-7 pr-12">
+      <p class="max-w-[560px] text-xl text-text-body">{{ message }}</p>
+      <div data-tv-row>
+        <button type="button" data-tv-button class="h-11 rounded-[10px] bg-surface-raised px-5 text-base font-semibold text-text-heading"
+          @click="loadMedia(true)">
+          {{ t('tv.retry') }}
+        </button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, shallowRef } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
+
+import TvCard from '@/components/tv/TvCard.vue';
+import TvPreview from '@/components/tv/TvPreview.vue';
+import TvRow from '@/components/tv/TvRow.vue';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useHomeData } from '@/composables/useHomeData';
+import { useTvFocusRestore } from '@/composables/useTvFocusRestore';
+import type { MediaItem } from '@/domain';
+import { useHomeStore } from '@/store/home-store';
+import { episodeLabel, remainingTime, resumeRoute, resumeTitle } from '@/utils/homeCards';
+
+type Row = { key: string; title: string; items: MediaItem[]; wide: boolean };
+
+/** Holding an arrow key must not load a large image per card passed. */
+const PREVIEW_DELAY_MS = 220;
+
+const { t } = useI18n();
+const router = useRouter();
+const homeStore = useHomeStore();
+const { libraries, resumeItems, nextUpItems, latestByLibrary, loading, latestLoading, error, isOffline, loadMedia } = useHomeData();
+
+const rows = computed<Row[]>(() => [
+  { key: 'resume', title: t('home.continueWatching'), items: resumeItems.value, wide: true },
+  { key: 'next', title: t('home.nextUp'), items: nextUpItems.value, wide: true },
+  ...libraries.value.map((lib) => ({
+    key: lib.id, title: t('home.recentlyAdded', { library: lib.title }), items: latestByLibrary.value[lib.id] ?? [], wide: false,
+  })),
+].filter((row) => row.items.length));
+const hasCards = computed(() => rows.value.length > 0);
+const message = computed(() => (isOffline.value ? t('tv.offline') : error.value ?? t('tv.emptyHome')));
+
+const previewed = shallowRef<MediaItem | null>(null);
+let previewTimer: ReturnType<typeof setTimeout> | undefined;
+
+function onFocus(item: MediaItem) {
+  clearTimeout(previewTimer);
+  if (!previewed.value) previewed.value = item;
+  else previewTimer = setTimeout(() => { previewed.value = item; }, PREVIEW_DELAY_MS);
+}
+
+/** Rows of things under way play at once; recent titles open their page. */
+function open(row: Row, item: MediaItem) {
+  router.push(row.wide ? resumeRoute(item) : { name: 'ItemDetails', params: { id: item.id } });
+}
+
+useTvFocusRestore(computed(() => hasCards.value || (!loading.value && !latestLoading.value)));
+
+// A television app stays open for days, and has no refresh button.
+function onVisible() {
+  if (document.visibilityState === 'hidden') return;
+  homeStore.markStale();
+  void loadMedia();
+}
+onMounted(() => document.addEventListener('visibilitychange', onVisible));
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', onVisible);
+  clearTimeout(previewTimer);
+});
+</script>

@@ -39,8 +39,7 @@ const libraries = useNavLibraries();
 const userName = computed(() => session.active?.user.name ?? '');
 
 function sectionEntry(key: NavSection, route: string, icon: Component): Entry {
-  const active = section.value === key && !libraries.value.some((lib) => lib.active);
-  return { key, label: t(`nav.${key}`), icon, to: { name: route }, active };
+  return { key, label: t(`nav.${key}`), icon, to: { name: route }, active: section.value === key };
 }
 
 /** The menu is open while it has the focus. A page that opens then puts the focus on its own card. */

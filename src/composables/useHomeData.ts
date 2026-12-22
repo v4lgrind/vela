@@ -2,6 +2,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useBackend } from '@/composables/useBackend';
+import { usePlatform } from '@/composables/usePlatform';
 import { useRetryWhileFailed } from '@/composables/useRetryWhileFailed';
 import type { Episode, Library, MediaItem } from '@/domain';
 import { useHomeStore } from '@/store/home-store';
@@ -21,6 +22,7 @@ export function useHomeData() {
   const homeStore = useHomeStore();
   const librariesStore = useLibrariesStore();
   const offlineStore = useOfflineStore();
+  const { isTv } = usePlatform();
 
   const libraries = ref<Library[]>([]);
   const resumeItems = ref<MediaItem[]>([]);
@@ -72,12 +74,14 @@ export function useHomeData() {
     refreshing.value = force;
     error.value = null;
     try {
-      const [libs, resume, upNext] = await Promise.all([
+      const [allLibraries, resume, upNext] = await Promise.all([
         librariesStore.refresh(),
         backend.value.catalog.resumeItems(RESUME_LIMIT),
         backend.value.catalog.upNext(UP_NEXT_LIMIT),
       ]);
-      void offlineStore.cacheLibraryArtwork();
+      // No music and no offline mode on television yet.
+      const libs = isTv ? allLibraries.filter((lib) => lib.kind !== 'music') : allLibraries;
+      if (!isTv) void offlineStore.cacheLibraryArtwork();
       libraries.value = libs;
       resumeItems.value = resume;
       const resumeIds = new Set(resume.map((item) => item.id));

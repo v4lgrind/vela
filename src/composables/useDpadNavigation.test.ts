@@ -83,6 +83,12 @@ describe('remote navigation on a television', () => {
     expect(focused()).toBe('a1');
   });
 
+  it('still opens the menu when the page has nothing to focus yet', () => {
+    open('<nav data-tv-menu><a href="#h" id="home">h</a></nav>');
+    press('ArrowLeft');
+    expect(focused()).toBe('home');
+  });
+
   it('keeps the focus inside an open dialog', () => {
     open(`${PAGE}<div role="dialog" data-state="open"><button id="d1">1</button><button id="d2">2</button></div>`);
     focus('a1');
@@ -146,6 +152,12 @@ describe('remote navigation on a television', () => {
     focus('left');
     press('ArrowRight');
     expect(focused()).toBe('right');
+  });
+
+  it('enters a page without rows when nothing has the focus', () => {
+    open(`<nav data-tv-menu><a href="#h" id="home">h</a></nav>${BUTTONS}`);
+    press('ArrowDown');
+    expect(focused()).toBe('left');
   });
 
   it('presses a button once while OK is held', () => {

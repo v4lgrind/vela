@@ -1,0 +1,132 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick, ref } from 'vue';
+import { createMemoryHistory, createRouter, type Router } from 'vue-router';
+
+import type { MediaItem } from '@/domain';
+import { i18n } from '@/i18n';
+
+import TvHomePage from './TvHomePage.vue';
+
+const imageUrl = vi.fn((image?: string) => (image ? `https://srv/${image}` : ''));
+vi.mock('@/composables/useBackend', () => ({ useImageUrl: () => imageUrl }));
+
+const home = {
+  libraries: ref<unknown[]>([]), resumeItems: ref<MediaItem[]>([]), nextUpItems: ref<MediaItem[]>([]),
+  latestByLibrary: ref<Record<string, MediaItem[]>>({}), loading: ref(false), latestLoading: ref(false), refreshing: ref(false),
+  error: ref<string | null>(null), isOffline: ref(false), loadMedia: vi.fn(), markingPlayed: ref(new Set()), markPlayed: vi.fn(),
+};
+vi.mock('@/composables/useHomeData', () => ({ useHomeData: () => home }));
+const markStale = vi.fn();
+vi.mock('@/store/home-store', () => ({ useHomeStore: () => ({ markStale }) }));
+
+const item = (id: string, extra: object = {}) => ({
+  id, kind: 'movie', title: `Film ${id}`, overview: `About ${id}`, year: 2010, durationMs: 5_400_000, genres: [],
+  images: { poster: `p${id}`, backdrop: `b${id}` }, user: { played: false }, ...extra,
+}) as unknown as MediaItem;
+const episode = item('ep', { kind: 'episode', title: 'Pilot', seriesTitle: 'The Show', seasonNumber: 1, episodeNumber: 2 });
+
+let wrapper: VueWrapper;
+let router: Router;
+async function open() {
+  const Blank = { template: '<div />' };
+  router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', name: 'libraries', component: Blank },
+      { path: '/play/:id', name: 'Player', component: Blank },
+      { path: '/item/:id', name: 'ItemDetails', component: Blank },
+    ],
+  });
+  await router.push('/');
+  wrapper = mount(TvHomePage, { attachTo: document.body, global: { plugins: [router, i18n] } });
+  await nextTick();
+}
+const cards = () => wrapper.findAll('[data-tv-row] [data-tv-card]');
+const focusedText = () => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent?.trim();
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.clearAllMocks();
+  vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
+  Element.prototype.scrollIntoView = vi.fn();
+  window.history.replaceState({ position: 1, forward: null }, '');
+  home.libraries.value = [{ id: 'lib', title: 'Films', kind: 'movies' }];
+  home.resumeItems.value = [item('1', { user: { played: false, resumePositionMs: 2_700_000 } })];
+  home.nextUpItems.value = [episode];
+  home.latestByLibrary.value = { lib: [item('2'), item('3')] };
+  home.loading.value = false;
+  home.error.value = null;
+  home.isOffline.value = false;
+});
+afterEach(() => { wrapper.unmount(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+describe('TV home', () => {
+  it('shows one row per section and starts on the first card', async () => {
+    await open();
+    expect(wrapper.findAll('h2').map((h) => h.text())).toEqual([
+      i18n.global.t('home.continueWatching'), i18n.global.t('home.nextUp'), i18n.global.t('home.recentlyAdded', { library: 'Films' }),
+    ]);
+    expect(cards()).toHaveLength(4);
+    expect(document.activeElement).toBe(cards()[0].element);
+  });
+
+  it('previews the focused title, once the focus has settled', async () => {
+    await open();
+    const preview = () => wrapper.get('[data-tv-preview]').text();
+    expect(preview()).toContain('Film 1');
+    (cards()[2].element as HTMLElement).focus();
+    (cards()[1].element as HTMLElement).focus();
+    vi.advanceTimersByTime(200);
+    await nextTick();
+    expect(preview()).toContain('Film 1');
+    vi.advanceTimersByTime(20);
+    await nextTick();
+    expect(preview()).toContain('The Show');
+    expect(preview()).toContain('S1E2 · Pilot');
+    expect(preview()).toContain('About ep');
+  });
+
+  it('plays from Continue watching, opens the page of a recent title', async () => {
+    await open();
+    const push = vi.spyOn(router, 'push');
+    await cards()[0].trigger('click');
+    expect(push).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'Player', query: { startMs: '2700000' } }));
+    await cards()[2].trigger('click');
+    expect(push).toHaveBeenLastCalledWith({ name: 'ItemDetails', params: { id: '2' } });
+  });
+
+  it('gives the same title a different focus key in each row', async () => {
+    home.latestByLibrary.value = { lib: [item('1')] };
+    await open();
+    const keys = cards().map((card) => card.attributes('data-focus-key'));
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('offers to retry after an error', async () => {
+    home.resumeItems.value = []; home.nextUpItems.value = []; home.latestByLibrary.value = {};
+    home.error.value = 'Broken';
+    await open();
+    expect(wrapper.text()).toContain('Broken');
+    expect(focusedText()).toBe(i18n.global.t('tv.retry'));
+    await wrapper.get('[data-tv-button]').trigger('click');
+    expect(home.loadMedia).toHaveBeenCalledWith(true);
+  });
+
+  it('says so when there is nothing to watch or no connection', async () => {
+    home.resumeItems.value = []; home.nextUpItems.value = []; home.latestByLibrary.value = {};
+    await open();
+    expect(wrapper.text()).toContain(i18n.global.t('tv.emptyHome'));
+    home.isOffline.value = true;
+    await nextTick();
+    expect(wrapper.text()).toContain(i18n.global.t('tv.offline'));
+  });
+
+  it('refreshes when the app comes back to the screen', async () => {
+    await open();
+    document.dispatchEvent(new Event('visibilitychange'));
+    await flushPromises();
+    expect(markStale).toHaveBeenCalled();
+    expect(home.loadMedia).toHaveBeenCalled();
+  });
+});

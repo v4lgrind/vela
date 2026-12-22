@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory } from "vue-router";
+import { usePlatform } from "@/composables/usePlatform";
 import { useSessionStore } from "@/store/session-store";
 import { trackToAudioTrack } from "@/utils/audioTrack";
 import { useAudioPlayerStore } from "@/store/audio-player-store";
@@ -20,7 +21,7 @@ const routes = [
     path: "/libraries",
     name: "libraries",
     meta: { requiresAuth: true },
-    component: () => import("@/pages/MediaList.vue"),
+    component: () => (usePlatform().isTv ? import("@/pages/TvHomePage.vue") : import("@/pages/MediaList.vue")),
   },
   {
     path: "/library",

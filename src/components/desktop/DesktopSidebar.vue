@@ -58,7 +58,7 @@
 import { Download, Home, LibraryBig, PanelLeft, Search, Settings } from 'lucide-vue-next';
 import { computed, onMounted, onUnmounted, ref, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 
 import { useDesktopLayout } from '@/composables/useDesktopLayout';
 import { useNavLibraries } from '@/composables/useNavLibraries';
@@ -66,6 +66,7 @@ import { useNavSection, type NavSection } from '@/composables/useNavSection';
 import { SIDEBAR_ICONS, SIDEBAR_WIDE } from '@/utils/shellLayout';
 
 const { t } = useI18n();
+const route = useRoute();
 const router = useRouter();
 const section = useNavSection();
 const { sidebarWide, toggleSidebar } = useDesktopLayout();
@@ -81,7 +82,7 @@ const SECTIONS: { section: NavSection; route: string; label: string; icon: Compo
 ];
 
 /** Inside a library grid, the library is the active entry, not the "Library" section. */
-const inLibrary = computed(() => libraries.value.some((lib) => lib.active));
+const inLibrary = computed(() => route.name === 'libraryItem');
 const items = computed(() => SECTIONS.map((s) => ({ ...s, active: !inLibrary.value && section.value === s.section })));
 
 function linkClass(active: boolean): string[] {

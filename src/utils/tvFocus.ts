@@ -103,7 +103,11 @@ export function tvTarget(focused: Element | null, direction: Direction): HTMLEle
   if (menu) return fromMenu(menu, focused!, direction);
   const row = focused?.closest(ROW);
   if (row) return fromRow(row, focused!, direction);
-  return currentCard() ?? undefined;
+  const card = currentCard();
+  if (card || focused !== document.body) return card ?? undefined;
+  // No rows (a page still loading, or not made for television yet) and nothing focused.
+  const first = itemsOf(document.body).find((el) => !isInMenu(el));
+  return (direction === 'left' ? menuEntry() : first) ?? undefined;
 }
 
 /** Bring a card to its resting place (its scroll margins); no animation while a key is held. Menu entries barely move. */

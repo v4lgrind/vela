@@ -1,6 +1,6 @@
 <template>
-  <!-- What the focused card is about. The image follows the screen's top right corner. -->
-  <div data-tv-preview class="pointer-events-none absolute inset-x-0 top-0 h-[326px]" aria-live="polite">
+  <!-- What the focused card is about (the card already says its title to screen readers). The image follows the screen's top right corner. -->
+  <div data-tv-preview class="pointer-events-none absolute inset-x-0 top-0 h-[326px]" aria-hidden="true">
     <div class="absolute right-0 top-0 h-full w-[580px] overflow-hidden">
       <img v-if="backdrop" :key="item.id" :src="backdrop" alt="" class="size-full object-cover opacity-0 transition-opacity duration-300"
         @load="($event.target as HTMLElement).classList.remove('opacity-0')" />

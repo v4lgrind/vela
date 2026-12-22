@@ -213,7 +213,10 @@ describe('OK on a card', () => {
 
   it('goes to the neighbour when the card in use disappears', () => {
     open(PAGE);
+    // An open dialog hides the page: the focus comes back while it is closing.
+    wrapper.element.setAttribute('aria-hidden', 'true');
     focus('a2');
+    wrapper.element.removeAttribute('aria-hidden');
     document.getElementById('a2')!.remove();
     press('ArrowRight');
     expect(focused()).toBe('a3');

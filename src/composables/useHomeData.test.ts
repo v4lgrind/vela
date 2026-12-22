@@ -109,13 +109,12 @@ describe('useHomeData', () => {
 });
 
 describe('useHomeData on a television', () => {
-  it('leaves music and the offline artwork aside', async () => {
+  it('leaves music aside', async () => {
     platform.isTv = true;
     refresh.mockResolvedValue([{ id: 'lib', title: 'Films', kind: 'movies' }, { id: 'songs', title: 'Musique', kind: 'music' }]);
     const home = await open();
     expect(ids(home.libraries.value)).toEqual(['lib']);
     expect(catalog.latest).toHaveBeenCalledTimes(1);
-    expect(offline.cacheLibraryArtwork).not.toHaveBeenCalled();
     platform.isTv = false;
   });
 });

@@ -42,14 +42,15 @@ function cardOf(row: Element | null | undefined): HTMLElement | null {
   const items = itemsOf(row);
   const last = lastCard.get(row);
   if (last && items.includes(last.el)) return last.el;
-  return items[Math.min(last?.index ?? 0, items.length - 1)] ?? null;
+  return items[Math.min(Math.max(last?.index ?? 0, 0), items.length - 1)] ?? null;
 }
 
 /** Keep track of the focus, however it got there. */
 export function rememberCard(el: HTMLElement): void {
   const row = el.closest?.(ROW);
   if (!row) return;
-  lastCard.set(row, { el, index: Math.max(0, itemsOf(row).indexOf(el)) });
+  // Hidden cards count: a closing dialog gives the focus back while the page is still `aria-hidden`.
+  lastCard.set(row, { el, index: [...row.querySelectorAll(FOCUSABLE)].indexOf(el) });
   lastRow = row;
 }
 

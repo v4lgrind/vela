@@ -17,7 +17,7 @@ vi.mock('@/composables/useBackend', () => ({ useImageUrl: () => imageUrl, useBac
 const home = {
   libraries: ref<unknown[]>([]), resumeItems: ref<MediaItem[]>([]), nextUpItems: ref<MediaItem[]>([]),
   latestByLibrary: ref<Record<string, MediaItem[]>>({}), loading: ref(false), latestLoading: ref(false), refreshing: ref(false),
-  error: ref<string | null>(null), isOffline: ref(false), loadMedia: vi.fn(), markingPlayed: ref(new Set()), markPlayed: vi.fn(),
+  error: ref<string | null>(null), isOffline: ref(false), loadMedia: vi.fn(), markingPlayed: ref(new Set()), markPlayed: vi.fn(async () => {}),
 };
 vi.mock('@/composables/useHomeData', () => ({ useHomeData: () => home }));
 const markStale = vi.fn();
@@ -170,6 +170,27 @@ describe('TV home', () => {
     expect(focusedText()).toBe(i18n.global.t('tv.retry'));
     await wrapper.get('[data-tv-button]').trigger('click');
     expect(home.loadMedia).toHaveBeenCalledWith(true);
+  });
+
+  it('keeps a skeleton while loading, then puts the focus on the first card', async () => {
+    const resume = home.resumeItems.value;
+    home.resumeItems.value = []; home.nextUpItems.value = []; home.latestByLibrary.value = {};
+    home.loading.value = true;
+    await open();
+    expect(wrapper.find('[role="status"]').exists()).toBe(true);
+    home.resumeItems.value = resume;
+    home.loading.value = false;
+    await nextTick();
+    expect(document.activeElement).toBe(cards()[0].element);
+  });
+
+  it('says so when it opens without a connection, instead of loading for ever', async () => {
+    home.resumeItems.value = []; home.nextUpItems.value = []; home.latestByLibrary.value = {};
+    home.loading.value = true;
+    home.isOffline.value = true;
+    await open();
+    expect(wrapper.text()).toContain(i18n.global.t('tv.offline'));
+    expect(focusedText()).toBe(i18n.global.t('tv.retry'));
   });
 
   it('says so when there is nothing to watch or no connection', async () => {

@@ -2,7 +2,10 @@ import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, onMounted, ref } from 'vue';
 
+import { useDpadNavigation } from './useDpadNavigation';
 import { useTvFocusRestore } from './useTvFocusRestore';
+
+vi.mock('./usePlatform', () => ({ usePlatform: () => ({ isTv: true }) }));
 
 let wrapper: VueWrapper | null = null;
 const focused = () => (document.activeElement as HTMLElement).dataset.focusKey;
@@ -56,6 +59,35 @@ describe('useTvFocusRestore', () => {
     }, { attachTo: document.body });
     await nextTick();
     expect(focused()).toBe('a');
+  });
+
+  it('never takes the focus from the menu', async () => {
+    document.body.insertAdjacentHTML('beforeend', '<nav data-tv-menu><a href="#" id="menu">m</a></nav>');
+    document.getElementById('menu')!.focus();
+    await openPage(7);
+    expect(document.activeElement?.id).toBe('menu');
+    document.querySelector('nav')!.remove();
+  });
+
+  it('finds the focus again when an update takes it away', async () => {
+    wrapper?.unmount();
+    window.history.replaceState({ position: 8, forward: null }, '');
+    const keys = ref(['a', 'b', 'c']);
+    const loading = ref(false);
+    wrapper = mount({
+      template: `<div v-if="loading">…</div><div v-else data-tv-row><button v-for="k in keys" :key="k" :data-focus-key="k">{{ k }}</button></div>`,
+      setup: () => { useDpadNavigation(); useTvFocusRestore(ref(true)); return { keys, loading }; },
+    }, { attachTo: document.body });
+    await nextTick();
+    focusKey('b');
+    keys.value = ['a', 'c'];
+    await nextTick();
+    expect(focused()).toBe('c');
+    loading.value = true;
+    await nextTick();
+    loading.value = false;
+    await nextTick();
+    expect(focused()).toBe('c');
   });
 
   it('falls back to the first card when the old one is gone', async () => {

@@ -11,7 +11,7 @@
     </div>
 
     <!-- First load: nothing cached yet -->
-    <div v-else-if="loading || latestLoading" class="flex gap-4 pl-7 pt-[290px]" role="status" :aria-label="t('common.loading')">
+    <div v-else-if="isLoading" class="flex gap-4 pl-7 pt-[290px]" role="status" :aria-label="t('common.loading')">
       <Skeleton v-for="i in 4" :key="i" class="h-[104px] w-[184px] shrink-0 rounded-[10px]" />
     </div>
 
@@ -63,6 +63,7 @@ const rows = computed<Row[]>(() => [
   })),
 ].filter((row) => row.items.length));
 const hasCards = computed(() => rows.value.length > 0);
+const isLoading = computed(() => !isOffline.value && (loading.value || latestLoading.value));
 const message = computed(() => (isOffline.value ? t('tv.offline') : error.value ?? t('tv.emptyHome')));
 
 /** The card OK is held on: its actions are open. */
@@ -82,11 +83,12 @@ function open(row: Row, item: MediaItem) {
   router.push(row.wide ? resumeRoute(item) : { name: 'ItemDetails', params: { id: item.id } });
 }
 
-useTvFocusRestore(computed(() => hasCards.value || (!loading.value && !latestLoading.value)));
+useTvFocusRestore(computed(() => hasCards.value || !isLoading.value));
 
 // A television app stays open for days, and has no refresh button.
 function onVisible() {
-  if (document.visibilityState === 'hidden') return;
+  // After an error, useHomeData already retries by itself.
+  if (document.visibilityState === 'hidden' || error.value) return;
   homeStore.markStale();
   void loadMedia();
 }

@@ -24,5 +24,7 @@ export function resumeRoute(item: MediaItem, fromStart = false): RouteLocationRa
 
 /** "S1E2 · Pilot"; empty for anything but an episode. */
 export function episodeLabel(item: MediaItem): string {
-  return item.kind === 'episode' ? `S${item.seasonNumber}E${item.episodeNumber} · ${item.title}` : '';
+  if (item.kind !== 'episode') return '';
+  const { seasonNumber: season, episodeNumber: episode, title } = item;
+  return season != null && episode != null ? `S${season}E${episode} · ${title}` : title;
 }

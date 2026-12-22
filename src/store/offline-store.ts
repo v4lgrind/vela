@@ -4,6 +4,7 @@ import { usePreferencesStore } from './preferences-store';
 import { buildDownloadedMedia, offlineDatabase, type DownloadedMedia } from '../services/offlineDatabase';
 import { artworkResolverFor, buildOfflineArtworkTargets, downloadService } from '../services/downloadService';
 import { syncService } from '../services/syncService';
+import { usePlatform } from '@/composables/usePlatform';
 import type { Marker, MediaBackend, MediaItem } from '@/domain';
 import { needsNormalizing, normalizeDownload } from '@/utils/offlineRecords';
 import { useLibrariesStore } from './libraries-store';
@@ -344,8 +345,9 @@ export const useOfflineStore = defineStore('offline', {
       return this.downloads.find((d) => d.itemId === itemId);
     },
 
-    /** Library tiles are cached so the library list still has its images offline. */
+    /** Library tiles are cached so the library list still has its images offline. No offline mode on television. */
     async cacheLibraryArtwork() {
+      if (usePlatform().isTv) return;
       const server = this.activeServer();
       if (!server) return;
       const targets = useLibrariesStore().libraries.flatMap((library) => (library.images.poster

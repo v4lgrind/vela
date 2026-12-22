@@ -79,9 +79,9 @@ export function useHomeData() {
         backend.value.catalog.resumeItems(RESUME_LIMIT),
         backend.value.catalog.upNext(UP_NEXT_LIMIT),
       ]);
-      // No music and no offline mode on television yet.
+      // No music on television yet.
       const libs = isTv ? allLibraries.filter((lib) => lib.kind !== 'music') : allLibraries;
-      if (!isTv) void offlineStore.cacheLibraryArtwork();
+      void offlineStore.cacheLibraryArtwork();
       libraries.value = libs;
       resumeItems.value = resume;
       const resumeIds = new Set(resume.map((item) => item.id));

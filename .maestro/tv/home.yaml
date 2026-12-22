@@ -1,0 +1,49 @@
+# Accueil TV, à la télécommande : focus, rangées, menu, fiche et Retour.
+# La connexion se fait encore au toucher (écran TV au lot 4).
+appId: cloud.valgrind.vela
+---
+- runFlow: ../_subflows/login.yaml
+# Le focus arrive tout seul sur la première carte (« À suivre »).
+- extendedWaitUntil:
+    visible:
+      text: "E2E Show.*"
+      focused: true
+    timeout: 20000
+# Rangée suivante (ajouts récents), troisième carte.
+- pressKey: Remote Dpad Down
+- pressKey: Remote Dpad Right
+- pressKey: Remote Dpad Right
+- copyTextFrom:
+    text: "(E2E|Filler|Alpha).*"
+    focused: true
+- evalScript: ${output.card = maestro.copiedText}
+# OK ouvre la fiche, Retour ramène à la même carte.
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: "Play"
+    timeout: 20000
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: "${output.card}"
+      focused: true
+    timeout: 20000
+# Retour à la première rangée, menu depuis sa première carte, puis de nouveau la carte.
+- pressKey: Remote Dpad Up
+- extendedWaitUntil:
+    visible:
+      text: "E2E Show.*"
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Left
+- extendedWaitUntil:
+    visible:
+      text: "Home"
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible:
+      text: "E2E Show.*"
+      focused: true
+    timeout: 10000

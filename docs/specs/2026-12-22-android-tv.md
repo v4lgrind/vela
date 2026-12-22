@@ -1,6 +1,6 @@
 # Vela for Android TV: decisions and lot 1 plan
 
-> Status: scope approved by the user on 2026-12-22. The lot 1 plan below waits for approval; no app code yet.
+> Status: scope and lot 1 plan approved by the user on 2026-12-22. Lot 1 is coded on `v4lgrind/android-tv`, not merged.
 > Mockup: `design-mockups/tv/1-screens.html` (arrow keys, Enter, Escape). Home **A** is the chosen one; B and C are kept for reference.
 
 **Goal:** browse and play movies and series from the sofa, using only a remote.
@@ -74,6 +74,7 @@ Run with `plan-execution`: TDD and one commit per task. Phones, tablets and desk
    - Check: unit test short vs held; each action on the emulator.
 8. **Measure, then add the CI journey.**
    - Hold right, then down, on a full home with the CPU slowed 4x. Proposed stop rule: more than 5% of frames above 50 ms after fixes means we discuss native UI before lot 2.
+   - **Measured 2026-12-22**, TV emulator, 21 cards, empty image cache, held right: 1.3 to 1.4% of frames above 50 ms with the CPU slowed 4x, 3.9 to 4.0% at full speed; held down: 0%. Within the rule. Other runs went from 0 to 7.7% at either speed, and blocking the images changes little: the peaks come mostly from the emulator. A real box remains to be tried.
    - Add a TV job to `android-e2e.yml`: open the app, move, open a title, Back, focus on the same card. Playback joins it in lot 2.
 
 ## Risks

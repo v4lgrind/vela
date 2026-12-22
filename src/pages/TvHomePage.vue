@@ -2,7 +2,8 @@
   <div class="relative h-dvh overflow-hidden bg-background text-text-primary">
     <TvPreview v-if="previewed" :item="previewed" />
 
-    <div v-if="hasCards" class="absolute inset-x-0 bottom-0 top-[238px] overflow-y-auto pb-20 pt-3 scrollbar-hide">
+    <!-- Scroll padding keeps the row's title in view: WebView 143 ignores a scroll margin set on the cards. -->
+    <div v-if="hasCards" class="absolute inset-x-0 bottom-0 top-[238px] scroll-pt-12 overflow-y-auto pb-20 pt-3 scrollbar-hide">
       <TvRow v-for="row in rows" :key="row.key" :title="row.title">
         <TvCard v-for="item in row.items" :key="item.id" :item="item" :wide="row.wide" :title="resumeTitle(item)"
           :subtitle="row.wide ? remainingTime(item) || episodeLabel(item) : undefined" :data-focus-key="`${row.key}:${item.id}`"

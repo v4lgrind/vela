@@ -1,18 +1,21 @@
-# Android TV interface: scoping
+# Android TV interface: lot 1
+
+Branch `v4lgrind/android-tv`, not pushed. Decisions, plan and measurements: `docs/specs/2026-12-22-android-tv.md`.
 
 **Found**
-- The app already declares a Leanback launcher entry, without a banner.
-- `useDpadNavigation.ts` picks the nearest element: no row memory, no focus trap in dialogs.
-- `NativePlayerActivity.kt` handles touch only, no remote keys.
-- Jellyfin `upNext` does not request `Overview`, which the TV home preview needs.
+- A held OK arrives as repeated `keydown` events with `repeat=false`, on the TV emulator (WebView 143, 960 x 540 CSS px).
+- WebView 143 ignores `scroll-margin` on a card inside a nested scroller; `scroll-padding` on the page works everywhere.
+- `vaul-vue` drawers do not focus anything when they open: on TV, `useDpadNavigation` does it.
 
-- TV emulator check (task 1) done: WebView 143, 960 x 540 CSS px. A held OK sends repeated `keydown` events with `repeat=false`.
+**Changed** (lot 1, tasks 1 to 8)
+- TV detection, launcher banner, focus by rows, side menu, Back order, home with preview, held OK for actions.
+- `useHomeData.ts` now feeds both homes (phone and TV).
+- Maestro shard `tv`, played on a TV emulator in CI. The workflow change itself has not run on GitHub yet.
 
-**Changed**
-- Decisions and lot 1 plan: `docs/specs/2026-12-22-android-tv.md`.
-- Navigable mockup: `design-mockups/tv/1-screens.html`.
-- No app code.
+**Checked**
+- Unit tests, type check, Playwright, Maestro `tv` shard on the TV emulator (82 s), home in English and French.
+- Not checked: a real TV box.
 
 **Next**
-1. User approves the lot 1 plan.
-2. Start task 2 of the plan (television detection, launcher banner).
+1. User tries lot 1, then push and PR.
+2. Lot 2: the player with the remote.

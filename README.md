@@ -1,22 +1,25 @@
 <p align="center">
-  <img src="icons/icon-256.webp" width="96" height="96" alt="Vela icon">
-</p>
-
-<h1 align="center">Vela</h1>
-
-<p align="center">
-  A calm, offline-ready media player for your own <b>Jellyfin</b> or <b>Plex</b> server.<br>
-  Films, series and music on Android.
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+    <img src="docs/assets/logo-light.svg" alt="Vela" height="96">
+  </picture>
 </p>
 
 <p align="center">
-  <a href="https://github.com/v4lgrind/vela/releases/latest"><img src="https://img.shields.io/github/v/release/v4lgrind/vela?label=release" alt="Latest release"></a>
-  <a href="https://github.com/v4lgrind/vela/releases"><img src="https://img.shields.io/github/downloads/v4lgrind/vela/total" alt="Downloads"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/v4lgrind/vela" alt="MIT license"></a>
+  <b>A calm home for your films, series and music.</b><br>
+  An offline-ready media player for your own <b>Jellyfin</b> or <b>Plex</b> server,
+  on Android, Windows and Linux.
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/tablet-detail.webp" alt="Vela on a tablet: the detail page of a film" width="900">
+  <a href="https://github.com/v4lgrind/vela/releases/latest"><img src="https://img.shields.io/github/v/release/v4lgrind/vela?label=release&color=1f6fe0" alt="Latest release"></a>
+  <a href="https://github.com/v4lgrind/vela/releases"><img src="https://img.shields.io/github/downloads/v4lgrind/vela/total?color=1f6fe0" alt="Downloads"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/v4lgrind/vela?color=1f6fe0" alt="MIT license"></a>
+  <a href="https://v4lgrind.github.io/vela/"><img src="https://img.shields.io/badge/project%20page-v4lgrind.github.io-1f6fe0" alt="Project page"></a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/desktop-detail.webp" alt="Vela on a computer: the detail page of a film" width="900">
 </p>
 
 <table>
@@ -26,9 +29,16 @@
     <td><img src="docs/screenshots/phone-library.webp" alt="Film library grid"></td>
   </tr>
   <tr>
+    <td><img src="docs/screenshots/phone-player.webp" alt="Music player with the album cover"></td>
     <td><img src="docs/screenshots/phone-lyrics.webp" alt="Music player with synced lyrics"></td>
     <td><img src="docs/screenshots/phone-downloads.webp" alt="Downloads available offline"></td>
-    <td></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/tablet-detail.webp" alt="Film details on a tablet"></td>
+    <td><img src="docs/screenshots/desktop-lyrics.webp" alt="Album page on a computer, with lyrics on the side"></td>
   </tr>
 </table>
 
@@ -41,14 +51,16 @@
   with their artwork, then watch or listen with no network.
 - **Music is a first-class citizen.** Original quality (FLAC included), synced
   lyrics, background playback, playlists and Android Auto.
-- **A quiet interface.** No clutter, phone and tablet layouts, light and dark themes.
+- **A quiet interface.** No clutter, a layout for phones, tablets and computers, light
+  and dark themes.
 
 ## Features
 
 - 🎬 Films and series, with resume, "up next", skip intro and seek-bar previews
-- 🎵 Music in original quality, lyrics, playlists, background playback
+- 🎵 Music in original quality, lyrics, playlists, radio, sleep timer, volume leveling,
+  background playback
 - ⬇️ Downloads to watch or listen offline
-- 📡 Cast to a TV or speaker, 🚗 Android Auto
+- 📡 On Android: Google Cast, AirPlay for music, 🚗 Android Auto
 - 👥 Several servers and accounts side by side, Plex Home profiles
 - 🌍 English and French, following your device language
 
@@ -63,8 +75,8 @@ Vela checks for new versions by itself and offers to install them
 
 **Also available:** Windows (`Vela-<version>-windows-x64.exe`), Linux
 (`Vela-<version>-linux-x86_64.AppImage`, make it executable then run it) and
-Android TV (same APK). These builds work, but the app is designed for phones and
-tablets first.
+Android TV (same APK). Phones and tablets come first; Windows and Linux have their
+own layout.
 
 ## Connect to your server
 

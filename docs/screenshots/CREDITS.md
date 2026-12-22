@@ -1,6 +1,6 @@
 # Screenshot credits
 
-The screenshots in the README show a demo library made only of freely licensed
+The screenshots in the README and on the project page show a demo library made only of freely licensed
 works. Posters for films without an official one were made by cropping the film's
 key art and adding its logo.
 

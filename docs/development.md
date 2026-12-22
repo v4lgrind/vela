@@ -295,3 +295,10 @@ The Android application was migrated from Tauri v2 to Capacitor for:
 
 Electron now provides the Windows and Linux desktop targets while the Vue frontend
 remains shared across all platforms.
+
+## Project page
+
+`docs/index.html` is the landing page, deployed to <https://v4lgrind.github.io/vela/> by
+`.github/workflows/pages.yml` when it, `docs/assets/` or `docs/screenshots/` changes on
+`main`. It is a single static file: English is in the markup, French in the `data-fr`
+attributes next to it. To preview it: `python3 -m http.server -d docs`.

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { tvBack } from './tvBack';
 
-const nav = { isHome: true, canGoBack: true, back: vi.fn(), goHome: vi.fn(), exit: vi.fn() };
+const nav = { isHome: true, canGoBack: true, menuMoved: false, back: vi.fn(), goHome: vi.fn(), exit: vi.fn() };
 const calls = () => [nav.back, nav.goHome, nav.exit].map((fn) => fn.mock.calls.length);
 
 beforeEach(() => {
@@ -45,6 +45,19 @@ describe('Back on the remote', () => {
     expect(calls()).toEqual([0, 0, 0]);
     tvBack(nav);
     expect(calls()).toEqual([0, 0, 1]);
+  });
+
+  it('returns where the menu was opened when it moved to the home page, without quitting', () => {
+    document.getElementById('menu')!.focus();
+    tvBack({ ...nav, menuMoved: true });
+    expect(document.activeElement).toBe(document.body);
+    expect(calls()).toEqual([1, 0, 0]);
+  });
+
+  it('opens the menu on the home page once the menu that moved there is left', () => {
+    tvBack({ ...nav, menuMoved: true });
+    expect(document.activeElement?.id).toBe('menu');
+    expect(calls()).toEqual([0, 0, 0]);
   });
 
   it('quits when there is no menu to open (sign-in)', () => {

@@ -10,7 +10,7 @@
       <!-- Filters -->
       <ToggleGroup type="single" variant="outline" size="sm" :model-value="activeFilter" class="mb-4 justify-start gap-2"
         @update:model-value="(v) => v && (activeFilter = v as typeof activeFilter)">
-        <ToggleGroupItem v-for="f in filters" :key="f.value" :value="f.value">{{ f.label === 'logs.all' ? t(f.label) : f.label }}</ToggleGroupItem>
+        <ToggleGroupItem v-for="f in filters" :key="f.value" :value="f.value" @focus="isTv && (activeFilter = f.value)">{{ f.label === 'logs.all' ? t(f.label) : f.label }}</ToggleGroupItem>
       </ToggleGroup>
 
       <!-- Log entries -->
@@ -18,7 +18,7 @@
         {{ t('logs.empty') }}
       </div>
       <div v-else class="rounded-xl border border-border-input overflow-hidden">
-        <div class="max-h-[70vh] overflow-y-auto bg-surface-raised">
+        <div :tabindex="isTv ? 0 : undefined" data-tv-start role="region" :aria-label="t('settings.debugLogs')" class="max-h-[70vh] overflow-y-auto bg-surface-raised">
           <div
             v-for="(entry, i) in filtered" :key="i"
             class="px-3 py-1.5 text-xs font-mono border-b border-border-input/50 last:border-0"
@@ -42,9 +42,13 @@ import { useI18n } from 'vue-i18n';
 import { AppPage, PageHeader } from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { usePlatform } from '@/composables/usePlatform';
+import { useTvFocusRestore } from '@/composables/useTvFocusRestore';
 import { getLogEntries, clearLogs, dumpLogs } from '@/utils/debugLog';
 
 const { t } = useI18n();
+const { isTv } = usePlatform();
+useTvFocusRestore(ref(true));
 const entries = computed(() => getLogEntries());
 const activeFilter = ref<'all' | 'vue' | 'kotlin'>('all');
 const copied = ref(false);

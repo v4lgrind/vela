@@ -359,6 +359,54 @@ describe('a list that scrolls on a television', () => {
   });
 });
 
+describe('tabs and filters on a television', () => {
+  it('are entered by the active one, then left and right go to the others', () => {
+    open(`<button id="card">c</button><div role="radiogroup"><button id="all" data-state="off">a</button>
+      <button id="films" data-state="on">f</button><button id="shows" data-state="off">s</button></div>`);
+    layout({ all: [0, 0, 50, 40], films: [60, 0, 50, 40], shows: [120, 0, 50, 40], card: [120, 60, 50, 100] });
+    focus('card');
+    press('ArrowUp');
+    expect(focused()).toBe('films');
+    press('ArrowRight');
+    expect(focused()).toBe('shows');
+  });
+});
+
+describe('text that scrolls on a television', () => {
+  it('scrolls with up and down before leaving it', () => {
+    open('<button id="top">t</button><div id="log" tabindex="0" style="overflow-y: auto"></div>');
+    layout({ top: [0, 0, 100, 40], log: [0, 50, 300, 200] });
+    const log = document.getElementById('log')!;
+    Object.defineProperties(log, { scrollHeight: { value: 300 }, clientHeight: { value: 200 } });
+    log.scrollBy = vi.fn(({ top }: ScrollToOptions) => { log.scrollTop = Math.min(Math.max(log.scrollTop + top!, 0), 100); }) as typeof log.scrollBy;
+    focus('log');
+    press('ArrowDown');
+    expect(log.scrollTop).toBe(100);
+    press('ArrowUp');
+    expect([log.scrollTop, focused()]).toEqual([0, 'log']);
+    press('ArrowUp');
+    expect(focused()).toBe('top');
+  });
+
+  it('opens a tall dialog on what it shows, not on its last button', async () => {
+    open('');
+    document.body.insertAdjacentHTML('beforeend', '<div role="dialog" data-state="open" id="dialog"><button id="bottom">b</button><button id="close">x</button></div>');
+    layout({ bottom: [0, 2000, 100, 40], close: [200, 10, 20, 20] });
+    focus('bottom');
+    await new Promise((resolve) => { setTimeout(resolve, 10); });
+    expect(focused()).toBe('close');
+    // Nothing on screen: bring the focused button into view.
+    document.getElementById('dialog')!.remove();
+    document.body.insertAdjacentHTML('beforeend', '<div role="dialog" data-state="open" id="dialog"><button id="only">o</button></div>');
+    layout({ only: [0, 2000, 100, 40] });
+    focus('only');
+    scroll.mockReset();
+    await new Promise((resolve) => { setTimeout(resolve, 10); });
+    expect(scroll).toHaveBeenCalled();
+    document.getElementById('dialog')!.remove();
+  });
+});
+
 describe('a list that scrolls inside a dialog', () => {
   it('goes through the list, and out of it on both sides', () => {
     open(`<div role="dialog" data-state="open" id="dialog" style="position: fixed"><button id="quality"></button>
@@ -468,6 +516,24 @@ describe('a dialog that does not take the focus itself', () => {
     document.getElementById('dialog')!.remove();
     await settle();
     expect(focused()).toBe('a2');
+  });
+
+  it('finds the focus again when the button that had it is replaced or disabled', async () => {
+    open(PAGE);
+    document.body.insertAdjacentHTML('beforeend', '<div role="dialog" data-state="open" id="dialog" tabindex="-1"><div><button id="update">u</button></div><button id="later">l</button></div>');
+    const dialog = document.getElementById('dialog')!;
+    focus('update');
+    await settle();
+    // The dialog library then focuses the dialog itself: nothing is selected on screen.
+    document.getElementById('update')!.outerHTML = '<button id="cancel">c</button>';
+    dialog.focus();
+    await settle();
+    expect(focused()).toBe('cancel');
+    // A disabled button keeps the focus until the browser draws the page.
+    (document.getElementById('cancel') as HTMLButtonElement).disabled = true;
+    await settle();
+    expect(focused()).toBe('later');
+    dialog.remove();
   });
 
   it('goes line by line with up and down in a sheet of wrapped buttons', () => {

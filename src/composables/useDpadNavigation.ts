@@ -1,6 +1,6 @@
 import { onMounted, onUnmounted } from 'vue';
 
-import { type Direction, DIRECTIONS, FOCUSABLE, isDropdownOpen, onScreenTarget, rememberCard, revealCard, strayFocusTarget, tvTarget } from '@/utils/tvFocus';
+import { type Direction, clearStopgap, DIRECTIONS, FOCUSABLE, isDialogOpen, isDropdownOpen, onScreenTarget, openedDialogTarget, rememberCard, revealCard, scrollFocused, strayFocusTarget, tvTarget } from '@/utils/tvFocus';
 
 import { usePlatform } from './usePlatform';
 
@@ -94,6 +94,7 @@ export function useDpadNavigation() {
 
   /** Rows, menu and dialogs of the TV interface. True when the key is dealt with. */
   function handleTvKeydown(e: KeyboardEvent): boolean {
+    clearStopgap();
     held = heldKey === e.key;
     heldKey = e.key;
     if (e.key === 'Enter' && (held || pressCard(e.target as HTMLElement))) {
@@ -104,6 +105,10 @@ export function useDpadNavigation() {
     if (isDropdownOpen()) return true;
     const direction = DIRECTIONS[e.key];
     if (!direction || isCaretMove(e)) return false;
+    if (scrollFocused(document.activeElement, direction)) {
+      e.preventDefault();
+      return true;
+    }
     const target = (wheeled && onScreenTarget(document.activeElement)) || tvTarget(document.activeElement, direction);
     wheeled = false;
     e.preventDefault();
@@ -118,10 +123,17 @@ export function useDpadNavigation() {
 
   /**
    * Dialogs come and go as children of `<body>`. Most move the focus themselves, hence the wait; drawers do not,
-   * and OK would act on the card behind them.
+   * and OK would act on the card behind them. Inside them, the button that has the focus can go away or be disabled.
    */
-  const dialogs = new MutationObserver(() => {
-    setTimeout(() => strayFocusTarget()?.focus({ preventScroll: true }));
+  const dialogs = new MutationObserver((changes) => {
+    const inBody = changes.some(({ target }) => target === document.body);
+    if (!inBody && !isDialogOpen()) return;
+    setTimeout(() => {
+      const inDialog = isDialogOpen();
+      const target = strayFocusTarget() ?? (inBody ? openedDialogTarget() : null);
+      target?.focus({ preventScroll: true });
+      if (target && inDialog) revealCard(target);
+    });
   });
 
   function handleKeydown(e: KeyboardEvent) {
@@ -169,7 +181,7 @@ export function useDpadNavigation() {
     window.addEventListener('blur', releaseKey);
     window.addEventListener('wheel', onWheel, { passive: true });
     document.addEventListener('focusin', onFocusIn);
-    dialogs.observe(document.body, { childList: true });
+    dialogs.observe(document.body, { childList: true, subtree: true, attributeFilter: ['disabled'] });
   });
   onUnmounted(() => {
     window.removeEventListener('keydown', handleKeydown, { capture: true });

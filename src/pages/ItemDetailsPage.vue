@@ -64,7 +64,7 @@
             </DefineHeroTitle>
             <DefineHeroActions>
                         <!-- Actions -->
-                        <div :data-tv-start="isPlayable(item) || nextEpisode ? '' : undefined" class="flex flex-wrap items-center gap-2.5 mb-4 xl:gap-3">
+                        <div :data-tv-start="isPlayable(item) || nextEpisode || isMusicCollection ? '' : undefined" class="flex flex-wrap items-center gap-2.5 mb-4 xl:gap-3">
                             <button v-if="isPlayable(item)" @click="playMedia()"
                                 class="flex-1 min-w-[180px] md:flex-none md:min-w-[280px] md:px-8 flex items-center justify-center gap-2 h-[50px] rounded-2xl xl:rounded-full bg-accent-purple text-accent-ink font-semibold text-body active:scale-[0.98] transition cursor-pointer">
                                 <Play class="size-4 fill-current stroke-none" />

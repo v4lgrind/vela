@@ -1,51 +1,90 @@
-import { nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, watch, type Ref } from 'vue';
+import { nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, watch, type Ref } from 'vue';
 
-import { currentCard, revealCard, startElement } from '@/utils/tvFocus';
+import {
+  asStopgap, currentCard, elementAt, firstInPage, isInMenu, isInPage, isPopupOpen, isStopgap, menuEntry, placeOf, rememberCard, revealCard, startElement,
+  type PagePlace,
+} from '@/utils/tvFocus';
 
 import { usePlatform } from './usePlatform';
 
-/** Focused card (`data-focus-key`) of each page of the history, by vue-router position. */
-const keys = new Map<number, string>();
+/** Where the focus was on each page of the history, by vue-router position. */
+const places = new Map<number, PagePlace & { path: string }>();
+/** Before settling for another element: content on its way, button disabled during a request. */
+const PATIENCE = 1000;
 
-const historyState = () => (window.history.state ?? {}) as { position?: number; forward?: string | null };
+const historyState = () => (window.history.state ?? {}) as { position?: number; current?: string; forward?: string | null };
+/** An entry of the history can be replaced by another page; the search only changes its query. */
+const currentPath = () => (historyState().current ?? '').split('?')[0];
 
 function save(e: FocusEvent) {
-  const key = (e.target as HTMLElement).closest<HTMLElement>('[data-focus-key]')?.dataset.focusKey;
-  if (key) keys.set(historyState().position ?? 0, key);
+  const el = e.target as HTMLElement;
+  const place = isStopgap(el) ? null : placeOf(el);
+  if (place) places.set(historyState().position ?? 0, { ...place, path: currentPath() });
 }
 
-function lastCard(): HTMLElement | undefined {
-  const key = keys.get(historyState().position ?? 0);
-  return key ? [...document.querySelectorAll<HTMLElement>('[data-focus-key]')].find((el) => el.dataset.focusKey === key) : undefined;
+function lastElement(): HTMLElement | null {
+  const place = places.get(historyState().position ?? 0);
+  const el = place?.path === currentPath() ? elementAt(place) : null;
+  return el && (isInPage(el) || el.matches(':disabled')) ? el : null;
 }
 
 /**
- * Television pages: puts the focus on the content once it is there. After Back it is the card the page was left
- * on, otherwise the first one (of the first row, or of `data-tv-start`). If an update later takes the focus away
- * (card removed or moved, content reloaded), it finds it again. The menu and dialogs keep theirs.
+ * Television pages: puts the focus on the content once it is there. After Back it is the element the page was left
+ * on, otherwise the first one (of the first row, or of `data-tv-start`). If the page later takes the focus away
+ * (button disabled or replaced, content reloaded), it finds it again. The menu and dialogs keep theirs.
  */
 export function useTvFocusRestore(ready: Ref<boolean>): void {
   if (!usePlatform().isTv) return;
+  let waiting: ReturnType<typeof setTimeout> | undefined;
 
-  function focusCard() {
-    if (!ready.value || document.activeElement !== document.body) return;
-    const card = lastCard() ?? currentCard() ?? startElement();
-    if (!card) return;
-    card.focus({ preventScroll: true });
-    revealCard(card, true);
+  const isLost = () => ready.value && !isPopupOpen()
+    && (document.activeElement === document.body || isStopgap(document.activeElement));
+
+  function select(el: HTMLElement) {
+    el.focus({ preventScroll: true });
+    revealCard(el, true);
   }
+
+  function findFocus() {
+    // Opened behind the menu: Right enters it where it was left.
+    if (ready.value && isInMenu(document.activeElement)) {
+      const last = lastElement();
+      return last ? rememberCard(last) : undefined;
+    }
+    if (!isLost()) return;
+    const last = lastElement();
+    const isWaiting = last?.matches(':disabled');
+    const el = isWaiting ? null : last ?? currentCard() ?? startElement();
+    if (el) {
+      asStopgap(null);
+      return select(el);
+    }
+    if (document.activeElement !== document.body) return;
+    waiting ??= setTimeout(() => {
+      waiting = undefined;
+      if (!isLost() || document.activeElement !== document.body) return;
+      const other = asStopgap(currentCard() ?? startElement() ?? firstInPage() ?? menuEntry());
+      if (other) select(other);
+    }, PATIENCE);
+  }
+  const changes = new MutationObserver(findFocus);
 
   function enter() {
     // vue-router fills `forward` on entries reached with Back only.
-    if (!historyState().forward) keys.delete(historyState().position ?? 0);
+    if (!historyState().forward) places.delete(historyState().position ?? 0);
     document.addEventListener('focusin', save);
+    changes.observe(document.body, { childList: true, subtree: true, attributeFilter: ['disabled'] });
     // Content restored while mounting is not in the page yet.
-    void nextTick(focusCard);
+    void nextTick(findFocus);
   }
-  const leave = () => document.removeEventListener('focusin', save);
+  function leave() {
+    document.removeEventListener('focusin', save);
+    changes.disconnect();
+    clearTimeout(waiting);
+    waiting = undefined;
+  }
 
-  watch(ready, focusCard, { flush: 'post' });
-  onUpdated(focusCard);
+  watch(ready, findFocus, { flush: 'post' });
   onMounted(enter);
   // Pages under `keep-alive` are not mounted again.
   onActivated(enter);

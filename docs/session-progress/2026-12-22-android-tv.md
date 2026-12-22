@@ -16,10 +16,15 @@ Branch `v4lgrind/android-tv`, PR 71 open, not merged. Decisions, plan and measur
 - One layout rule for the arrows (`nearest` in `src/utils/tvFocus.ts`) on every page without rows and in dialogs: left and right
   stay on the line, up and down go line by line, the list first; the A-Z index is entered with right and left with left.
   Found with a script that plays the four arrows on every element of 16 pages, at 960 x 540 and 1600 x 900.
+- The arrows are enough: the page follows the side menu (`useTvMenuFollow.ts`), filters apply on focus.
+- The selection is never lost: button disabled during a request, content replaced, dialog, cancelled install, slow page
+  (`useTvFocusRestore.ts` watches the page and finds the element again).
 
 **Checked**
 - Unit tests, type check, Playwright, Maestro `tv` shard on the TV emulator (82 s), home in English and French.
-- Not checked: a real TV box.
+- Two scripts on 17 pages at 960 x 540 and 1600 x 900: the four arrows on every element, then OK, held OK, every dialog and Back.
+- Not checked: a real TV box, Plex on TV, the system keyboard, offline inner pages.
+- Known limit: three libraries stay in memory; past that, Back to a long list only finds a card of its first page.
 
 **Next**
 1. User tries lot 1 (`npm run dev`, `/?tv=1`), then merge of PR 71 when they ask for it.

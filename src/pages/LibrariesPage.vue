@@ -13,7 +13,7 @@
 
     <EmptyState v-else-if="isOffline && !shownLibraries.length" :icon="Download" :title="t('offline.noDownloads')" />
 
-    <div v-else class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+    <div v-else data-tv-start class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
       <router-link v-for="lib in shownLibraries" :key="lib.id"
         :to="{ name: 'libraryItem', params: { id: lib.id, name: lib.title } }"
         :aria-label="lib.title"
@@ -47,6 +47,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useImageUrl } from '@/composables/useBackend';
 import { useRetryWhileFailed } from '@/composables/useRetryWhileFailed';
 import { useOfflineArtwork } from '@/composables/useOfflineArtwork';
+import { useTvFocusRestore } from '@/composables/useTvFocusRestore';
 import { useLibrariesStore } from '@/store/libraries-store';
 import { useOfflineStore } from '@/store/offline-store';
 import { librariesWithDownloads } from '@/utils/offlineLibrary';
@@ -98,4 +99,5 @@ useRetryWhileFailed(computed(() => error.value !== null), loadLibraries);
 watch(isOffline, (offline) => { if (!offline) loadLibraries(); });
 watch(shownLibraries, (libs) => { void preload(libs.map((lib) => lib.id)); }, { immediate: true });
 onMounted(loadLibraries);
+useTvFocusRestore(computed(() => !loading.value));
 </script>

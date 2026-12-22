@@ -1,9 +1,10 @@
-import { mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
+import { menuMoved } from '@/composables/useTvMenuFollow';
 import type { Library } from '@/domain';
 import { i18n } from '@/i18n';
 
@@ -29,6 +30,7 @@ async function mountAt(path: string) {
   return mount(TvSidebar, { global: { plugins: [router, i18n] } });
 }
 
+enableAutoUnmount(afterEach);
 beforeEach(() => {
   setActivePinia(createPinia());
   libs.libraries = [library('l3', 'Séries', 'shows'), library('l2', 'Musique', 'music'), library('l1', 'Films', 'movies')];
@@ -54,13 +56,220 @@ describe('TvSidebar', () => {
     const home = wrapper.findAll('a')[1];
     (home.element as HTMLElement).focus();
     await home.trigger('click');
+    await flushPromises();
     expect(document.activeElement).toBe(document.body);
 
     document.body.insertAdjacentHTML('beforeend', '<div data-tv-row><button id="card">c</button></div>');
     (home.element as HTMLElement).focus();
     await home.trigger('click');
+    await flushPromises();
     expect(document.activeElement?.id).toBe('card');
     document.body.innerHTML = '';
+  });
+
+  describe('shows the page of the entry the arrows stop on', () => {
+    async function open(path: string) {
+      const wrapper = await mountAt(path);
+      document.body.append(wrapper.element);
+      vi.useFakeTimers();
+      const links = wrapper.findAll('a').map((a) => a.element as HTMLElement);
+      const router = wrapper.vm.$router;
+      const wait = async (ms: number) => { await vi.advanceTimersByTimeAsync(ms); };
+      return { wrapper, links, router, wait, path: () => router.currentRoute.value.path };
+    }
+    afterEach(() => { vi.useRealTimers(); document.body.innerHTML = ''; });
+
+    it('once it stays there, and keeps the menu open', async () => {
+      const { links, wait, path } = await open('/libraries');
+      links[1].focus();
+      await wait(1000);
+      expect(path()).toBe('/libraries');
+      links[2].focus();
+      await wait(100);
+      links[3].focus();
+      await wait(250);
+      expect(path()).toBe('/libraries');
+      await wait(200);
+      expect(path()).toBe('/libraryItem/S%C3%A9ries/l3');
+      expect(document.activeElement).toBe(links[3]);
+    });
+
+    it('but not the entry the menu opens on', async () => {
+      const { links, wait, path } = await open('/libraryItem/Films/l1');
+      links[0].focus();
+      await wait(1000);
+      expect(path()).toBe('/libraryItem/Films/l1');
+    });
+
+    it('nor once the menu is left', async () => {
+      const { links, wait, path } = await open('/libraries');
+      links[1].focus();
+      links[2].focus();
+      links[2].blur();
+      await wait(1000);
+      expect(path()).toBe('/libraries');
+    });
+
+    it('and Back returns where the menu was opened, not to each entry', async () => {
+      const { links, router, wait, path } = await open('/libraries');
+      links[1].focus();
+      for (const link of [links[2], links[3], links[4]]) { link.focus(); await wait(400); }
+      expect(path()).toBe('/settings');
+      router.back();
+      await wait(10);
+      expect(path()).toBe('/libraries');
+    });
+
+    /** Pages opened so far, the current one last. */
+    async function trail(router: { back(): void }, wait: (ms: number) => Promise<void>, path: () => string) {
+      const seen = [path()];
+      for (;;) {
+        router.back();
+        await wait(10);
+        if (path() === seen[0]) return seen;
+        seen.unshift(path());
+      }
+    }
+    const FILMS = '/libraryItem/Films/l1';
+    const SERIES = '/libraryItem/S%C3%A9ries/l3';
+    const card = () => {
+      document.body.insertAdjacentHTML('beforeend', '<div data-tv-row><button id="card">c</button></div>');
+      return document.getElementById('card')!;
+    };
+
+    it('keeps the page it was left on when the menu is opened again', async () => {
+      const { links, router, wait, path } = await open('/libraries');
+      const content = card();
+      links[1].focus();
+      links[2].focus();
+      await wait(400);
+      content.focus();
+      links[2].focus();
+      links[3].focus();
+      await wait(400);
+      expect(await trail(router, wait, path)).toEqual(['/libraries', FILMS, SERIES]);
+    });
+
+    it('goes back to the page the menu was opened on instead of opening it twice', async () => {
+      const { links, router, wait, path } = await open('/libraries');
+      const push = vi.spyOn(router, 'push');
+      links[1].focus();
+      links[2].focus();
+      await wait(400);
+      expect(menuMoved()).toBe(true);
+      links[1].focus();
+      await wait(400);
+      expect(path()).toBe('/libraries');
+      expect(menuMoved()).toBe(false);
+      expect(push).toHaveBeenCalledTimes(1);
+      links[2].focus();
+      await wait(400);
+      expect(await trail(router, wait, path)).toEqual(['/libraries', FILMS]);
+    });
+
+    it('opens at once the entry left with Right or OK, in place of the one it followed', async () => {
+      const { links, router, wait, path } = await open('/libraries');
+      const content = card();
+      links[1].focus();
+      links[2].focus();
+      await wait(400);
+      links[3].focus();
+      content.focus();
+      await wait(0);
+      expect(path()).toBe(SERIES);
+      links[3].focus();
+      links[2].focus();
+      links[2].click();
+      await wait(0);
+      expect(path()).toBe(FILMS);
+      expect(document.activeElement).toBe(content);
+      expect(await trail(router, wait, path)).toEqual(['/libraries', SERIES, FILMS]);
+    });
+
+    it('replaces the page it followed when OK comes before the delay', async () => {
+      const { links, router, wait, path } = await open('/libraries');
+      links[1].focus();
+      links[2].focus();
+      await wait(400);
+      links[3].focus();
+      links[3].click();
+      await wait(0);
+      expect(await trail(router, wait, path)).toEqual(['/libraries', SERIES]);
+    });
+
+    it('keeps the search in progress', async () => {
+      const { links, router, wait } = await open('/search?q=dune');
+      links[0].focus();
+      links[1].focus();
+      links[0].focus();
+      await wait(400);
+      expect(router.currentRoute.value.fullPath).toBe('/search?q=dune');
+      links[0].click();
+      await wait(0);
+      expect(router.currentRoute.value.fullPath).toBe('/search?q=dune');
+    });
+
+    /** Settings takes a while to load, as on the first opening on a slow box. */
+    function slowSettings(router: { addRoute(route: object): unknown }) {
+      const load = () => new Promise((resolve) => { setTimeout(() => resolve({ template: '<div />' }), 1000); });
+      router.addRoute({ path: '/settings', name: 'settings', component: load });
+    }
+
+    it('opens nothing after Back, even when a page was still loading', async () => {
+      const { links, router, wait, path } = await open(FILMS);
+      await router.push(SERIES);
+      slowSettings(router);
+      links[3].focus();
+      links[4].focus();
+      await wait(400);
+      links[1].focus();
+      await wait(400);
+      links[1].blur();
+      router.back();
+      await wait(2000);
+      expect(path()).toBe(FILMS);
+    });
+
+    it('opens only the last entry when the previous ones are still loading', async () => {
+      const { links, router, wait, path } = await open('/libraries');
+      slowSettings(router);
+      const replace = vi.spyOn(router, 'replace');
+      links[1].focus();
+      for (const link of [links[4], links[0], links[2]]) { link.focus(); await wait(310); }
+      await wait(2000);
+      expect(path()).toBe(FILMS);
+      expect(replace).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not take an open dialog for the end of the visit', async () => {
+      const { links, router, wait, path } = await open('/libraries');
+      document.body.insertAdjacentHTML('beforeend', '<div role="dialog"><button id="later">Later</button></div>');
+      links[1].focus();
+      links[2].focus();
+      await wait(400);
+      links[3].focus();
+      document.getElementById('later')!.focus();
+      await wait(1000);
+      expect(path()).toBe(FILMS);
+      links[2].focus();
+      links[3].focus();
+      await wait(400);
+      expect(await trail(router, wait, path)).toEqual(['/libraries', SERIES]);
+    });
+
+    it('stays where it is when a page cannot be loaded, and still follows the next entry', async () => {
+      const { links, router, wait, path } = await open('/libraries');
+      router.addRoute({ path: '/settings', name: 'settings', component: () => Promise.reject(new Error('offline')) });
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      links[1].focus();
+      links[4].focus();
+      await wait(400);
+      expect(path()).toBe('/libraries');
+      expect(menuMoved()).toBe(false);
+      links[3].focus();
+      await wait(400);
+      expect(path()).toBe(SERIES);
+    });
   });
 
   it('is the menu of the remote navigation', async () => {

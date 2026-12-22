@@ -3,13 +3,13 @@
     <PageHeader :title="t('downloads.title')" class="mb-4" />
 
     <EmptyState v-if="!offlineStore.downloadCount && !activeGroups.length && !failedTasks.length"
-      :icon="DownloadIcon" :title="t('downloads.emptyTitle')" :text="t('downloads.emptyText')">
+      data-tv-start :icon="DownloadIcon" :title="t('downloads.emptyTitle')" :text="t('downloads.emptyText')">
       <template #action>
         <Button as-child><router-link :to="{ name: 'libraryList' }">{{ t('downloads.browse') }}</router-link></Button>
       </template>
     </EmptyState>
 
-    <div v-else class="flex flex-col gap-6">
+    <div v-else data-tv-start class="flex flex-col gap-6">
       <!-- Storage summary -->
       <div class="flex items-center gap-3 rounded-2xl border border-border-default bg-surface px-4 py-3">
         <div class="min-w-0 flex-1">
@@ -109,7 +109,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Download as DownloadIcon, RotateCcw, Trash2, X } from 'lucide-vue-next';
 
@@ -118,12 +118,14 @@ import { AppPage, EmptyState, PageHeader } from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { useImageUrl } from '@/composables/useBackend';
 import { useOfflineArtwork } from '@/composables/useOfflineArtwork';
+import { useTvFocusRestore } from '@/composables/useTvFocusRestore';
 import { downloadService } from '@/services/downloadService';
 import { useDownloadStore } from '@/store/download-store';
 import { useOfflineStore } from '@/store/offline-store';
 import { groupActiveTasks, groupStored, storageByKind, type StoredGroup } from '@/utils/downloadGroups';
 
 const { t } = useI18n();
+useTvFocusRestore(ref(true));
 const offlineStore = useOfflineStore();
 const imageUrl = useImageUrl();
 const SMALL = { width: 48, height: 48 }; // size-12, CSS px

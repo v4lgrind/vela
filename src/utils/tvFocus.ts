@@ -54,7 +54,7 @@ function cardOf(row: Element | null | undefined): HTMLElement | null {
 export function rememberCard(el: HTMLElement): void {
   const row = el.closest?.(ROW);
   if (!row) {
-    if (isInPage(el) && !el.closest(OPEN_DIALOG) && !layerOf(el)) lastElement = el;
+    if (isInPage(el) && !isStopgap(el) && !el.closest(OPEN_DIALOG) && !layerOf(el)) lastElement = el;
     return;
   }
   // Hidden cards count: a closing dialog gives the focus back while the page is still `aria-hidden`.
@@ -71,16 +71,38 @@ export function currentCard(): HTMLElement | null {
 export const isDropdownOpen = () => document.querySelector(OPEN_DROPDOWN) !== null;
 
 /** A dialog, dropdown or select is open: Back closes it. */
-export const isPopupOpen = () => isDropdownOpen() || document.querySelector(OPEN_DIALOG) !== null;
+export const isPopupOpen = () => isDropdownOpen() || isDialogOpen();
 
+export const isDialogOpen = () => document.querySelector(OPEN_DIALOG) !== null;
 const topDialog = () => [...document.querySelectorAll(OPEN_DIALOG)].pop();
+
+/** A dialog taller than the screen takes the focus on its first button, maybe far below: start with one it shows. */
+export function openedDialogTarget(): HTMLElement | null {
+  const dialog = topDialog();
+  const focused = document.activeElement;
+  if (!dialog || isDropdownOpen() || !dialog.contains(focused) || focused === dialog || isOnScreen(focused!)) return null;
+  return itemsOf(dialog).find(isOnScreen) ?? focused as HTMLElement;
+}
+
+const prefersStill = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
+/** Text that scrolls and has the focus: up and down read it first. False at its end. */
+export function scrollFocused(focused: Element | null, direction: Direction): boolean {
+  if (!focused || direction === 'left' || direction === 'right' || focused.scrollHeight <= focused.clientHeight + 4) return false;
+  if (!/auto|scroll/.test(getComputedStyle(focused).overflowY)) return false;
+  const left = direction === 'up' ? focused.scrollTop : focused.scrollHeight - focused.clientHeight - focused.scrollTop;
+  if (left < 1) return false;
+  focused.scrollBy({ top: step(direction) * focused.clientHeight * 0.7, behavior: prefersStill() ? 'instant' : 'smooth' });
+  return true;
+}
 
 /** Where the focus must go after a dialog opened without taking it, or closed without giving it back; null if it is fine. */
 export function strayFocusTarget(): HTMLElement | null {
   if (isDropdownOpen()) return null;
   const focused = document.activeElement;
   const dialog = topDialog();
-  if (dialog) return dialog.contains(focused) ? null : itemsOf(dialog)[0] ?? null;
+  // The dialog itself having the focus is the same as nothing: no button shows it.
+  if (dialog) return focused !== dialog && dialog.contains(focused) && !focused?.matches(':disabled') ? null : itemsOf(dialog)[0] ?? null;
   return focused === document.body ? currentCard() ?? lastPlace() ?? startElement() : null;
 }
 
@@ -88,6 +110,7 @@ export function strayFocusTarget(): HTMLElement | null {
 const isGroup = (el: Element) => el.querySelector('[data-reka-collection-item]') !== null;
 
 export const isInMenu = (el: Element | null) => Boolean(el?.closest(MENU));
+export const isInDialog = (el: Element | null) => Boolean(el?.closest('[role="dialog"], [role="alertdialog"]'));
 
 /** Can be reached with the arrows on a page without rows. Buttons that only show under a mouse pointer cannot. */
 export function isInPage(el: HTMLElement): boolean {
@@ -167,7 +190,7 @@ function shownBox(box: DOMRect, zone: Element): DOMRect | null {
  * layer, and go through the focused element's own zone first (with the lists inside it): what floats over a list,
  * or stays above it, is not between two of its lines.
  */
-function nearest(items: HTMLElement[], focused: Element, direction: Direction): HTMLElement | null {
+function neighbour(items: HTMLElement[], focused: Element, direction: Direction): HTMLElement | null {
   const from = focused.getBoundingClientRect();
   const known = new Map<Element, Element | null>();
   const zone = zoneOf(focused, known);
@@ -190,6 +213,14 @@ function nearest(items: HTMLElement[], focused: Element, direction: Direction): 
   return onClosestLine(reachable.filter((place) => !zone || zone.contains(place.zone)), from) ?? onClosestLine(reachable, from);
 }
 
+/** Tabs and filters are entered by the active one: the closest one could change what the page shows. */
+function nearest(items: HTMLElement[], focused: Element, direction: Direction): HTMLElement | null {
+  const next = neighbour(items, focused, direction);
+  const group = next?.closest('[role="radiogroup"], [role="tablist"]');
+  if (!group || group.contains(focused)) return next;
+  return items.find((el) => group.contains(el) && el.matches('[data-state="on"], [data-state="active"]')) ?? next;
+}
+
 function fromDialog(dialog: Element, focused: Element | null, direction: Direction): HTMLElement | null {
   const items = itemsOf(dialog);
   const index = items.indexOf(focused as HTMLElement);
@@ -197,7 +228,58 @@ function fromDialog(dialog: Element, focused: Element | null, direction: Directi
 }
 
 const pageItems = () => [...document.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(isInPage);
-const lastPlace = () => (lastElement?.isConnected && isInPage(lastElement) ? lastElement : null);
+const lastPlace = () => (lastElement?.isConnected && isInPage(lastElement) && !lastElement.matches(':disabled') ? lastElement : null);
+export const firstInPage = () => pageItems()[0] ?? null;
+
+/** Selected for want of better (page still loading, button disabled): gives way to the right element, until a key is pressed. */
+let stopgap: HTMLElement | null = null;
+/** A key was pressed: the stopgap is now the user's choice, to be found again like any other. */
+export function clearStopgap(): void {
+  const el = stopgap;
+  stopgap = null;
+  if (el && el === document.activeElement) el.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+}
+export const isStopgap = (el: Element | null) => el !== null && el === stopgap;
+export function asStopgap(el: HTMLElement | null): HTMLElement | null {
+  // Never leave a text field by itself: a screen keyboard types without key events.
+  stopgap = el?.matches('input') ? null : el;
+  return el;
+}
+
+const ANY_FOCUSABLE = '[tabindex="0"], button, a[href], input, select';
+const labelOf = (el: Element) => (el.getAttribute('aria-label') ?? (el as HTMLInputElement).labels?.[0]?.textContent ?? el.textContent ?? '').trim();
+const isOwnedByPage = (el: Element) => !el.closest(`${MENU}, [role="dialog"], [role="alertdialog"], [role="menu"]`);
+
+const sameLabel = (label: string) => [...document.querySelectorAll<HTMLElement>(ANY_FOCUSABLE)]
+  .filter((el) => isOwnedByPage(el) && labelOf(el) === label);
+
+/**
+ * What finds an element again: itself, what took its place in its block, or the same key or label (`nth` of those that
+ * read the same) in a page rendered anew.
+ */
+export interface PagePlace { el: WeakRef<Element>; block: WeakRef<Element>; rank: number; key?: string; label: string; nth: number }
+
+export function placeOf(el: HTMLElement): PagePlace | null {
+  const block = el.parentElement;
+  if (!block || !isOwnedByPage(el)) return null;
+  const key = el.closest<HTMLElement>('[data-focus-key]')?.dataset.focusKey;
+  const label = key ? '' : labelOf(el);
+  return {
+    el: new WeakRef(el), block: new WeakRef(block), rank: [...block.querySelectorAll(ANY_FOCUSABLE)].indexOf(el),
+    key, label, nth: label ? sameLabel(label).indexOf(el) : 0,
+  };
+}
+
+export function elementAt({ el, block, rank, key, label, nth }: PagePlace): HTMLElement | null {
+  const same = el.deref();
+  if (same?.isConnected) return same as HTMLElement;
+  if (key) return [...document.querySelectorAll<HTMLElement>('[data-focus-key]')].find((item) => item.dataset.focusKey === key) ?? null;
+  const inBlock = block.deref();
+  if (inBlock?.isConnected) return inBlock.querySelectorAll<HTMLElement>(ANY_FOCUSABLE)[rank] ?? null;
+  if (!label) return null;
+  const twins = sameLabel(label);
+  return twins[nth] ?? twins[0] ?? null;
+}
 
 /** A long library holds thousands of elements: look at those around the focus first. */
 function nearestInPage(focused: Element, direction: Direction): HTMLElement | null {
@@ -219,7 +301,7 @@ function fromPage(focused: Element, direction: Direction): HTMLElement | null {
 
 function fromMenu(menu: Element, focused: Element, direction: Direction): HTMLElement | null {
   if (direction === 'left') return null;
-  if (direction === 'right') return currentCard() ?? lastPlace() ?? startElement() ?? pageItems()[0] ?? null;
+  if (direction === 'right') return currentCard() ?? lastPlace() ?? startElement() ?? asStopgap(firstInPage());
   const items = itemsOf(menu);
   return items[items.indexOf(focused as HTMLElement) + step(direction)] ?? null;
 }
@@ -267,7 +349,7 @@ export function tvTarget(focused: Element | null, direction: Direction): HTMLEle
 
 /** Bring a card of a row to its resting place, and anything else just into view; no animation while a key is held. */
 export function revealCard(el: HTMLElement, held = false): void {
-  const still = held || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const still = held || prefersStill();
   const place = el.closest(ROW) ? 'start' : 'nearest';
   el.scrollIntoView({ behavior: still ? 'instant' : 'smooth', block: place, inline: place });
 }

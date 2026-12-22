@@ -13,8 +13,9 @@
 | Target device | Chromecast with Google TV 4K (2 GB). The user owns no Android TV device: tests run on the homelab emulator. |
 | V1 scope | Movies and series. Music comes later; no downloads or offline mode on TV. |
 | Status | Official target, labelled **beta** until someone has tried it on a real box. |
-| Menu | Left, icons only, opens with labels when focus enters it. |
+| Menu | Left, icons only, opens with labels when focus enters it. The page follows the arrows after 300 ms, without OK; right enters it. One visit of the menu is one step for Back. |
 | Home | A: the top shows the focused title (image, title, facts, summary) after a short pause; rows scroll below. |
+| Filters | Search and log filters apply as soon as the arrows reach them. |
 | OK | Plays directly in Continue watching and Next up; opens the detail page elsewhere. |
 | Long OK | Actions: details, play from start, mark watched, favorite. |
 | Player | Same native player, separate TV controls. Hidden controls: left/right skips 10 s, held = fast scrub with preview, OK pauses, up/down shows the controls. Tracks open in a right-hand panel. |

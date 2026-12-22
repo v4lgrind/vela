@@ -3,6 +3,7 @@ import type { DialogContentEmits, DialogContentProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
 import { reactiveOmit } from "@vueuse/core"
 import { X } from "lucide-vue-next"
+import { useI18n } from "vue-i18n"
 import {
   DialogClose,
   DialogContent,
@@ -14,6 +15,8 @@ import { cn } from "@/lib/utils"
 
 const props = defineProps<DialogContentProps & { class?: HTMLAttributes["class"] }>()
 const emits = defineEmits<DialogContentEmits>()
+
+const { t } = useI18n()
 
 const delegatedProps = reactiveOmit(props, "class")
 
@@ -47,7 +50,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
           class="absolute top-3 right-3 p-0.5 transition-colors rounded-md hover:bg-secondary"
         >
           <X class="w-4 h-4" />
-          <span class="sr-only">Close</span>
+          <span class="sr-only">{{ t('common.close') }}</span>
         </DialogClose>
       </DialogContent>
     </DialogOverlay>

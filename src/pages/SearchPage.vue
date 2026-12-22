@@ -24,7 +24,7 @@
     <ToggleGroup type="single" variant="outline" size="sm" :model-value="activeTab"
       class="flex shrink-0 justify-start gap-2 overflow-x-auto px-gutter pb-3 scrollbar-hide md:px-gutter-wide"
       @update:model-value="(v) => v && (activeTab = v as typeof activeTab)">
-      <ToggleGroupItem v-for="tab in tabs" :key="tab.value" :value="tab.value" class="shrink-0">
+      <ToggleGroupItem v-for="tab in tabs" :key="tab.value" :value="tab.value" class="shrink-0" @focus="isTv && (activeTab = tab.value)">
         {{ t(tab.label) }}
         <span v-if="tab.value !== 'all' && tabCount(tab.value) > 0" class="ml-1 opacity-70">
           {{ tabCount(tab.value) }}
@@ -119,6 +119,7 @@ import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import type { ItemKind, MediaItem, Track } from '@/domain';
 import { useBackend, useImageUrl } from '@/composables/useBackend';
+import { usePlatform } from '@/composables/usePlatform';
 import { useTvFocusRestore, useTvItem } from '@/composables/useTvFocusRestore';
 import LazyImg from '@/components/LazyImg.vue';
 import { Download as DownloadIcon, Loader2, Play, Search, Check } from 'lucide-vue-next';
@@ -130,6 +131,7 @@ import { trackToAudioTrack } from '@/utils/audioTrack';
 import MusicContextMenu from '@/components/music/MusicContextMenu.vue';
 import { albumTarget, trackTarget } from '@/utils/musicActions';
 import type { MusicTarget } from '@/utils/musicActions';
+import { isInMenu } from '@/utils/tvFocus';
 
 const route = useRoute();
 const offlineStore = useOfflineStore();
@@ -177,6 +179,7 @@ const tabs = [
   { value: 'track' as const,   label: 'search.tabs.songs' },
 ];
 
+const { isTv } = usePlatform();
 const tvItem = useTvItem();
 function isMusic(item: MediaItem) {
   return MUSIC_KINDS.has(item.kind);
@@ -263,6 +266,7 @@ watch(() => route.query.q, (q) => {
 
 onMounted(() => {
   if (searchQuery.value) doSearch(searchQuery.value);
-  else inputEl.value?.focus();
+  // On television the page also opens behind the menu, which keeps the focus.
+  else if (!isInMenu(document.activeElement)) inputEl.value?.focus();
 });
 </script>

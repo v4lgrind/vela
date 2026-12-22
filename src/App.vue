@@ -57,6 +57,7 @@ import { useBottomNavVisible } from "@/composables/useBottomNav";
 import { useWideLayout } from "@/composables/useWideLayout";
 import { useDesktopShell } from "@/composables/useDesktopShell";
 import { contentStyle, TV_MENU } from "@/utils/shellLayout";
+import { menuMoved } from "@/composables/useTvMenuFollow";
 import { tvBack } from "@/utils/tvBack";
 import { isPopupOpen } from "@/utils/tvFocus";
 import { App as CapacitorApp } from "@capacitor/app";
@@ -79,6 +80,7 @@ function onTvBack(canGoBack: boolean, exit: () => void) {
   tvBack({
     isHome: route.name === "libraries" || !isAuthenticated.value,
     canGoBack,
+    menuMoved: menuMoved(),
     back: () => router.back(),
     goHome: () => router.replace({ name: "libraries" }),
     exit,

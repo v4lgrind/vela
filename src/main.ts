@@ -9,6 +9,7 @@ import { router } from "./router";
 import piniaPluginPersistedstate from "pinia-plugin-persistedstate";
 import { Capacitor } from "@capacitor/core";
 import { StatusBar } from "@capacitor/status-bar";
+import { detectTelevision } from "./composables/usePlatform";
 import { useSessionStore } from "./store/session-store";
 
 const pinia = createPinia();
@@ -21,9 +22,12 @@ app.use(i18n);
 
 // The session (and the one-time import of pre-session Jellyfin accounts, which
 // shares the old store's localStorage key) must be ready before any page runs.
-useSessionStore(pinia)
+const sessionReady = useSessionStore(pinia)
   .restore()
-  .catch((error) => console.error("[Main] Failed to restore the session:", error))
+  .catch((error) => console.error("[Main] Failed to restore the session:", error));
+
+// The device kind picks the interface, so it must be known before the first page too.
+Promise.all([sessionReady, detectTelevision()])
   .finally(() => {
     app.use(router);
     app.mount("#app");

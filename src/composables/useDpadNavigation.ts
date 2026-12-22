@@ -44,13 +44,13 @@ function findNext(focused: Element, direction: Direction, accepts = (_el: HTMLEl
   return scored[0].el;
 }
 
-/** Same column (up, down) or same row (left, right) as the focused element. */
+/** Same row (left, right), or same column less than half a screen away (up, down): farther, it would skip what is between. */
 function isAligned(focused: Element, el: Element, direction: Direction): boolean {
   const a = focused.getBoundingClientRect();
   const b = el.getBoundingClientRect();
-  return direction === 'up' || direction === 'down'
-    ? b.left < a.right && b.right > a.left
-    : b.top < a.bottom && b.bottom > a.top;
+  if (direction === 'left' || direction === 'right') return b.top < a.bottom && b.bottom > a.top;
+  const gap = Math.max(b.top - a.bottom, a.top - b.bottom);
+  return b.left < a.right && b.right > a.left && gap < window.innerHeight / 2;
 }
 
 /**

@@ -153,6 +153,7 @@
             :class="isSquare(item) ? 'aspect-square' : 'aspect-[2/3]'">
             <router-link
               :to="itemRoute(item)"
+              v-bind="tvItem(item.id)"
               class="block w-full h-full">
               <LazyImg :src="itemImageUrl(item)" :alt="item.title" :kind="item.kind"
                 class="w-full h-full object-cover block" />
@@ -210,6 +211,7 @@
         <li class="select-none">
           <router-link
             :to="itemRoute(item)"
+            v-bind="tvItem(item.id)"
             class="flex items-center gap-3 py-2.5 px-1 border-b border-border-default hover:bg-surface-hover transition-colors active:opacity-80">
             <!-- Thumbnail -->
             <div class="w-[72px] shrink-0 rounded-md overflow-hidden bg-black/60"
@@ -306,7 +308,7 @@ import LibraryToolbar from '@/components/library/LibraryToolbar.vue';
 import SongTable from '@/components/library/SongTable.vue';
 import { useDesktopLayout } from '@/composables/useDesktopLayout';
 import { useSongFavorite } from '@/composables/useSongFavorite';
-import { useTvPageFocus } from '@/composables/useTvPageFocus';
+import { useTvFocusRestore, useTvItem } from '@/composables/useTvFocusRestore';
 import { formatDuration } from '@/i18n/format';
 import { Play, Check, Download as DownloadIcon, Loader2, SlidersHorizontal, LayoutGrid, List, Shuffle, EyeOff, Heart, Star, WifiOff } from 'lucide-vue-next';
 import { useOfflineStore } from '@/store/offline-store';
@@ -786,9 +788,11 @@ async function toggleWatched(item: MediaItem) {
   }
 }
 
+const tvItem = useTvItem();
+useTvFocusRestore(computed(() => !loading.value));
+
 // Kept alive by App.vue: going back from something opened here keeps the list
 // as it was; arriving from anywhere else (or after a failed load) reloads it.
-useTvPageFocus(computed(() => !loading.value && items.value.length > 0));
 const DRILL_DOWN_ROUTES = ['ItemDetails', 'libraryItem', 'PersonDetail', 'Player'];
 let reloadOnReturn = false;
 onBeforeRouteLeave((to) => {

@@ -25,6 +25,8 @@ const OUT_OF_REACH = '[hidden], [inert], [aria-hidden="true"]';
 /** The card left in each row (and its place, if it goes away), and the row left for the menu. */
 const lastCard = new WeakMap<Element, { el: HTMLElement; index: number }>();
 let lastRow: Element | null = null;
+/** Same for the menu, on a page without rows. */
+let lastElement: HTMLElement | null = null;
 
 const step = (direction: Direction) => (direction === 'right' || direction === 'down' ? 1 : -1);
 
@@ -50,7 +52,10 @@ function cardOf(row: Element | null | undefined): HTMLElement | null {
 /** Keep track of the focus, however it got there. */
 export function rememberCard(el: HTMLElement): void {
   const row = el.closest?.(ROW);
-  if (!row) return;
+  if (!row) {
+    if (isInPage(el) && !el.closest(OPEN_DIALOG)) lastElement = el;
+    return;
+  }
   // Hidden cards count: a closing dialog gives the focus back while the page is still `aria-hidden`.
   lastCard.set(row, { el, index: [...row.querySelectorAll(FOCUSABLE)].indexOf(el) });
   lastRow = row;
@@ -106,8 +111,11 @@ function fromDialog(dialog: Element, focused: Element | null, direction: Directi
 
 function fromMenu(menu: Element, focused: Element, direction: Direction): HTMLElement | null | undefined {
   if (direction === 'left') return null;
-  // No rows on this page: undefined, the nearest element on the right takes it.
-  if (direction === 'right') return currentCard() ?? undefined;
+  if (direction === 'right') {
+    const last = lastElement?.isConnected && isInPage(lastElement) ? lastElement : null;
+    // Nothing known on this page: undefined, the nearest element on the right takes it.
+    return currentCard() ?? last ?? startElement() ?? undefined;
+  }
   const items = itemsOf(menu);
   return items[items.indexOf(focused as HTMLElement) + step(direction)] ?? null;
 }
@@ -137,9 +145,9 @@ export function tvTarget(focused: Element | null, direction: Direction): HTMLEle
   return (direction === 'left' ? menuEntry() : first) ?? undefined;
 }
 
-/** Bring a card to its resting place (its scroll margins); no animation while a key is held. Menu entries barely move. */
+/** Bring a card of a row to its resting place, and anything else just into view; no animation while a key is held. */
 export function revealCard(el: HTMLElement, held = false): void {
   const still = held || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const place = isInMenu(el) ? 'nearest' : 'start';
+  const place = el.closest(ROW) ? 'start' : 'nearest';
   el.scrollIntoView({ behavior: still ? 'instant' : 'smooth', block: place, inline: place });
 }

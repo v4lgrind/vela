@@ -30,7 +30,7 @@
           <div
             v-for="item in filmography"
             :key="item.id"
-            v-bind="tvItem"
+            v-bind="tvItem(item.id)"
             class="cursor-pointer group"
             @click="router.push({ name: 'ItemDetails', params: { id: item.id } })"
           >
@@ -70,7 +70,7 @@ import { useRouter } from 'vue-router';
 import { AppPage, PageHeader, Section } from '@/components/layout';
 import type { MediaItem, Person } from '@/domain';
 import { useBackend, useImageUrl } from '@/composables/useBackend';
-import { useTvItem, useTvPageFocus } from '@/composables/useTvPageFocus';
+import { useTvFocusRestore, useTvItem } from '@/composables/useTvFocusRestore';
 import LazyImg from '@/components/LazyImg.vue';
 import { Download as DownloadIcon, Loader2 } from 'lucide-vue-next';
 import { useOfflineStore } from '@/store/offline-store';
@@ -87,7 +87,7 @@ const downloadStore = useDownloadStore();
 
 const loading = ref(true);
 const tvItem = useTvItem();
-useTvPageFocus(computed(() => !loading.value));
+useTvFocusRestore(computed(() => !loading.value));
 const person = ref<Person | null>(null);
 const filmography = ref<MediaItem[]>([]);
 

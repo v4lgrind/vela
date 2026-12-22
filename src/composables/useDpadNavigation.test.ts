@@ -173,7 +173,8 @@ describe('remote navigation on a television', () => {
 describe('a page without rows on a television', () => {
   /** jsdom has no layout: [x, y, width, height] of each element, as on the library page. */
   const BOXES: Record<string, [number, number, number, number]> = {
-    search: [12, 102, 48, 46], home: [12, 154, 48, 46],
+    // The menu is open while it has the focus: it covers the start of the page.
+    search: [12, 102, 204, 46], home: [12, 154, 204, 46],
     filter: [96, 57, 120, 40], play: [120, 250, 28, 28], film1: [96, 120, 150, 225], film2: [262, 120, 150, 225],
     film3: [96, 390, 150, 225], letter: [420, 360, 30, 20], film4: [262, 390, 150, 225],
   };
@@ -237,8 +238,16 @@ describe('a page without rows on a television', () => {
     expect(focused()).toBe('film3');
     press('ArrowLeft');
     expect(focused()).toBe('home');
+    // Back to where the menu was opened from.
     press('ArrowRight');
-    expect(focused()).toBe('film1');
+    expect(focused()).toBe('film3');
+  });
+
+  it('prefers a close element to a far one in the same column', () => {
+    document.getElementById('film4')!.getBoundingClientRect = () => new DOMRect(262, 2000, 150, 225);
+    focus('film2');
+    press('ArrowDown');
+    expect(focused()).toBe('letter');
   });
 });
 

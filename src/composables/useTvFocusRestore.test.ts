@@ -1,6 +1,7 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, onMounted, ref } from 'vue';
+import { createRouter, createWebHashHistory } from 'vue-router';
 
 import { useDpadNavigation } from './useDpadNavigation';
 import { useTvFocusRestore } from './useTvFocusRestore';
@@ -95,5 +96,51 @@ describe('useTvFocusRestore', () => {
     focusKey('c');
     await openPage(5, { back: true, keys: ['a', 'b'] });
     expect(focused()).toBe('a');
+  });
+
+  describe('on a page without rows', () => {
+    const page = `<div><button id="filter">f</button>
+      <div v-if="ready" data-tv-start><button v-for="k in ['one', 'two']" :key="k" :id="k" :data-focus-key="k">{{ k }}</button></div></div>`;
+    const id = () => document.activeElement?.id;
+
+    it('starts on the main content once it is there, unless something is used meanwhile', async () => {
+      wrapper?.unmount();
+      window.history.replaceState({ position: 9, forward: null }, '');
+      const ready = ref(false);
+      wrapper = mount({ template: page, setup: () => { useTvFocusRestore(ready); return { ready }; } }, { attachTo: document.body });
+      await nextTick();
+      expect(document.activeElement).toBe(document.body);
+      ready.value = true;
+      await nextTick();
+      expect(id()).toBe('one');
+      // Brought into view, without moving what is already visible.
+      expect(Element.prototype.scrollIntoView).toHaveBeenLastCalledWith(expect.objectContaining({ block: 'nearest' }));
+      ready.value = false;
+      document.getElementById('filter')!.focus();
+      ready.value = true;
+      await nextTick();
+      expect(id()).toBe('filter');
+    });
+
+    it.each([['kept alive', 'List'], ['mounted again', 'None']])('returns to the same card after Back when %s, starts over otherwise', async (_name, include) => {
+      wrapper?.unmount();
+      const List = { name: 'List', template: page, setup: () => { const ready = ref(true); useTvFocusRestore(ready); return { ready }; } };
+      const router = createRouter({
+        history: createWebHashHistory(),
+        routes: [{ path: '/', component: List }, { path: '/film', component: { template: '<button id="film" data-focus-key="film">f</button>' } }],
+      });
+      await router.push('/');
+      const App = { template: `<router-view v-slot="{ Component }"><keep-alive include="${include}"><component :is="Component" /></keep-alive></router-view>` };
+      wrapper = mount(App, { attachTo: document.body, global: { plugins: [router] } });
+      await nextTick();
+      document.getElementById('two')!.focus();
+      await router.push('/film');
+      document.getElementById('film')!.focus();
+      router.back();
+      await vi.waitFor(() => expect(id()).toBe('two'));
+      await router.push('/film');
+      await router.push('/');
+      await vi.waitFor(() => expect(id()).toBe('one'));
+    });
   });
 });

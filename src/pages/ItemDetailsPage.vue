@@ -318,7 +318,7 @@
                 <!-- Seasons -->
                 <Section v-if="!desktop && item.kind === 'series' && seasons.length" data-tv-start :title="t('detail.seasons')">
                     <MediaRail>
-                        <div v-for="season in seasons" :key="season.id" v-bind="tvItem"
+                        <div v-for="season in seasons" :key="season.id" v-bind="tvItem(season.id)"
                             class="w-32 shrink-0 sm:w-36 cursor-pointer group rounded-xl overflow-hidden bg-surface-raised border border-border-default hover:-translate-y-1 hover:border-border-hover transition-all duration-200 active:scale-[0.97] active:opacity-75"
                             @click="goToItem(season.id)">
                             <div class="relative w-full aspect-[2/3] overflow-hidden">
@@ -350,7 +350,7 @@
                     <EpisodeGrid v-if="desktop" :episodes="episodes" :thumb-of="episodeThumb" @open="goToItem($event.id)" @play="playEpisode"
                         @download="handleEpisodeDownload" @watched="toggleWatchedEpisode" />
                     <div v-else class="flex flex-col gap-2">
-                        <div v-for="ep in episodes" :key="ep.id" v-bind="tvItem"
+                        <div v-for="ep in episodes" :key="ep.id" v-bind="tvItem(ep.id)"
                             class="flex gap-3 sm:gap-4 p-2.5 rounded-xl cursor-pointer transition-all duration-200 border border-transparent hover:bg-surface-raised hover:border-border-default active:opacity-75"
                             @click="goToItem(ep.id)">
                             <!-- Thumbnail -->
@@ -471,7 +471,7 @@
                 <Section v-if="cast.length" :title="t('detail.cast')">
                     <!-- Desktop: round photos, 10 per row (fewer, always whole, on narrower content) -->
                     <MediaRail shape="person" role="list">
-                        <div v-for="p in cast" :key="p.personId || p.name"
+                        <div v-for="p in cast" :key="p.personId || p.name" v-bind="tvItem(p.personId || p.name)"
                             class="w-[110px] shrink-0 text-center group cursor-pointer rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent-purple" role="listitem" :title="p.name"
                             tabindex="0" @click="navigateToPerson(p.personId)" @keydown.enter.self="navigateToPerson(p.personId)">
                             <div data-art class="w-full aspect-[2/3] rounded-xl overflow-hidden bg-surface-raised shadow-lg mb-2 group-hover:-translate-y-1 transition-transform duration-200 xl:aspect-square xl:rounded-full xl:shadow-none">
@@ -504,7 +504,7 @@
                 <Section v-if="similarItems.length" :title="t('detail.moreLikeThis')">
                     <!-- Desktop: shaped like the home poster rails (no card box, whole posters filling the width) -->
                     <MediaRail shape="poster" role="list">
-                        <div v-for="sim in similarItems" :key="sim.id"
+                        <div v-for="sim in similarItems" :key="sim.id" v-bind="tvItem(sim.id)"
                             class="w-32 shrink-0 sm:w-36 cursor-pointer group rounded-xl overflow-hidden bg-surface-raised border border-border-default hover:-translate-y-1 hover:border-border-hover transition-all duration-200 active:scale-[0.97] active:opacity-75 xl:overflow-visible xl:border-0 xl:bg-transparent xl:hover:translate-y-0 outline-none focus-visible:ring-2 focus-visible:ring-accent-purple"
                             role="listitem" tabindex="0" @click="goToItem(sim.id)" @keydown.enter.self="goToItem(sim.id)">
                             <div data-art class="relative w-full aspect-[2/3] overflow-hidden xl:rounded-xl xl:bg-surface-raised xl:transition-transform xl:duration-200 xl:group-hover:-translate-y-1">
@@ -610,7 +610,7 @@ import { MediaRail, Section } from '@/components/layout';
 import CastPlugin, { type CastState } from '@/plugins/CastPlugin';
 import { castRequestFor } from '@/utils/castRequest';
 import { usePlatform } from '@/composables/usePlatform';
-import { useTvItem, useTvPageFocus } from '@/composables/useTvPageFocus';
+import { useTvFocusRestore, useTvItem } from '@/composables/useTvFocusRestore';
 import { useToast } from '@/composables/useToast';
 import { logger } from '@/utils/logger';
 import TranscodeDownloadDialog from '@/components/TranscodeDownloadDialog.vue';
@@ -663,7 +663,7 @@ const { showError } = toast;
 
 const loading = ref(true);
 const tvItem = useTvItem();
-useTvPageFocus(computed(() => !loading.value));
+useTvFocusRestore(computed(() => !loading.value));
 const overviewExpanded = ref(false);
 const error = ref<string | null>(null);
 const item = ref<MediaItem | null>(null);

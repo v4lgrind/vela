@@ -50,7 +50,7 @@
       <ul v-else data-tv-start class="list-none px-gutter py-4 md:px-gutter-wide m-0 grid grid-cols-3 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(140px,1fr))] sm:gap-4"
         style="padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px))">
         <MusicContextMenu v-for="item in filteredResults" :key="item.id" :target="musicTarget(item)" :track="item.kind === 'track' ? item : undefined">
-        <li v-bind="tvItem" class="cursor-pointer select-none" @click="goToItem(item)">
+        <li v-bind="tvItem(item.id)" class="cursor-pointer select-none" @click="goToItem(item)">
           <!-- Poster -->
           <div class="relative w-full overflow-hidden bg-surface shadow-lg active:opacity-80 transition-opacity"
             :class="posterShape(item)">
@@ -119,7 +119,7 @@ import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import type { ItemKind, MediaItem, Track } from '@/domain';
 import { useBackend, useImageUrl } from '@/composables/useBackend';
-import { useTvItem, useTvPageFocus } from '@/composables/useTvPageFocus';
+import { useTvFocusRestore, useTvItem } from '@/composables/useTvFocusRestore';
 import LazyImg from '@/components/LazyImg.vue';
 import { Download as DownloadIcon, Loader2, Play, Search, Check } from 'lucide-vue-next';
 import { useOfflineStore } from '@/store/offline-store';
@@ -208,7 +208,7 @@ const filteredResults = computed(() => {
 });
 
 // Only after Back from a result: while typing, the field keeps the focus.
-useTvPageFocus(computed(() => !isSearching.value && filteredResults.value.length > 0));
+useTvFocusRestore(computed(() => !isSearching.value && filteredResults.value.length > 0));
 
 function tabCount(kind: string) {
   return results.value.filter(r => r.kind === kind).length;

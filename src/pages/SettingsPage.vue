@@ -156,13 +156,13 @@ import { AppPage, ListRow, PageHeader } from '@/components/layout';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ChevronRight, LogOut, Server, Palette, MonitorPlay, Music, Users, AudioLines } from 'lucide-vue-next';
-import { useTvPageFocus } from '@/composables/useTvPageFocus';
+import { useTvFocusRestore } from '@/composables/useTvFocusRestore';
 import { usePreferencesStore } from '@/store/preferences-store';
 import { useAppUpdateStore } from '@/store/app-update-store';
 import AppUpdateSettings from '@/components/update/AppUpdateSettings.vue';
 import { useSessionStore } from '@/store/session-store';
 
-useTvPageFocus(ref(true));
+useTvFocusRestore(ref(true));
 const { t } = useI18n();
 const router = useRouter();
 const session = useSessionStore();

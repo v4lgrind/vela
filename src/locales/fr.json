@@ -520,6 +520,13 @@
     "retry": "Réessayer",
     "emptyHome": "Rien à regarder pour l'instant. Ajoutez des films ou des séries sur votre serveur.",
     "offline": "Pas de connexion. Vela se rechargera au retour du réseau.",
-    "details": "Voir la fiche"
+    "details": "Voir la fiche",
+    "favorite": "Favori",
+    "overview": "Lire le résumé en entier",
+    "audio": "Audio : {list}",
+    "subtitles": "Sous-titres : {list}",
+    "searchPlaceholder": "Rechercher des films et des séries…",
+    "series": "Série",
+    "holdHint": "Maintenir OK : plus d'options"
   }
 }

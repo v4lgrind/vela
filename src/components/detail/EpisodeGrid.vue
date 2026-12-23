@@ -39,7 +39,7 @@
             :title="t('detail.downloading', { percent: downloadStore.getTask(ep.id)?.progress ?? 0 })">
             <Loader2 class="size-4 animate-spin" :stroke-width="1.8" />
           </span>
-          <button v-else-if="!isTv" type="button" :aria-label="t('detail.download')" :title="t('detail.download')"
+          <button v-else type="button" :aria-label="t('detail.download')" :title="t('detail.download')"
             class="grid size-11 place-items-center rounded-full transition-opacity hover:text-text-heading pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 group-focus-visible:opacity-100 focus-visible:opacity-100"
             @click.stop="emit('download', ep)">
             <DownloadIcon class="size-4" :stroke-width="1.8" />
@@ -62,7 +62,6 @@ import { Check, Download as DownloadIcon, Loader2, Play } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n';
 
 import LazyImg from '@/components/LazyImg.vue';
-import { usePlatform } from '@/composables/usePlatform';
 import { playedPercent, type Episode } from '@/domain';
 import { useDownloadStore } from '@/store/download-store';
 import { useOfflineStore } from '@/store/offline-store';
@@ -72,8 +71,6 @@ defineProps<{ episodes: Episode[]; thumbOf: (episode: Episode) => string }>();
 const emit = defineEmits<{ open: [Episode]; play: [Episode]; download: [Episode]; watched: [Episode] }>();
 
 const { t } = useI18n();
-// Nothing is downloaded on television.
-const { isTv } = usePlatform();
 const offlineStore = useOfflineStore();
 const downloadStore = useDownloadStore();
 const progress = (ep: Episode) => playedPercent(ep);

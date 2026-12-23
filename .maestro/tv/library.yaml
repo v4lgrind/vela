@@ -1,0 +1,103 @@
+# Bibliothèque, série, saison, épisode et recherche, à la télécommande.
+appId: cloud.valgrind.vela
+---
+- runFlow: ../_subflows/login.yaml
+- extendedWaitUntil:
+    visible:
+      text: "Filler.*"
+      focused: true
+    timeout: 20000
+# Menu : Films puis Séries. Droite entre dans la liste.
+- pressKey: Remote Dpad Left
+- pressKey: Remote Dpad Down
+- pressKey: Remote Dpad Down
+- extendedWaitUntil:
+    visible: "E2E Show.*"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Sort: Name.*"
+    timeout: 20000
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible:
+      text: "E2E Show.*"
+      focused: true
+    timeout: 20000
+# Fiche série : lecture, saison, épisode à voir.
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: "Play S1E1"
+      focused: true
+    timeout: 20000
+- pressKey: Remote Dpad Down
+- extendedWaitUntil:
+    visible:
+      text: "Season 1"
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Down
+- extendedWaitUntil:
+    visible:
+      text: "1. E2E Pilot.*"
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible:
+      text: "2. E2E Second Episode.*"
+      focused: true
+    timeout: 10000
+- assertVisible: "Hold OK for more options"
+# OK lance l'épisode, Retour ramène dessus, puis à l'affiche.
+- pressKey: Remote Dpad Center
+- runFlow:
+    file: ../_subflows/assert-playing.yaml
+    env:
+      EXPECT_ITEM: "E2E Second Episode"
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: "2. E2E Second Episode.*"
+      focused: true
+    timeout: 20000
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: "E2E Show.*"
+      focused: true
+    timeout: 20000
+# Recherche : une rangée par type, les filtres suivent les flèches.
+- pressKey: Remote Dpad Left
+- pressKey: Remote Dpad Up
+- pressKey: Remote Dpad Up
+- pressKey: Remote Dpad Up
+- extendedWaitUntil:
+    visible: "Type to search your library"
+    timeout: 10000
+- pressKey: Remote Dpad Right
+- inputText: "e2e"
+# La loupe du clavier (touche Entrée) mène aux résultats.
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      text: "E2E Movie.*"
+      focused: true
+    timeout: 20000
+- pressKey: Remote Dpad Up
+- extendedWaitUntil:
+    visible:
+      text: "All.*"
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Right
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    notVisible: "E2E Movie.*"
+    timeout: 10000
+- pressKey: Remote Dpad Down
+- extendedWaitUntil:
+    visible:
+      text: "E2E Show.*"
+      focused: true
+    timeout: 10000

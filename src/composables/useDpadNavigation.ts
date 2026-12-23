@@ -71,11 +71,11 @@ export function useDpadNavigation() {
   const onWheel = () => { wheeled = true; };
   const releaseKey = () => { heldKey = null; pressedCard = null; };
 
-  /** Card OK is down on: a click when released, `tv-hold` (its actions) when held. */
+  /** Card or line of a list OK is down on: a click when released, `tv-hold` (its actions) when held. */
   let pressedCard: HTMLElement | null = null;
 
   function pressCard(target: HTMLElement): boolean {
-    pressedCard = target.closest<HTMLElement>('[data-tv-card]');
+    pressedCard = target.closest<HTMLElement>('[data-tv-card], [data-tv-line]');
     return pressedCard !== null;
   }
 

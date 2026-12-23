@@ -2,6 +2,8 @@ import { computed, getCurrentScope, onScopeDispose, ref, type ComputedRef, type 
 
 import { usePreferencesStore } from '@/store/preferences-store';
 
+import { usePlatform } from './usePlatform';
+
 /** Desktop layout from this width; the sidebar is wide by default from SIDEBAR_WIDE_FROM. */
 const DESKTOP_FROM = 1280;
 const SIDEBAR_WIDE_FROM = 1440;
@@ -24,7 +26,8 @@ export interface DesktopLayout {
 /** Desktop shell state: whether it is on, and whether the sidebar shows labels (remembered choice). */
 export function useDesktopLayout(): DesktopLayout {
   const preferences = usePreferencesStore();
-  const desktop = mediaRef(DESKTOP_FROM);
+  // Some televisions are that wide too, with a remote instead of a mouse.
+  const desktop = usePlatform().isTv ? ref(false) : mediaRef(DESKTOP_FROM);
   const roomy = mediaRef(SIDEBAR_WIDE_FROM);
   const sidebarWide = computed(() =>
     preferences.sidebarMode === 'wide' || (preferences.sidebarMode === 'auto' && roomy.value));

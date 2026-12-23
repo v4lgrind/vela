@@ -1,3 +1,4 @@
 # Shard tv : interface Android TV, à la télécommande (émulateur TV)
 tv/home.yaml
 tv/player.yaml
+tv/library.yaml

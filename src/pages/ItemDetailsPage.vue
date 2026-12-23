@@ -13,11 +13,11 @@
 
             <!-- Each hero block is written once and laid out twice: phones (below) and the desktop DetailHero. -->
             <DefineTopButtons>
-                            <button v-if="!isTv" @click="goBack" :aria-label="t('common.back')"
+                            <button @click="goBack" :aria-label="t('common.back')"
                                 class="size-11 rounded-full bg-black/40 backdrop-blur-md text-white flex items-center justify-center active:scale-95 transition cursor-pointer">
                                 <ChevronLeft class="size-5" />
                             </button>
-                            <div class="ml-auto flex gap-2">
+                            <div class="flex gap-2">
                                 <button v-if="isPlayable(item) && castState !== 'NO_DEVICES_AVAILABLE'" @click="castItem"
                                     :aria-label="castState === 'CONNECTED' ? t('detail.casting') : t('detail.castToTv')"
                                     class="size-11 rounded-full backdrop-blur-md flex items-center justify-center active:scale-95 transition cursor-pointer"
@@ -64,7 +64,7 @@
             </DefineHeroTitle>
             <DefineHeroActions>
                         <!-- Actions -->
-                        <div :data-tv-start="isPlayable(item) || nextEpisode || isMusicCollection ? '' : undefined" class="flex flex-wrap items-center gap-2.5 mb-4 xl:gap-3">
+                        <div class="flex flex-wrap items-center gap-2.5 mb-4 xl:gap-3">
                             <button v-if="isPlayable(item)" @click="playMedia()"
                                 class="flex-1 min-w-[180px] md:flex-none md:min-w-[280px] md:px-8 flex items-center justify-center gap-2 h-[50px] rounded-2xl xl:rounded-full bg-accent-purple text-accent-ink font-semibold text-body active:scale-[0.98] transition cursor-pointer">
                                 <Play class="size-4 fill-current stroke-none" />
@@ -111,12 +111,12 @@
                             </button>
 
                             <!-- Bulk download Season / Series -->
-                            <button v-if="item.kind === 'season' && !isTv" @click="openBulkDialog('season')"
+                            <button v-if="item.kind === 'season'" @click="openBulkDialog('season')"
                                 :aria-label="t('detail.bulkTitle', { name: item.title })"
                                 class="flex items-center justify-center size-[50px] rounded-2xl xl:rounded-full bg-surface border border-border-default text-text-heading xl:border-transparent xl:bg-text-heading/12 xl:backdrop-blur-md xl:hover:bg-text-heading/20 active:scale-95 transition cursor-pointer">
                                 <DownloadIcon class="size-5" />
                             </button>
-                            <button v-if="item.kind === 'series' && !isTv" @click="openBulkDialog('series')"
+                            <button v-if="item.kind === 'series'" @click="openBulkDialog('series')"
                                 :aria-label="t('detail.bulkTitle', { name: item.title })"
                                 class="flex items-center justify-center size-[50px] rounded-2xl xl:rounded-full bg-surface border border-border-default text-text-heading xl:border-transparent xl:bg-text-heading/12 xl:backdrop-blur-md xl:hover:bg-text-heading/20 active:scale-95 transition cursor-pointer">
                                 <DownloadIcon class="size-5" />
@@ -297,7 +297,7 @@
                 <Section v-if="desktop && item.kind === 'series' && seasons.length" :title="t('detail.episodesTitle')">
                     <template #actions>
                         <!-- Tied to the season on screen (not the tab being loaded): never queues the wrong season -->
-                        <button v-if="shownSeason && seasonLeftToDownload && !isTv" type="button" @click="openBulkDialog('season')"
+                        <button v-if="shownSeason && seasonLeftToDownload" type="button" @click="openBulkDialog('season')"
                             class="inline-flex min-h-11 items-center gap-1.5 px-1 text-caption font-medium text-accent-purple transition-colors hover:text-accent-purple-light cursor-pointer">
                             {{ shownSeason.seasonNumber ? t('detail.downloadSeason', { n: shownSeason.seasonNumber }) : t('detail.downloadSeasonNamed', { name: shownSeason.title }) }}
                             <DownloadIcon class="size-4" :stroke-width="1.8" aria-hidden="true" />
@@ -316,9 +316,9 @@
                 </Section>
 
                 <!-- Seasons -->
-                <Section v-if="!desktop && item.kind === 'series' && seasons.length" data-tv-start :title="t('detail.seasons')">
+                <Section v-if="!desktop && item.kind === 'series' && seasons.length" :title="t('detail.seasons')">
                     <MediaRail>
-                        <div v-for="season in seasons" :key="season.id" v-bind="tvItem(season.id)"
+                        <div v-for="season in seasons" :key="season.id"
                             class="w-32 shrink-0 sm:w-36 cursor-pointer group rounded-xl overflow-hidden bg-surface-raised border border-border-default hover:-translate-y-1 hover:border-border-hover transition-all duration-200 active:scale-[0.97] active:opacity-75"
                             @click="goToItem(season.id)">
                             <div class="relative w-full aspect-[2/3] overflow-hidden">
@@ -346,11 +346,11 @@
                 </Section>
 
                 <!-- Episodes -->
-                <Section v-if="item.kind === 'season' && episodes.length" data-tv-start :title="t('detail.episodesTitle')">
+                <Section v-if="item.kind === 'season' && episodes.length" :title="t('detail.episodesTitle')">
                     <EpisodeGrid v-if="desktop" :episodes="episodes" :thumb-of="episodeThumb" @open="goToItem($event.id)" @play="playEpisode"
                         @download="handleEpisodeDownload" @watched="toggleWatchedEpisode" />
                     <div v-else class="flex flex-col gap-2">
-                        <div v-for="ep in episodes" :key="ep.id" v-bind="tvItem(ep.id)" data-tv-line
+                        <div v-for="ep in episodes" :key="ep.id"
                             class="flex gap-3 sm:gap-4 p-2.5 rounded-xl cursor-pointer transition-all duration-200 border border-transparent hover:bg-surface-raised hover:border-border-default active:opacity-75"
                             @click="goToItem(ep.id)">
                             <!-- Thumbnail -->
@@ -390,7 +390,7 @@
                                             :title="t('detail.downloading', { percent: downloadStore.getTask(ep.id)?.progress ?? 0 })">
                                             <Loader2 class="size-3.5 animate-spin" />
                                         </span>
-                                        <button v-else-if="!isTv"
+                                        <button v-else
                                             @click.stop="handleEpisodeDownload(ep)"
                                             class="flex size-10 items-center justify-center rounded-full bg-surface-hover text-text-muted hover:bg-surface-raised hover:text-text-heading transition-all active:scale-95 cursor-pointer"
                                             :aria-label="t('detail.download')">
@@ -471,10 +471,10 @@
                 <Section v-if="cast.length" :title="t('detail.cast')">
                     <!-- Desktop: round photos, 10 per row (fewer, always whole, on narrower content) -->
                     <MediaRail shape="person" role="list">
-                        <div v-for="p in cast" :key="p.personId || p.name" v-bind="tvItem(p.personId || p.name)"
+                        <div v-for="p in cast" :key="p.personId || p.name"
                             class="w-[110px] shrink-0 text-center group cursor-pointer rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent-purple" role="listitem" :title="p.name"
                             tabindex="0" @click="navigateToPerson(p.personId)" @keydown.enter.self="navigateToPerson(p.personId)">
-                            <div data-tv-frame data-art class="w-full aspect-[2/3] rounded-xl overflow-hidden bg-surface-raised shadow-lg mb-2 group-hover:-translate-y-1 transition-transform duration-200 xl:aspect-square xl:rounded-full xl:shadow-none">
+                            <div data-art class="w-full aspect-[2/3] rounded-xl overflow-hidden bg-surface-raised shadow-lg mb-2 group-hover:-translate-y-1 transition-transform duration-200 xl:aspect-square xl:rounded-full xl:shadow-none">
                                 <LazyImg :src="personImageUrl(p)" :alt="p.name" kind="person"
                                     class="w-full h-full object-cover object-top xl:object-[50%_30%]" />
                             </div>
@@ -504,7 +504,7 @@
                 <Section v-if="similarItems.length" :title="t('detail.moreLikeThis')">
                     <!-- Desktop: shaped like the home poster rails (no card box, whole posters filling the width) -->
                     <MediaRail shape="poster" role="list">
-                        <div v-for="sim in similarItems" :key="sim.id" v-bind="tvItem(sim.id)"
+                        <div v-for="sim in similarItems" :key="sim.id"
                             class="w-32 shrink-0 sm:w-36 cursor-pointer group rounded-xl overflow-hidden bg-surface-raised border border-border-default hover:-translate-y-1 hover:border-border-hover transition-all duration-200 active:scale-[0.97] active:opacity-75 xl:overflow-visible xl:border-0 xl:bg-transparent xl:hover:translate-y-0 outline-none focus-visible:ring-2 focus-visible:ring-accent-purple"
                             role="listitem" tabindex="0" @click="goToItem(sim.id)" @keydown.enter.self="goToItem(sim.id)">
                             <div data-art class="relative w-full aspect-[2/3] overflow-hidden xl:rounded-xl xl:bg-surface-raised xl:transition-transform xl:duration-200 xl:group-hover:-translate-y-1">
@@ -610,7 +610,6 @@ import { MediaRail, Section } from '@/components/layout';
 import CastPlugin, { type CastState } from '@/plugins/CastPlugin';
 import { castRequestFor } from '@/utils/castRequest';
 import { usePlatform } from '@/composables/usePlatform';
-import { useTvFocusRestore, useTvItem } from '@/composables/useTvFocusRestore';
 import { useToast } from '@/composables/useToast';
 import { logger } from '@/utils/logger';
 import TranscodeDownloadDialog from '@/components/TranscodeDownloadDialog.vue';
@@ -662,10 +661,6 @@ const { toggle: toggleSongFavorite } = useSongFavorite();
 const { showError } = toast;
 
 const loading = ref(true);
-// Television: no downloads, and the remote has its own Back button.
-const { isTv } = usePlatform();
-const tvItem = useTvItem();
-useTvFocusRestore(computed(() => !loading.value));
 const overviewExpanded = ref(false);
 const error = ref<string | null>(null);
 const item = ref<MediaItem | null>(null);
@@ -1278,7 +1273,7 @@ const fileSizeHuman = computed(() => formatBytes(firstSource.value?.sizeBytes));
 const DOWNLOADABLE_KINDS = new Set<MediaItem['kind']>(['movie', 'episode', 'track', 'album']);
 
 function canDownload(media: MediaItem | null): boolean {
-    return !isTv && !!media && DOWNLOADABLE_KINDS.has(media.kind) && (session.backend?.capabilities.downloads ?? false);
+    return !!media && DOWNLOADABLE_KINDS.has(media.kind) && (session.backend?.capabilities.downloads ?? false);
 }
 
 // A server can't serve an album as one file: an album download is its tracks.

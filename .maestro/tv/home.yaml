@@ -50,7 +50,7 @@ appId: cloud.valgrind.vela
 - pressKey: Remote Dpad Left
 - pressKey: Remote Dpad Down
 - extendedWaitUntil:
-    visible: "Sort and filter"
+    visible: "Sort: Name.*"
     timeout: 20000
 - pressKey: Remote Dpad Right
 - extendedWaitUntil:
@@ -97,12 +97,11 @@ appId: cloud.valgrind.vela
       text: "Alpha Test.*"
       focused: true
     timeout: 10000
-# Tri : le panneau prend le focus, OK choisit.
+# Tri : la liste s'ouvre sur le tri en cours, OK choisit et la ferme.
 - pressKey: Remote Dpad Up
-- pressKey: Remote Dpad Right
 - extendedWaitUntil:
     visible:
-      text: "Sort and filter"
+      text: "Sort: Name.*"
       focused: true
     timeout: 10000
 - pressKey: Remote Dpad Center
@@ -111,9 +110,10 @@ appId: cloud.valgrind.vela
       text: "Name"
       focused: true
     timeout: 10000
-- pressKey: Remote Dpad Right
+- pressKey: Remote Dpad Down
 - pressKey: Remote Dpad Center
-- pressKey: Back
 - extendedWaitUntil:
-    visible: "Release date.*"
+    visible:
+      text: "Sort: Release date.*"
+      focused: true
     timeout: 10000

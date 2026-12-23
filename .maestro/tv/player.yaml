@@ -11,7 +11,7 @@ appId: cloud.valgrind.vela
 - pressKey: Remote Dpad Left
 - pressKey: Remote Dpad Down
 - extendedWaitUntil:
-    visible: "Sort and filter"
+    visible: "Sort: Name.*"
     timeout: 20000
 - pressKey: Remote Dpad Right
 - extendedWaitUntil:

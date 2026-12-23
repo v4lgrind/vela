@@ -2,11 +2,12 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
-import { createMemoryHistory, createRouter } from 'vue-router';
+import { createMemoryHistory, createRouter, createWebHashHistory } from 'vue-router';
 
 import { menuMoved } from '@/composables/useTvMenuFollow';
 import type { Library } from '@/domain';
 import { i18n } from '@/i18n';
+import { menuEntry } from '@/utils/tvFocus';
 
 import TvSidebar from './TvSidebar.vue';
 
@@ -16,13 +17,14 @@ vi.mock('@/store/session-store', () => ({ useSessionStore: () => ({ active: { us
 
 const library = (id: string, title: string, kind: string) => ({ id, title, kind }) as Library;
 
-async function mountAt(path: string) {
+async function mountAt(path: string, history = createMemoryHistory()) {
   const Blank = { template: '<div />' };
   const router = createRouter({
-    history: createMemoryHistory(),
+    history,
     routes: [
       ...['libraries', 'libraryList', 'search', 'settings'].map((name) => ({ path: `/${name}`, name, component: Blank })),
       { path: '/libraryItem/:name/:id', name: 'libraryItem', component: Blank },
+      { path: '/item/:id', name: 'ItemDetails', component: Blank },
     ],
   });
   router.push(path);
@@ -48,6 +50,37 @@ describe('TvSidebar', () => {
     expect(home.findAll('[aria-current="page"]').map((a) => a.text())).toEqual([i18n.global.t('nav.home')]);
     const films = await mountAt('/libraryItem/Films/l1');
     expect(films.findAll('[aria-current="page"]').map((a) => a.text())).toEqual(['Films']);
+  });
+
+  it('keeps the library current on the pages opened from it, also after Back, and opens on it', async () => {
+    window.history.replaceState(null, '');
+    // The real history: what a page remembers is on its own entry.
+    const wrapper = await mountAt('/libraryItem/Films/l1', createWebHashHistory());
+    document.body.append(wrapper.element.parentElement ?? wrapper.element);
+    const router = wrapper.vm.$router;
+    const current = () => wrapper.findAll('[aria-current="page"]').map((a) => a.text());
+    const go = async (path: string) => { await router.push(path); await flushPromises(); };
+    const back = async () => {
+      await new Promise<void>((resolve) => { const stop = router.afterEach(() => { stop(); resolve(); }); router.back(); });
+      await flushPromises();
+    };
+    await go('/item/sintel');
+    expect(current()).toEqual(['Films']);
+    expect(menuEntry()?.textContent).toContain('Films');
+    await go('/libraryItem/Saga/c9');
+    expect(current()).toEqual(['Films']);
+    await go('/libraryItem/Series/l3');
+    await go('/item/show');
+    expect(current()).toEqual(['Séries']);
+    await back();
+    await back();
+    await back();
+    expect(router.currentRoute.value.path).toBe('/item/sintel');
+    expect(current()).toEqual(['Films']);
+    await go('/libraries');
+    await go('/item/sintel');
+    expect(current()).toEqual([i18n.global.t('nav.home')]);
+    document.body.innerHTML = '';
   });
 
   it('closes once an entry is chosen, back on the card in use when there is one', async () => {

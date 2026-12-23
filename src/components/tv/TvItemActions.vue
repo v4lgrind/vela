@@ -3,10 +3,13 @@
   <Dialog :open="item !== null" @update:open="(open) => { if (!open) emit('close'); }">
     <DialogContent v-if="item" :aria-describedby="undefined"
       class="w-[380px] gap-2 rounded-2xl border-border-default bg-surface p-6 shadow-none sm:rounded-2xl [&>button]:hidden">
-      <DialogTitle class="mb-2 line-clamp-2 text-xl font-semibold leading-snug text-text-heading">{{ resumeTitle(item) }}</DialogTitle>
+      <div class="mb-2">
+        <DialogTitle class="line-clamp-2 text-[22px] font-semibold leading-snug text-text-heading">{{ resumeTitle(item) }}</DialogTitle>
+        <p v-if="item.kind === 'episode'" class="mt-1 truncate text-lg text-text-muted">{{ episodeLabel(item) }}</p>
+      </div>
       <div class="flex flex-col gap-1.5">
         <button v-for="action in actions" :key="action.key" type="button" data-tv-button
-          class="flex h-12 items-center gap-3.5 rounded-[10px] px-4 text-[17px] font-medium text-text-body" @click="run(action)">
+          class="flex h-12 items-center gap-3.5 rounded-[10px] px-4 text-[19px] font-medium text-text-body" @click="run(action)">
           <component :is="action.icon" class="size-5 shrink-0" :stroke-width="1.8" />
           {{ action.label }}
         </button>
@@ -25,7 +28,8 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useBackend } from '@/composables/useBackend';
 import { useToast } from '@/composables/useToast';
 import type { MediaItem } from '@/domain';
-import { resumeRoute, resumeTitle } from '@/utils/homeCards';
+import { episodeLabel, resumeRoute, resumeTitle } from '@/utils/homeCards';
+import { itemRoute } from '@/utils/libraryView';
 import { logger } from '@/utils/logger';
 
 type Action = { key: string; label: string; icon: Component; run: () => unknown };
@@ -43,6 +47,12 @@ const { t } = useI18n();
 const router = useRouter();
 const backend = useBackend();
 const { showError } = useToast();
+
+function detailsAction(item: MediaItem): Action[] {
+  // A season is held on the page of its series.
+  if (item.kind === 'season') return [];
+  return [{ key: 'details', label: t('tv.details'), icon: Info, run: () => router.push(itemRoute(item)) }];
+}
 
 function playAction(item: MediaItem): Action[] {
   if (item.kind !== 'movie' && item.kind !== 'episode') return [];
@@ -76,7 +86,7 @@ const actions = computed<Action[]>(() => {
   const { item } = props;
   if (!item) return [];
   return [
-    { key: 'details', label: t('tv.details'), icon: Info, run: () => router.push({ name: 'ItemDetails', params: { id: item.id } }) },
+    ...detailsAction(item),
     ...playAction(item),
     ...watchedAction(item),
     ...favoriteAction(item),

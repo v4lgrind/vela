@@ -16,15 +16,7 @@
       <Skeleton v-for="i in 4" :key="i" class="h-[104px] w-[184px] shrink-0 rounded-[10px]" />
     </div>
 
-    <div v-else class="flex h-full flex-col items-start justify-center gap-6 pl-7 pr-12">
-      <p class="max-w-[560px] text-xl text-text-body">{{ message }}</p>
-      <div data-tv-row>
-        <button type="button" data-tv-button class="h-11 rounded-[10px] bg-surface-raised px-5 text-base font-semibold text-text-heading"
-          @click="loadMedia(true)">
-          {{ t('tv.retry') }}
-        </button>
-      </div>
-    </div>
+    <TvMessage v-else :message="message" @retry="loadMedia(true)" />
 
     <TvItemActions :item="held" :offline="isOffline" :set-watched="setWatched" :set-favorite="setFavorite" @close="held = null" />
   </div>
@@ -37,6 +29,7 @@ import { useRouter } from 'vue-router';
 
 import TvCard from '@/components/tv/TvCard.vue';
 import TvItemActions from '@/components/tv/TvItemActions.vue';
+import TvMessage from '@/components/tv/TvMessage.vue';
 import TvPreview from '@/components/tv/TvPreview.vue';
 import TvRow from '@/components/tv/TvRow.vue';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -45,6 +38,7 @@ import { useTvFocusRestore } from '@/composables/useTvFocusRestore';
 import type { MediaItem } from '@/domain';
 import { useHomeStore } from '@/store/home-store';
 import { episodeLabel, remainingTime, resumeRoute, resumeTitle } from '@/utils/homeCards';
+import { itemRoute } from '@/utils/libraryView';
 
 type Row = { key: string; title: string; items: MediaItem[]; wide: boolean };
 
@@ -81,7 +75,7 @@ function onFocus(item: MediaItem) {
 
 /** Rows of things under way play at once; recent titles open their page. */
 function open(row: Row, item: MediaItem) {
-  router.push(row.wide ? resumeRoute(item) : { name: 'ItemDetails', params: { id: item.id } });
+  router.push(row.wide ? resumeRoute(item) : itemRoute(item));
 }
 
 useTvFocusRestore(computed(() => hasCards.value || !isLoading.value));

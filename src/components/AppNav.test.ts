@@ -1,11 +1,13 @@
 import { mount } from '@vue/test-utils';
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { i18n } from '@/i18n';
 
 import AppNav from './AppNav.vue';
 
+beforeEach(() => setActivePinia(createPinia()));
 afterEach(() => vi.unstubAllGlobals());
 
 describe('AppNav bottom bar', () => {

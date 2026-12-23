@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 
-import type { Episode, MediaItem } from '@/domain';
+import type { Episode, MediaItem, MediaVersion } from '@/domain';
 import { i18n, setLocale } from '@/i18n';
 
-import { hdrLabel, metaParts, nextEpisodeOf, resolutionLabel } from './detailMeta';
+import { hdrLabel, metaParts, nextEpisodeOf, resolutionLabel, streamFacts } from './detailMeta';
 
 const t = i18n.global.t;
 const user = { played: false, playCount: 0, favorite: false };
@@ -59,5 +59,24 @@ describe('nextEpisodeOf', () => {
     expect(nextEpisodeOf([ep(2), ep(1, true)])?.episodeNumber).toBe(2);
     expect(nextEpisodeOf([ep(2, true), ep(1, true)])?.episodeNumber).toBe(1);
     expect(nextEpisodeOf([])).toBeNull();
+  });
+});
+
+describe('streamFacts', () => {
+  const audio = (language?: string, channels?: number) => ({ language, channels });
+  const version = (extra: object) => ({ video: [], audio: [], subtitles: [], ...extra }) as unknown as MediaVersion;
+
+  it('names the picture, the audio and the subtitles', () => {
+    expect(streamFacts(version({
+      video: [{ width: 3840, height: 1600, range: 'hdr10' }],
+      audio: [audio('eng', 6), audio('eng', 6), audio('fre', 2)],
+      subtitles: [{ language: 'fra' }, { language: 'fre' }],
+    }), 'fr')).toEqual({ video: ['4K', 'HDR10'], audio: 'Anglais 5.1, Français', subtitles: 'Français' });
+  });
+
+  it('leaves out what is unknown and shortens long lists', () => {
+    expect(streamFacts(undefined, 'en')).toEqual({ video: [], audio: '', subtitles: '' });
+    const facts = streamFacts(version({ audio: [audio('und', 2), audio()], subtitles: ['eng', 'fra', 'deu', 'spa', 'ita'].map((language) => ({ language })) }), 'en');
+    expect(facts).toEqual({ video: [], audio: '', subtitles: 'English, French, German +2' });
   });
 });

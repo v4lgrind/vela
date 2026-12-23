@@ -520,6 +520,13 @@
     "retry": "Try again",
     "emptyHome": "Nothing to watch yet. Add movies or series to your server.",
     "offline": "No connection. Vela reloads when the network is back.",
-    "details": "Details"
+    "details": "Details",
+    "favorite": "Favorite",
+    "overview": "Read the full summary",
+    "audio": "Audio: {list}",
+    "subtitles": "Subtitles: {list}",
+    "searchPlaceholder": "Search movies and series…",
+    "series": "Series",
+    "holdHint": "Hold OK for more options"
   }
 }

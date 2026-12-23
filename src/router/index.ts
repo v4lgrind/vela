@@ -44,14 +44,14 @@ const routes = [
   {
     path: "/item/:id",
     name: "ItemDetails",
-    component: () => import("@/pages/ItemDetailsPage.vue"),
+    component: () => (usePlatform().isTv ? import("@/pages/TvDetailPage.vue") : import("@/pages/ItemDetailsPage.vue")),
     meta: { requiresAuth: true },
     props: true,
   },
   {
     path: "/person/:id",
     name: "PersonDetail",
-    component: () => import("@/pages/PersonDetailPage.vue"),
+    component: () => (usePlatform().isTv ? import("@/pages/TvPersonPage.vue") : import("@/pages/PersonDetailPage.vue")),
     meta: { requiresAuth: true },
     props: true,
   },
@@ -65,7 +65,7 @@ const routes = [
   {
     path: "/search",
     name: "search",
-    component: () => import("@/pages/SearchPage.vue"),
+    component: () => (usePlatform().isTv ? import("@/pages/TvSearchPage.vue") : import("@/pages/SearchPage.vue")),
     meta: { requiresAuth: true },
   },
   {

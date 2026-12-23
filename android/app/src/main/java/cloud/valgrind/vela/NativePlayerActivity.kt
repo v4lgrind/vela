@@ -385,6 +385,8 @@ class NativePlayerActivity : AppCompatActivity() {
         audioSwitchPendingLanguage = ""
     }
 
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(base.withTvSize())
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -1063,7 +1065,8 @@ class NativePlayerActivity : AppCompatActivity() {
     }
 
     private fun applySubtitleTextSize(scale: Float) {
-        playerView.subtitleView?.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, 22f * scale)
+        // 29 of the television's 720 dp (withTvSize): the size 22 has on its usual 540.
+        playerView.subtitleView?.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, (if (isTv) 29f else 22f) * scale)
         // Offline SRT sidecars use a separate bottom-anchored TextView.
         tvSrtSubtitle?.textSize = 22f * scale
     }

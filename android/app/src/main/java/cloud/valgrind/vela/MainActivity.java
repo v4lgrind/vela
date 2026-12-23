@@ -27,6 +27,11 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(DeviceKindPlugin.class);
         registerPlugin(ServerDiscoveryPlugin.class);
         super.onCreate(savedInstanceState);
+        // The page sets its own width on a television (see usePlatform.ts); a WebView ignores it otherwise.
+        if (DeviceKindPluginKt.isTelevision(this)) {
+            getBridge().getWebView().getSettings().setUseWideViewPort(true);
+            getBridge().getWebView().getSettings().setLoadWithOverviewMode(true);
+        }
     }
 
     @Override

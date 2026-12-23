@@ -40,7 +40,7 @@ Until lot 4, screens not redesigned yet keep the tablet layout, with today's nea
 
 ## TV rules
 
-- Size: 960 x 540 CSS px at density 2 on a 1080p TV. Keep content 48 px from the sides and 27 px from the top and bottom.
+- Size: 1280 x 720 CSS px on every TV (set by Vela since 2026-12-23; Android gives 960 x 540, too big). Keep content 48 px from the sides and 27 px from the top and bottom.
 - Text: 14 px minimum. Focus: white ring and slight growth on cards, white fill on buttons (it was blue at first, not visible enough). The up-to-date rules are in DESIGN.md, "Television".
 - Weight: no `backdrop-blur`, no blurred images, no shadows. Animate only transform and opacity. Request images at their displayed size.
 - Remote: every action is reachable with arrows, OK and Back. Focus is never lost, and returns to the same card after Back.

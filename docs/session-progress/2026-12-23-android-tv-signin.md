@@ -10,6 +10,7 @@ Lots 1 to 3 (PR 71, 72, 73) are on `main`.
 - "Who's watching?" at a cold start with two or more accounts (`src/router/index.ts`).
 - A Plex profile protected by a PIN shows a lock and asks for it each time (`TvPinDialog.vue`, `unlock` in the session store).
   A profile saved before this build asks for it only after its next sign-in.
+- The TV interface is 25 % smaller, chosen by the user on a 4K emulator: 1280 x 720 page (`usePlatform.ts`) and player (`withTvSize`).
 - Television settings with the language of the app: `TvSettingsPage.vue`, `AppLocalePlugin.kt`.
 - Remote-only journey `.maestro/tv/signin.yaml`; the other television journeys sign in with the remote too.
 
@@ -18,6 +19,7 @@ Lots 1 to 3 (PR 71, 72, 73) are on `main`.
 - Changing the app language recreated the activity until `layoutDirection` was added to `configChanges`.
 - An answer that comes after Back must be ignored at every sign-in step: the review found four places that did not.
 
+- A WebView ignores a density set on the activity's context: only its viewport tag changes the page width, with `useWideViewPort`.
 - Maestro waits for a still image after a key: 6 s with the player's timeline moving, longer than the controls stay. Pause first.
 
 **Not checked**: a real TV box, Plex on TV (profiles and PIN only in unit tests), discovery against a real server

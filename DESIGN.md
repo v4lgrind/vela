@@ -306,7 +306,7 @@ Soft and touchable: comfortable to press, with quiet press feedback.
 - **Rails:** cast as round photos (10 per row of 120px+, then 8, 6, 5, 4 so every photo stays whole; faces framed at 30 % of the portrait), « Dans la même veine » shaped like the home poster rails.
 
 ### Television (Android TV, dark theme only)
-- **Page:** 960 x 540 CSS px whatever the screen's definition. Pages of their own (`Tv*.vue`), content 28px from the menu and 48px from the right. No blur, no shadow, no sticky bar.
+- **Page:** 1280 x 720 CSS px whatever the screen's definition; Android's own 960 x 540 looked too big on a television. The player follows. Pages of their own (`Tv*.vue`), content 28px from the menu and 48px from the right. No blur, no shadow, no sticky bar.
 - **Text:** seen from the sofa, so larger than on phones: 40px titles on sign-in pages, 36px page titles, 22px section titles, 20px list lines, 16px at least for the rest.
 - **Focus:** always one element, obvious at a glance. Buttons, list lines and menu entries turn white with black text (`data-tv-button`); posters and avatars get a 4px white ring and grow by 5% (`data-tv-card`). Star Blue marks what is selected, never the focus.
 - **Keys:** arrows, OK and Back reach everything. Filters and the menu follow the arrows without OK. Holding OK on a card opens its actions. Back returns to the same element.

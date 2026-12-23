@@ -17,6 +17,13 @@ fun Context.isTelevision(): Boolean {
         packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
 }
 
+/** Televisions: the screen is 1280 dp wide instead of 960, like the page (TV_PAGE_WIDTH in usePlatform.ts). */
+fun Context.withTvSize(): Context {
+    if (!isTelevision()) return this
+    val system = resources.configuration
+    return createConfigurationContext(Configuration().apply { densityDpi = system.densityDpi * system.screenWidthDp / 1280 })
+}
+
 /** Tells the page whether it runs on a television, to pick the remote-friendly interface. */
 @CapacitorPlugin(name = "DeviceKind")
 class DeviceKindPlugin : Plugin() {

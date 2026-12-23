@@ -6,7 +6,7 @@
         <LazyImg :src="imageUrl(person.images.poster, { width: 128, height: 192 })" alt="" kind="person" class="h-48 w-32 shrink-0 rounded-[10px] object-cover object-top" />
         <div class="min-w-0 max-w-[600px]">
           <h1 class="line-clamp-2 text-[38px] font-bold leading-[1.1] text-text-heading">{{ person.title }}</h1>
-          <p v-if="titles.length" class="mt-2.5 text-base font-medium text-text-body">{{ t('person.titles', titles.length) }}</p>
+          <p v-if="titles.length" class="mt-2.5 text-lg font-medium text-text-body">{{ t('person.titles', titles.length) }}</p>
           <TvSummary v-if="person.overview" class="mt-1.5" :title="person.title" :text="person.overview" />
         </div>
       </header>

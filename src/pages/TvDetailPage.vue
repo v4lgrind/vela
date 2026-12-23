@@ -9,11 +9,11 @@
 
       <header class="relative pl-7 pr-12" :class="item.kind === 'series' ? 'pt-11' : 'pt-[72px]'">
         <div class="w-[540px]">
-          <p v-if="item.kind === 'episode'" class="mb-1.5 truncate text-lg font-semibold text-text-body">{{ item.seriesTitle }}</p>
+          <p v-if="item.kind === 'episode'" class="mb-1.5 truncate text-xl font-semibold text-text-body">{{ item.seriesTitle }}</p>
           <h1 class="line-clamp-2 text-[38px] font-bold leading-[1.1] text-text-heading">{{ item.title }}</h1>
-          <p class="mt-2.5 truncate text-base font-medium text-text-body">{{ facts }}</p>
+          <p class="mt-2.5 truncate text-lg font-medium text-text-body">{{ facts }}</p>
           <TvSummary v-if="item.overview" class="mt-1.5" :title="item.title" :text="item.overview" />
-          <p v-if="streams" class="mt-1.5 truncate text-[15px] font-medium text-text-muted">{{ streams }}</p>
+          <p v-if="streams" class="mt-1.5 truncate text-base font-medium text-text-muted">{{ streams }}</p>
         </div>
         <div data-tv-row data-tv-start class="mt-5 flex flex-wrap gap-2.5">
           <button v-for="action in actions" :key="action.key" type="button" data-tv-button :data-focus-key="action.key" :aria-pressed="action.on"
@@ -56,10 +56,10 @@
             :data-tv-current="episode.id === currentEpisode?.id ? '' : undefined" @focus="focusedId = episode.id" @click="router.push(resumeRoute(episode))" @tv-hold="hold(episode)" />
         </TvRow>
         <!-- Its place is kept: the rows below do not move when the focus comes and goes. -->
-        <div class="h-[118px] pl-7 pr-12">
-          <div v-if="focusedEpisode" data-about class="w-[620px]">
-            <p v-if="focusedEpisode.overview" class="mb-1.5 line-clamp-3 text-base leading-[1.42] text-text-body">{{ focusedEpisode.overview }}</p>
-            <p class="text-[15px] font-medium text-text-muted">{{ t('tv.holdHint') }}</p>
+        <div class="h-[128px] pl-7 pr-12">
+          <div v-if="focusedEpisode" data-about class="w-[700px]">
+            <p v-if="focusedEpisode.overview" class="mb-1.5 line-clamp-3 text-lg leading-[1.42] text-text-body">{{ focusedEpisode.overview }}</p>
+            <p class="text-base font-medium text-text-muted">{{ t('tv.holdHint') }}</p>
           </div>
         </div>
       </section>

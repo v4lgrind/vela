@@ -13,8 +13,8 @@
       </span>
     </span>
     <template v-if="wide">
-      <span class="mt-2.5 block truncate text-[15px] font-medium leading-5 text-text-muted group-focus/card:text-text-heading">{{ title }}</span>
-      <span class="block truncate text-sm leading-[18px] text-text-muted">{{ subtitle || ' ' }}</span>
+      <span class="mt-2.5 block truncate text-base font-medium leading-5 text-text-muted group-focus/card:text-text-heading">{{ title }}</span>
+      <span class="block truncate text-[15px] leading-[18px] text-text-muted">{{ subtitle || ' ' }}</span>
     </template>
     <span v-else-if="captioned" class="mt-2.5 line-clamp-2 text-sm font-medium leading-[18px] text-text-muted group-focus/card:text-text-heading">{{ title }}</span>
   </button>

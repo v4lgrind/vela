@@ -3,7 +3,7 @@
   <div :data-tv-row="cut ? '' : undefined">
     <component :is="cut ? 'button' : 'div'" :type="cut ? 'button' : undefined" :aria-label="cut ? t('tv.overview') : undefined"
       class="-mx-2 block scroll-mt-[500px]! rounded-lg px-2 py-1 text-left" @click="open = cut">
-      <span ref="summary" class="line-clamp-3 text-base leading-[1.42] text-text-body">{{ text }}</span>
+      <span ref="summary" class="line-clamp-3 text-lg leading-[1.42] text-text-body">{{ text }}</span>
     </component>
     <Dialog v-model:open="open">
       <DialogContent :aria-describedby="undefined"

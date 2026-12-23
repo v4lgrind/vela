@@ -5,6 +5,9 @@ import { usePreferencesStore } from '@/store/preferences-store';
 
 import { useDesktopLayout } from './useDesktopLayout';
 
+const platform = vi.hoisted(() => ({ isTv: false }));
+vi.mock('./usePlatform', () => ({ usePlatform: () => platform }));
+
 /** Fake matchMedia answering `(min-width: Npx)` queries for a given window width. */
 function stubWidth(initial: number) {
   let width = initial;
@@ -66,5 +69,13 @@ describe('useDesktopLayout', () => {
     expect(layout.sidebarWide.value).toBe(true);
     resize(1000);
     expect(layout.desktop.value).toBe(false);
+  });
+
+  it('stays off on a television, however wide', () => {
+    stubWidth(1920);
+    platform.isTv = true;
+    expect(useDesktopLayout().desktop.value).toBe(false);
+    platform.isTv = false;
+    expect(useDesktopLayout().desktop.value).toBe(true);
   });
 });

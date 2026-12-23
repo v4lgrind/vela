@@ -1,7 +1,7 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMemoryHistory, createRouter } from 'vue-router';
+import { createMemoryHistory, createRouter, createWebHashHistory } from 'vue-router';
 
 import { useDpadNavigation } from '@/composables/useDpadNavigation';
 import type { LibraryQuery } from '@/domain';
@@ -23,11 +23,12 @@ vi.mock('@/store/session-store', () => ({ useSessionStore: () => ({ backend, act
 vi.mock('@/store/offline-store', () => ({ useOfflineStore: () => ({ isFullyOnline: true, downloads: [], isItemDownloaded: () => false }) }));
 
 const { t } = i18n.global;
+let showSentinel = () => {};
 
-async function open() {
+async function open(history = createMemoryHistory()) {
   const Blank = { template: '<div />' };
   const router = createRouter({
-    history: createMemoryHistory(),
+    history,
     routes: [
       { path: '/libraryItem/:name/:id', name: 'libraryItem', component: Blank },
       { path: '/item/:id', name: 'ItemDetails', component: Blank },
@@ -50,7 +51,13 @@ beforeEach(() => {
   vi.clearAllMocks();
   sessionStorage.clear();
   platform.isTv = true;
-  vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} });
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(seen: (entries: object[]) => void, options?: { rootMargin?: string }) {
+      // Posters have theirs too.
+      if (options?.rootMargin === '800px') showSentinel = () => seen([{ isIntersecting: true }]);
+    }
+    observe() {} unobserve() {} disconnect() {}
+  });
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   Element.prototype.scrollIntoView = vi.fn();
   window.history.replaceState({ position: 1, forward: null }, '');
@@ -69,15 +76,34 @@ describe('library on television', () => {
     expect(router.currentRoute.value.fullPath).toBe('/item/2');
   });
 
-  it('comes back to the title it was left on, watched since', async () => {
-    const { wrapper, router } = await open();
-    const first = () => wrapper.findAll('[data-tv-card]')[0];
-    expect(first().find('[data-watched]').exists()).toBe(false);
-    await first().trigger('click');
+  it.each(['OK', 'its actions'])('comes back to the title it was left on with %s, past the first page, watched since', async (way) => {
+    const page = (from: number) => ({ items: Array.from({ length: 50 }, (_, i) => film(String(from + i))), total: 100 });
+    browse.mockResolvedValueOnce(page(1)).mockResolvedValueOnce(page(51));
+    window.history.replaceState(null, '');
+    const { wrapper, router } = await open(createWebHashHistory());
+    showSentinel();
     await flushPromises();
+    const card = () => wrapper.findAll('[data-tv-card]')[69];
+    expect(card().text()).toBe('Film 70');
+    (card().element as HTMLElement).focus();
+    await card().trigger(way === 'OK' ? 'click' : 'tv-hold');
+    await flushPromises();
+    if (way !== 'OK') await press(button(t('tv.details')));
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/item/70'));
     router.back();
-    await vi.waitFor(() => expect(first().find('[data-watched]').exists()).toBe(true));
-    expect(browse).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(card().find('[data-watched]').exists()).toBe(true));
+    await vi.waitFor(() => expect(document.activeElement).toBe(card().element));
+    expect(browse).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the title of the list that is closing', async () => {
+    await open();
+    await press(button(t('library.genres')));
+    const genres = dialog()!;
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await flushPromises();
+    expect(genres.textContent).toContain('Drama');
+    expect(dialog()).toBeNull();
   });
 
   it('sorts from a list that opens on the sort in use and closes on a choice', async () => {
@@ -110,12 +136,9 @@ describe('library on television', () => {
     expect(button(t('library.unwatched')).getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('opens the actions of a held title, except for a collection', async () => {
+  it('opens the actions of a held title', async () => {
     const { wrapper } = await open();
     const cards = wrapper.findAll('[data-tv-card]');
-    await cards[2].trigger('tv-hold');
-    await flushPromises();
-    expect(dialog()).toBeNull();
     await cards[0].trigger('tv-hold');
     await flushPromises();
     await press(button(t('common.markWatched')));

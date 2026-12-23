@@ -10,10 +10,7 @@ export function useTvItemActions() {
   /** The title OK is held on: its actions are open. */
   const held = ref<MediaItem | null>(null);
 
-  function hold(item: MediaItem) {
-    // Nothing to do with a collection but open it.
-    if (item.kind !== 'collection') held.value = item;
-  }
+  const hold = (item: MediaItem) => { held.value = item; };
 
   async function setWatched({ id, user }: MediaItem, played: boolean) {
     await backend.value.userData.setPlayed(id, played);

@@ -9,9 +9,6 @@ import { formatMsHuman } from '@/utils/helpers';
 
 import EpisodeGrid from './EpisodeGrid.vue';
 
-const platform = vi.hoisted(() => ({ isTv: false }));
-vi.mock('@/composables/usePlatform', async (original) => ({ ...await original<object>(), usePlatform: () => platform }));
-
 const { t } = i18n.global;
 const user = { played: false, playCount: 0, favorite: false };
 const ep = (id: string, n: number, over: Record<string, unknown> = {}) => ({
@@ -34,13 +31,6 @@ function mountGrid() {
 }
 
 describe('EpisodeGrid', () => {
-  it.each([[true, 0], [false, 3]])('offers to download each episode, except on television (television: %s)', (isTv, count) => {
-    platform.isTv = isTv;
-    const wrapper = mountGrid();
-    platform.isTv = false;
-    expect(wrapper.findAll(`[aria-label="${t('detail.download')}"]`)).toHaveLength(count);
-  });
-
   it('lays cards in 620px+ columns', () => {
     expect(mountGrid().get('[data-episode-grid]').classes()).toContain('grid-cols-[repeat(auto-fill,minmax(min(100%,620px),1fr))]');
   });

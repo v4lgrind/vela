@@ -1,6 +1,6 @@
 <template>
   <AppPage class="flex min-h-dvh flex-col bg-background pb-6 text-text-primary"
-    :class="isTv ? 'pl-7 pr-12 pt-7 md:pl-7 md:pr-12' : showIndex && 'pr-12 md:pr-12'">
+    :class="isTv ? 'pl-7 pr-12 pt-7 md:pl-7 md:pr-12 xl:pl-7 xl:pr-12' : showIndex && 'pr-12 md:pr-12'">
     <TvLibraryToolbar v-if="isTv" :title="libraryName" :sort-by="sortBy" :sort-order="sortOrder" :genres="availableGenres"
       :selected-genres="selectedGenres" :unplayed="unplayedOnly" :favorites="favoritesOnly" :can-favorite="canFavorite" :view-mode="viewMode"
       @sort="setSort" @order="setOrder" @toggle-genre="toggleGenre" @toggle-unplayed="toggleUnplayed" @toggle-favorites="toggleFavorites"
@@ -149,9 +149,9 @@
       </ul>
 
       <!-- Television: seven posters per row on most, their actions open by holding OK -->
-      <ul v-else-if="isTv && viewMode === 'grid'" class="m-0 grid list-none grid-cols-[repeat(auto-fill,104px)] justify-between gap-x-3.5 gap-y-5 p-0">
+      <ul v-else-if="isTv && viewMode === 'grid'" class="m-0 grid list-none grid-cols-[repeat(auto-fill,104px)] justify-between gap-x-3 gap-y-5 p-0">
         <li v-for="item in items" :key="item.id">
-          <TvCard :item="item" :title="item.title" captioned :data-focus-key="item.id" @click="open(item)" @tv-hold="hold(item)" />
+          <TvCard :item="item" :title="item.title" captioned :data-focus-key="item.id" @click="open(item)" @tv-hold="holdItem(item)" />
         </li>
       </ul>
 
@@ -223,7 +223,7 @@
         <li class="select-none">
           <router-link
             :to="itemRoute(item)"
-            v-bind="tvItem(item.id)" data-tv-line @tv-hold="hold(item)" @click="markOpened(item)"
+            v-bind="tvItem(item.id)" data-tv-line @tv-hold="holdItem(item)" @click="markOpened(item)"
             class="flex items-center gap-3 py-2.5 px-1 border-b border-border-default hover:bg-surface-hover transition-colors active:opacity-80">
             <!-- Thumbnail -->
             <div class="w-[72px] shrink-0 rounded-md overflow-hidden bg-black/60"
@@ -814,6 +814,11 @@ const { held, hold, setWatched, setFavorite } = useTvItemActions();
 /** Television: the title the page was left for, maybe watched since. */
 let opened: MediaItem | null = null;
 const markOpened = (item: MediaItem) => { opened = item; };
+/** Its actions can leave the page too. */
+function holdItem(item: MediaItem) {
+  markOpened(item);
+  hold(item);
+}
 function open(item: MediaItem) {
   markOpened(item);
   router.push(itemRoute(item));

@@ -1,6 +1,8 @@
 import { onScopeDispose, watch, type Ref } from 'vue';
 
 const RETRY_INTERVAL_MS = 5_000;
+/** On a dead connection a request can wait without ever failing. */
+const ATTEMPT_MAX_MS = 30_000;
 
 /**
  * Retries `retry` while `failed` is true: right away when the app comes back
@@ -12,13 +14,15 @@ const RETRY_INTERVAL_MS = 5_000;
  */
 export function useRetryWhileFailed(failed: Ref<boolean>, retry: () => unknown) {
   let timer: ReturnType<typeof setInterval> | null = null;
-  let running: Promise<unknown> | null = null;
+  /** When the attempt under way started. */
+  let startedAt = -Infinity;
 
   const retryIfFailed = () => {
     if (!failed.value || document.visibilityState === 'hidden') return;
     const attempt = retry();
     if (!(attempt instanceof Promise)) return;
-    const mine = running = attempt.finally(() => { if (running === mine) running = null; });
+    const mine = startedAt = performance.now();
+    void attempt.finally(() => { if (startedAt === mine) startedAt = -Infinity; });
   };
 
   const stop = () => {
@@ -28,7 +32,8 @@ export function useRetryWhileFailed(failed: Ref<boolean>, retry: () => unknown) 
 
   watch(failed, (isFailed) => {
     stop();
-    if (isFailed) timer = setInterval(() => { if (!running) retryIfFailed(); }, RETRY_INTERVAL_MS);
+    startedAt = -Infinity;
+    if (isFailed) timer = setInterval(() => { if (performance.now() - startedAt >= ATTEMPT_MAX_MS) retryIfFailed(); }, RETRY_INTERVAL_MS);
   }, { immediate: true });
 
   document.addEventListener('visibilitychange', retryIfFailed);

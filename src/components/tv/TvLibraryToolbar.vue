@@ -1,6 +1,6 @@
 <template>
   <header class="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
-    <h1 class="mr-auto min-w-0 truncate text-[32px] font-bold leading-tight text-text-heading">{{ title }}</h1>
+    <h1 class="mr-auto min-w-0 truncate text-[36px] font-bold leading-tight text-text-heading">{{ title }}</h1>
     <div class="flex items-center gap-3">
       <button type="button" data-tv-button :class="BUTTON" @click="show('sort')">
         {{ t('library.sortLabel') }} {{ t(sortLabel(sortBy)) }} {{ arrow }}
@@ -54,7 +54,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
-const BUTTON = 'flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] bg-surface-raised px-4 text-base font-semibold text-text-heading';
+const BUTTON = 'flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] bg-surface-raised px-4 text-[17px] font-semibold text-text-heading';
 const ON = 'text-accent-purple';
 
 /** The list on screen, still there while it closes. */

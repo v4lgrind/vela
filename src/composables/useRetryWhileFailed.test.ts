@@ -55,6 +55,21 @@ describe('useRetryWhileFailed', () => {
     expect(retry).toHaveBeenCalledTimes(3);
   });
 
+  it('gives up on an attempt that never ends, and forgets it once the page works again', async () => {
+    const { failed, retry } = setup();
+    retry.mockImplementation(() => new Promise(() => {}));
+    failed.value = true;
+    await nextTick();
+    await vi.advanceTimersByTimeAsync(40_000);
+    expect(retry).toHaveBeenCalledTimes(2);
+    failed.value = false;
+    await nextTick();
+    failed.value = true;
+    await nextTick();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(retry).toHaveBeenCalledTimes(3);
+  });
+
   it('stops when its scope is disposed', async () => {
     const { failed, retry, scope } = setup();
     failed.value = true;

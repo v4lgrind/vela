@@ -190,6 +190,32 @@ describe('search on television', () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it('waits for the search already sent instead of sending it again', async () => {
+    await open('/search');
+    let answer: (items: object[]) => void = () => {};
+    catalog.search.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    await type('t');
+    await press('Enter', 'Enter');
+    expect(catalog.search).toHaveBeenCalledTimes(3);
+    answer([media('m1', 'movie')]);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(focusedKey()).toBe('result:m1');
+  });
+
+  it('opens the result chosen even if a search ends meanwhile', async () => {
+    const router = await open('/search');
+    await type('t');
+    await press('ArrowDown', 'ArrowRight', 'ArrowRight');
+    const slow = router.beforeEach((to) => (to.name === 'ItemDetails' ? new Promise<void>((resolve) => { setTimeout(resolve, 1000); }) : undefined));
+    // Nothing is called « zz »: the filter would go back to « All » and change the address.
+    input().value = 'zz';
+    input().dispatchEvent(new Event('input'));
+    document.querySelector<HTMLElement>('[data-focus-key="result:s1"]')!.click();
+    await vi.advanceTimersByTimeAsync(2000);
+    slow();
+    expect(router.currentRoute.value.path).toBe('/item/s1');
+  });
+
   it('opens the actions of a result when OK is held', async () => {
     await open('/search');
     await type('t');
@@ -248,8 +274,10 @@ describe('person on television', () => {
     expect(focusedKey()).toBe('title:m1');
   });
 
-  it('shows the titles of a person the server knows nothing about', async () => {
-    catalog.person.mockResolvedValueOnce(null);
+  it.each(['nothing', 'an error'])('shows the titles of a person for whom the server answers %s', async (answer) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    if (answer === 'nothing') catalog.person.mockResolvedValueOnce(null);
+    else catalog.person.mockRejectedValueOnce(new Error('404'));
     await open('/person/ann');
     expect(focusedKey()).toBe('title:m1');
   });
@@ -274,6 +302,7 @@ describe('person on television', () => {
   it('offers to try again when it cannot load', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     catalog.person.mockRejectedValueOnce(new Error('500'));
+    catalog.filmography.mockRejectedValueOnce(new Error('500'));
     await open('/person/ann');
     expect(document.activeElement?.textContent?.trim()).toBe(t('tv.retry'));
   });

@@ -3,14 +3,14 @@
   <div :data-tv-row="cut ? '' : undefined">
     <component :is="cut ? 'button' : 'div'" :type="cut ? 'button' : undefined" :aria-label="cut ? t('tv.overview') : undefined"
       class="-mx-2 block scroll-mt-[500px]! rounded-lg px-2 py-1 text-left" @click="open = cut">
-      <span ref="summary" class="line-clamp-3 text-lg leading-[1.42] text-text-body">{{ text }}</span>
+      <span ref="summary" class="line-clamp-3 text-xl leading-[1.42] text-text-body">{{ text }}</span>
     </component>
     <Dialog v-model:open="open">
       <DialogContent :aria-describedby="undefined"
         class="w-[620px] max-w-none gap-4 rounded-2xl border-border-default bg-surface p-7 shadow-none sm:rounded-2xl [&>button]:hidden">
-        <DialogTitle class="text-xl font-semibold leading-snug text-text-heading">{{ title }}</DialogTitle>
+        <DialogTitle class="text-[22px] font-semibold leading-snug text-text-heading">{{ title }}</DialogTitle>
         <!-- Focusable: up and down scroll it. -->
-        <p tabindex="0" class="max-h-[340px] overflow-y-auto whitespace-pre-line p-3 text-lg leading-relaxed text-text-body scrollbar-hide">{{ text }}</p>
+        <p tabindex="0" class="max-h-[340px] overflow-y-auto whitespace-pre-line p-3 text-xl leading-relaxed text-text-body scrollbar-hide">{{ text }}</p>
       </DialogContent>
     </Dialog>
   </div>

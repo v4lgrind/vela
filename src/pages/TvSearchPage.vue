@@ -6,20 +6,20 @@
           <Search class="size-5 shrink-0 text-text-muted" :stroke-width="2" aria-hidden="true" />
           <!-- Not `v-model`: it waits for the end of a word, which the keyboard of the television only gives when it closes. -->
           <input ref="field" :value="term" type="search" :disabled="!restored" enterkeyhint="search" :aria-label="t('nav.search')" :placeholder="t('tv.searchPlaceholder')"
-            class="min-w-0 flex-1 bg-transparent text-lg font-medium text-text-heading outline-none placeholder:text-text-muted [&::-webkit-search-cancel-button]:hidden" @input="onInput" @keydown="untouched = false" @keydown.enter.prevent="submit" />
+            class="min-w-0 flex-1 bg-transparent text-xl font-medium text-text-heading outline-none placeholder:text-text-muted [&::-webkit-search-cancel-button]:hidden" @input="onInput" @keydown="untouched = false" @keydown.enter.prevent="submit" />
         </label>
       </div>
       <!-- They follow the arrows, without OK. -->
       <div v-if="results.length" data-tv-row class="mt-4 flex gap-3">
         <button v-for="{ kind, label, count } in filters" :key="kind" type="button" data-tv-button :data-tv-current="kind === filter ? '' : undefined"
-          :data-focus-key="`filter:${kind}`" :aria-pressed="kind === filter" class="h-11 rounded-[10px] bg-surface-raised px-5 text-base font-semibold"
+          :data-focus-key="`filter:${kind}`" :aria-pressed="kind === filter" class="h-11 rounded-[10px] bg-surface-raised px-5 text-[17px] font-semibold"
           :class="kind === filter ? 'text-accent-purple' : 'text-text-heading'" @focus="filter = kind" @click="filter = kind">
           {{ t(label) }} <span class="ml-1 opacity-65">{{ count }}</span>
         </button>
       </div>
     </div>
 
-    <p v-if="message" role="status" class="m-0 pl-7 pr-12 pt-8 text-xl text-text-body">{{ message }}</p>
+    <p v-if="message" role="status" class="m-0 pl-7 pr-12 pt-8 text-[22px] text-text-body">{{ message }}</p>
     <!-- Scroll padding: the row's title stays in view. -->
     <div v-else class="min-h-0 flex-1 scroll-pt-12 overflow-y-auto pb-12 pt-5 scrollbar-hide">
       <TvRow v-for="row in shownRows" :key="row.kind" :title="t(row.label)">
@@ -128,6 +128,13 @@ function saveQuery() {
 watch(filter, saveQuery);
 
 let typing: ReturnType<typeof setTimeout> | undefined;
+/** The search under way, if any. */
+let running: Promise<void> | undefined;
+function startSearch() {
+  typing = undefined;
+  running = search();
+  return running;
+}
 function onInput() {
   untouched.value = false;
   // The keyboard also says so when it closes.
@@ -137,14 +144,17 @@ function onInput() {
   requests.cancel();
   // « No results » would show for a moment, about what is not searched yet.
   searching.value = true;
-  typing = setTimeout(search, TYPING_PAUSE);
+  typing = setTimeout(startSearch, TYPING_PAUSE);
   saveQuery();
 }
 /** The search key of the keyboard, OK on the field does not send it: on to the results, which also closes the keyboard. */
 async function submit() {
   if (searching.value) {
-    clearTimeout(typing);
-    await search();
+    if (typing) {
+      clearTimeout(typing);
+      void startSearch();
+    }
+    await running;
     await nextTick();
   }
   if (searching.value || document.activeElement !== field.value) return;
@@ -157,6 +167,9 @@ onBeforeUnmount(() => {
 });
 
 function open(item: MediaItem) {
+  // Its end could change the filter, so the address, and undo this.
+  clearTimeout(typing);
+  requests.cancel();
   void router.push(item.kind === 'episode' ? resumeRoute(item) : itemRoute(item));
 }
 
@@ -166,7 +179,7 @@ const { held, hold, setWatched, setFavorite } = useTvItemActions();
 const restored = ref(!term.value.trim());
 const settle = () => { restored.value = true; };
 const tooLong = setTimeout(settle, 2000);
-void search().finally(settle);
-useRetryWhileFailed(failed, search);
+void startSearch().finally(settle);
+useRetryWhileFailed(failed, startSearch);
 useTvFocusRestore(restored);
 </script>

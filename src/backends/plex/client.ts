@@ -13,7 +13,8 @@ export type Params = Record<string, string | number | boolean | undefined>;
  * share one request, and its answer for this long. Any write clears it.
  */
 export const ITEM_CACHE_MS = 3000;
-const isItemPath = (path: string) => path.startsWith('/library/metadata/');
+/** Search too: one answer holds every kind, the television asks for them one by one. */
+const isShared = (path: string) => path.startsWith('/library/metadata/') || path === '/hubs/search';
 /**
  * A request without an answer after this long makes the client check its
  * address: after a silent network change (Wi-Fi off) it would otherwise wait
@@ -53,7 +54,7 @@ export class PlexClient {
   get<T = PlexContainer>(path: string, params: Params = {}, window?: Window): Promise<T> {
     const paging = window ? { 'X-Plex-Container-Start': window.offset, 'X-Plex-Container-Size': window.limit } : {};
     const load = () => this.withFailover((baseUrl, signal) => plexJson<T>({ baseUrl, path, params: { ...params, ...paging }, headers: this.headers, signal }));
-    return isItemPath(path) && !window ? this.shared(withParams(path, params), load) : load();
+    return isShared(path) && !window ? this.shared(withParams(path, params), load) : load();
   }
 
   private shared<T>(key: string, load: () => Promise<T>): Promise<T> {

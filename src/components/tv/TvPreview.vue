@@ -7,9 +7,9 @@
       <div class="absolute -inset-px bg-[linear-gradient(90deg,var(--color-background),rgb(0_0_0/.55)_34%,transparent_68%),linear-gradient(0deg,var(--color-background),transparent_42%)]" />
     </div>
     <div class="absolute left-7 top-8 w-[500px]">
-      <h1 class="line-clamp-2 text-[38px] font-bold leading-[1.1] text-text-heading">{{ title }}</h1>
-      <p class="mt-2 truncate text-lg font-medium text-text-body">{{ facts }}</p>
-      <p class="mt-2 text-lg leading-snug text-text-body" :class="title.length > 24 ? 'line-clamp-2' : 'line-clamp-3'">{{ item.overview }}</p>
+      <h1 class="line-clamp-2 text-[42px] font-bold leading-[1.1] text-text-heading">{{ title }}</h1>
+      <p class="mt-2 truncate text-xl font-medium text-text-body">{{ facts }}</p>
+      <p class="mt-2 text-xl leading-snug text-text-body" :class="title.length > 21 ? 'line-clamp-2' : 'line-clamp-3'">{{ item.overview }}</p>
     </div>
   </div>
 </template>

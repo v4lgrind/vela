@@ -77,7 +77,7 @@ appId: cloud.valgrind.vela
     timeout: 10000
 - pressKey: Remote Dpad Right
 - inputText: "e2e"
-# La loupe du clavier le ferme et mène aux résultats.
+# La loupe du clavier (touche Entrée) mène aux résultats.
 - pressKey: Enter
 - extendedWaitUntil:
     visible:

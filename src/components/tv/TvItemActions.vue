@@ -4,12 +4,12 @@
     <DialogContent v-if="item" :aria-describedby="undefined"
       class="w-[380px] gap-2 rounded-2xl border-border-default bg-surface p-6 shadow-none sm:rounded-2xl [&>button]:hidden">
       <div class="mb-2">
-        <DialogTitle class="line-clamp-2 text-xl font-semibold leading-snug text-text-heading">{{ resumeTitle(item) }}</DialogTitle>
-        <p v-if="item.kind === 'episode'" class="mt-1 truncate text-base text-text-muted">{{ episodeLabel(item) }}</p>
+        <DialogTitle class="line-clamp-2 text-[22px] font-semibold leading-snug text-text-heading">{{ resumeTitle(item) }}</DialogTitle>
+        <p v-if="item.kind === 'episode'" class="mt-1 truncate text-lg text-text-muted">{{ episodeLabel(item) }}</p>
       </div>
       <div class="flex flex-col gap-1.5">
         <button v-for="action in actions" :key="action.key" type="button" data-tv-button
-          class="flex h-12 items-center gap-3.5 rounded-[10px] px-4 text-[17px] font-medium text-text-body" @click="run(action)">
+          class="flex h-12 items-center gap-3.5 rounded-[10px] px-4 text-[19px] font-medium text-text-body" @click="run(action)">
           <component :is="action.icon" class="size-5 shrink-0" :stroke-width="1.8" />
           {{ action.label }}
         </button>

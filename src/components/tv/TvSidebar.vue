@@ -7,10 +7,10 @@
       <span class="grid size-8 shrink-0 place-items-center rounded-full bg-surface-raised text-body font-semibold uppercase text-accent-purple">
         {{ userName.charAt(0) }}
       </span>
-      <span class="truncate text-lg font-semibold text-text-heading opacity-0 group-focus-within:opacity-100">{{ userName }}</span>
+      <span class="truncate text-xl font-semibold text-text-heading opacity-0 group-focus-within:opacity-100">{{ userName }}</span>
     </div>
     <a v-for="entry in entries" :key="entry.key" :href="router.resolve(entry.to).href" :aria-current="entry.active ? 'page' : undefined"
-      class="flex h-[46px] shrink-0 items-center gap-[18px] rounded-[10px] px-3 text-lg font-medium"
+      class="flex h-[46px] shrink-0 items-center gap-[18px] rounded-[10px] px-3 text-xl font-medium"
       :class="[entry.active ? 'text-accent-purple' : 'text-text-muted', entry.key === 'settings' && 'mt-auto']"
       @click.prevent="choose(entry.to)" @focus="onFocus(entry.to, $event)" @blur="onBlur">
       <component :is="entry.icon" class="size-6 shrink-0" :stroke-width="1.8" />

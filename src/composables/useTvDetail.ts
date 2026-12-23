@@ -67,11 +67,11 @@ export function useTvDetail(id: string) {
     similar.value = await backend.value.catalog.similar(media.id).catch(() => []);
   }
 
-  let busy = false;
+  let startedAt = -Infinity;
   async function load() {
-    // « Try again » and the automatic retry can come while the server is slow to answer.
-    if (busy) return;
-    busy = true;
+    // « Try again » and the automatic retry can come while the server is slow to answer. Past that, it never will.
+    if (performance.now() - startedAt < 30_000) return;
+    startedAt = performance.now();
     const { forward, season } = entry();
     try {
       let media = await backend.value.catalog.item(id);
@@ -87,7 +87,7 @@ export function useTvDetail(id: string) {
       logger.error('[TV] Details not loaded:', e);
       failed.value = true;
     } finally {
-      busy = false;
+      startedAt = -Infinity;
       loading.value = false;
     }
   }

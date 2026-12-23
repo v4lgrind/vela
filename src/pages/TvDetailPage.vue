@@ -1,5 +1,5 @@
 <template>
-  <!-- Scroll padding: the row above the focused one stays in view. -->
+  <!-- Scroll padding: the season buttons stay in view above the episodes. -->
   <div class="relative h-dvh scroll-pt-[108px] overflow-y-auto overflow-x-hidden bg-background pb-12 text-text-primary scrollbar-hide">
     <template v-if="item">
       <div class="pointer-events-none absolute right-0 top-0 h-[394px] w-[700px] overflow-hidden" aria-hidden="true">
@@ -7,17 +7,17 @@
         <div class="absolute -inset-px bg-[linear-gradient(90deg,var(--color-background),rgb(0_0_0/.55)_34%,transparent_68%),linear-gradient(0deg,var(--color-background),transparent_42%)]" />
       </div>
 
-      <header class="relative pl-7 pr-12" :class="item.kind === 'series' ? 'pt-11' : 'pt-[72px]'">
+      <header class="relative pl-7 pr-12" :class="item.kind === 'series' ? 'pt-11' : 'pt-12'">
         <div class="w-[540px]">
-          <p v-if="item.kind === 'episode'" class="mb-1.5 truncate text-xl font-semibold text-text-body">{{ item.seriesTitle }}</p>
-          <h1 class="line-clamp-2 text-[38px] font-bold leading-[1.1] text-text-heading">{{ item.title }}</h1>
-          <p class="mt-2.5 truncate text-lg font-medium text-text-body">{{ facts }}</p>
+          <p v-if="item.kind === 'episode'" class="mb-1.5 truncate text-[22px] font-semibold text-text-body">{{ item.seriesTitle }}</p>
+          <h1 class="line-clamp-2 text-[42px] font-bold leading-[1.1] text-text-heading">{{ item.title }}</h1>
+          <p class="mt-2.5 w-[640px] truncate text-xl font-medium text-text-body">{{ facts }}</p>
           <TvSummary v-if="item.overview" class="mt-1.5" :title="item.title" :text="item.overview" />
-          <p v-if="streams" class="mt-1.5 truncate text-base font-medium text-text-muted">{{ streams }}</p>
+          <p v-if="streams" class="mt-1.5 w-[640px] truncate text-lg font-medium text-text-muted">{{ streams }}</p>
         </div>
         <div data-tv-row data-tv-start class="mt-5 flex flex-wrap gap-2.5">
           <button v-for="action in actions" :key="action.key" type="button" data-tv-button :data-focus-key="action.key" :aria-pressed="action.on"
-            class="flex h-11 scroll-mt-[500px]! items-center gap-2 rounded-[10px] bg-surface-raised px-4 text-base font-semibold"
+            class="flex h-11 scroll-mt-[500px]! items-center gap-2 rounded-[10px] bg-surface-raised px-4 text-[17px] font-semibold"
             :class="action.on ? 'text-accent-purple' : 'text-text-heading'" @click="action.run()">
             <component :is="action.icon" class="size-5 shrink-0" :class="action.filled && 'fill-current'" :stroke-width="1.8" aria-hidden="true" />
             {{ action.label }}
@@ -31,7 +31,7 @@
         <div data-tv-row class="flex scroll-pl-7 gap-3 overflow-x-auto pl-7 pr-12 scrollbar-hide">
           <button v-for="season in seasons" :key="season.id" type="button" data-tv-button data-tv-card :data-focus-key="`season:${season.id}`"
             :data-tv-current="season.id === seasonTabs.openId.value ? '' : undefined" :aria-pressed="season.id === seasonTabs.openId.value"
-            class="h-11 shrink-0 rounded-[10px] bg-surface-raised px-5 text-base font-semibold"
+            class="h-11 shrink-0 rounded-[10px] bg-surface-raised px-5 text-[17px] font-semibold"
             :class="season.id === seasonTabs.openId.value ? 'text-accent-purple' : 'text-text-heading'"
             @focus="followSeason(season.id)" @blur="leaveSeason" @click="openSeason(season.id)" @tv-hold="hold(season)">
             {{ season.title }}
@@ -39,32 +39,32 @@
         </div>
         <TvRow>
           <button v-if="seasonTabs.loading.value" type="button" data-tv-card data-focus-key="loading" :aria-label="t('common.loading')"
-            class="group/card h-[152px] shrink-0">
+            class="group/card h-[159px] shrink-0">
             <Skeleton class="h-[104px] w-[184px] rounded-[10px] outline-offset-3 outline-text-heading group-focus/card:outline-4" />
           </button>
           <!-- Same key as while loading: the focus stays there. -->
-          <div v-else-if="seasonFailed" class="flex h-[152px] flex-col items-start gap-4">
-            <p class="m-0 text-base text-text-body">{{ t('library.loadError') }}</p>
-            <button type="button" data-tv-button data-focus-key="loading" class="h-11 rounded-[10px] bg-surface-raised px-5 text-base font-semibold text-text-heading"
+          <div v-else-if="seasonFailed" class="flex h-[159px] flex-col items-start gap-4">
+            <p class="m-0 text-lg text-text-body">{{ t('library.loadError') }}</p>
+            <button type="button" data-tv-button data-focus-key="loading" class="h-11 rounded-[10px] bg-surface-raised px-5 text-[17px] font-semibold text-text-heading"
               @click="seasonTabs.refresh()">
               {{ t('tv.retry') }}
             </button>
           </div>
-          <p v-else-if="!episodes.length" class="m-0 h-[152px] text-base text-text-muted">{{ t('detail.noEpisodes') }}</p>
+          <p v-else-if="!episodes.length" class="m-0 h-[159px] text-lg text-text-muted">{{ t('detail.noEpisodes') }}</p>
           <TvCard v-for="episode in episodes" :key="episode.id" :item="episode" wide still :title="numbered(episode)"
             :subtitle="remainingTime(episode) || duration(episode)" :data-focus-key="`episode:${episode.id}`"
             :data-tv-current="episode.id === currentEpisode?.id ? '' : undefined" @focus="focusedId = episode.id" @click="router.push(resumeRoute(episode))" @tv-hold="hold(episode)" />
         </TvRow>
         <!-- Its place is kept: the rows below do not move when the focus comes and goes. -->
-        <div class="h-[128px] pl-7 pr-12">
+        <div class="h-[140px] pl-7 pr-12">
           <div v-if="focusedEpisode" data-about class="w-[700px]">
-            <p v-if="focusedEpisode.overview" class="mb-1.5 line-clamp-3 text-lg leading-[1.42] text-text-body">{{ focusedEpisode.overview }}</p>
-            <p class="text-base font-medium text-text-muted">{{ t('tv.holdHint') }}</p>
+            <p v-if="focusedEpisode.overview" class="mb-1.5 line-clamp-3 text-xl leading-[1.42] text-text-body">{{ focusedEpisode.overview }}</p>
+            <p class="text-lg font-medium text-text-muted">{{ t('tv.holdHint') }}</p>
           </div>
         </div>
       </section>
 
-      <div class="relative" :class="!seasons.length && 'mt-9'">
+      <div class="relative" :class="!seasons.length && 'mt-6'">
         <TvRow v-if="cast.length" :title="t('detail.cast')">
           <TvPersonCard v-for="(person, i) in cast" :key="i" :person="person" :data-focus-key="`person:${i}`" @click="openPerson(person)" />
         </TvRow>

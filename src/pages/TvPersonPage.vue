@@ -5,8 +5,8 @@
       <header v-if="person" class="flex gap-7 pb-7 pl-7 pr-12 pt-11">
         <LazyImg :src="imageUrl(person.images.poster, { width: 128, height: 192 })" alt="" kind="person" class="h-48 w-32 shrink-0 rounded-[10px] object-cover object-top" />
         <div class="min-w-0 max-w-[600px]">
-          <h1 class="line-clamp-2 text-[38px] font-bold leading-[1.1] text-text-heading">{{ person.title }}</h1>
-          <p v-if="titles.length" class="mt-2.5 text-lg font-medium text-text-body">{{ t('person.titles', titles.length) }}</p>
+          <h1 class="line-clamp-2 text-[42px] font-bold leading-[1.1] text-text-heading">{{ person.title }}</h1>
+          <p v-if="titles.length" class="mt-2.5 text-xl font-medium text-text-body">{{ t('person.titles', titles.length) }}</p>
           <TvSummary v-if="person.overview" class="mt-1.5" :title="person.title" :text="person.overview" />
         </div>
       </header>
@@ -18,7 +18,7 @@
       </div>
       <!-- Focusable: without anything to select, the menu would open. -->
       <div v-else data-tv-row data-tv-start class="px-5">
-        <p tabindex="0" class="m-0 w-max px-2 py-1 text-xl text-text-body">{{ t('person.empty') }}</p>
+        <p tabindex="0" class="m-0 w-max px-2 py-1 text-[22px] text-text-body">{{ t('person.empty') }}</p>
       </div>
     </template>
 
@@ -75,7 +75,11 @@ const rows = computed(() => [
 async function load() {
   try {
     const { catalog } = backend.value;
-    [person.value, titles.value] = await Promise.all([catalog.person(props.id), catalog.filmography(props.id)]);
+    [person.value, titles.value] = await Promise.all([
+      // The titles are worth showing without it.
+      catalog.person(props.id).catch((e) => { logger.error('[TV] Person not found:', e); return null; }),
+      catalog.filmography(props.id),
+    ]);
     failed.value = !person.value && !titles.value.length;
   } catch (e) {
     logger.error('[TV] Person not loaded:', e);

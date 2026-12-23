@@ -65,6 +65,14 @@ describe('Plex catalog', () => {
     expect(latest.map((i) => i.kind)).toEqual(['album']);
   });
 
+  it('searches several kinds with one request', async () => {
+    const plex = catalog();
+    const [movies, shows] = await Promise.all((['movie', 'series'] as const).map((kind) => plex.search({ term: 'a', kinds: [kind], limit: 5 })));
+    expect(requests.filter(({ pathname }) => pathname === '/hubs/search')).toHaveLength(1);
+    expect(new Set(movies.map(({ kind }) => kind))).toEqual(new Set(movies.length ? ['movie'] : []));
+    expect(new Set(shows.map(({ kind }) => kind))).toEqual(new Set(shows.length ? ['series'] : []));
+  });
+
   it('browses a library with type, sort, paging and the server token', async () => {
     const page = await catalog().browse(movieSection, query({ filter: { unplayed: true } }));
     expect(page.items.length).toBeGreaterThan(0);

@@ -525,6 +525,7 @@
     "allEpisodes": "All episodes",
     "overview": "Read the full summary",
     "audio": "Audio: {list}",
-    "subtitles": "Subtitles: {list}"
+    "subtitles": "Subtitles: {list}",
+    "searchPlaceholder": "Search movies and series…"
   }
 }

@@ -67,7 +67,7 @@ export function rememberCard(el: HTMLElement): void {
 /** The card to focus on this page when nothing has the focus: the last one used, else the one to start on. */
 export function currentCard(): HTMLElement | null {
   const all = rows();
-  return cardOf(lastRow) ?? cardOf(all.find((row) => row.matches('[data-tv-start]')) ?? all[0]);
+  return cardOf(lastRow) ?? cardOf(all.find((row) => row.closest('[data-tv-start]')) ?? all[0]);
 }
 
 /** Dropdowns and selects move their own focus. */

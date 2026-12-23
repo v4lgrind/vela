@@ -1,9 +1,9 @@
 <template>
   <div class="flex flex-col h-dvh bg-background">
-    <!-- Header: pill search field + cancel (the remote has its own Back button) -->
+    <!-- Header: pill search field + cancel -->
     <div class="flex items-center gap-2.5 px-gutter pb-3 md:px-gutter-wide"
       style="padding-top: calc(12px + var(--sat, env(safe-area-inset-top, 0px)))">
-      <div data-tv-field class="flex-1 flex items-center gap-2.5 bg-surface border border-border-default rounded-2xl px-4 py-3 focus-within:border-accent-purple transition-colors">
+      <div class="flex-1 flex items-center gap-2.5 bg-surface border border-border-default rounded-2xl px-4 py-3 focus-within:border-accent-purple transition-colors">
         <Search class="size-[19px] text-text-muted shrink-0" :stroke-width="1.9" />
         <input
           ref="inputEl"
@@ -15,7 +15,7 @@
           @keydown.esc="router.back()"
         />
       </div>
-      <Button v-if="!isTv" variant="link" class="shrink-0 px-1 font-semibold text-accent-purple" @click="router.back()">
+      <Button variant="link" class="shrink-0 px-1 font-semibold text-accent-purple" @click="router.back()">
         {{ t('common.cancel') }}
       </Button>
     </div>
@@ -24,7 +24,7 @@
     <ToggleGroup type="single" variant="outline" size="sm" :model-value="activeTab"
       class="flex shrink-0 justify-start gap-2 overflow-x-auto px-gutter pb-3 scrollbar-hide md:px-gutter-wide"
       @update:model-value="(v) => v && (activeTab = v as typeof activeTab)">
-      <ToggleGroupItem v-for="tab in tabs" :key="tab.value" :value="tab.value" class="shrink-0" @focus="isTv && (activeTab = tab.value)">
+      <ToggleGroupItem v-for="tab in tabs" :key="tab.value" :value="tab.value" class="shrink-0">
         {{ t(tab.label) }}
         <span v-if="tab.value !== 'all' && tabCount(tab.value) > 0" class="ml-1 opacity-70">
           {{ tabCount(tab.value) }}
@@ -47,12 +47,12 @@
       <EmptyState v-else-if="filteredResults.length === 0" :icon="Search" :title="t('search.noResults', { query: searchQuery })" />
 
       <!-- Grid -->
-      <ul v-else data-tv-start class="list-none px-gutter py-4 md:px-gutter-wide m-0 grid grid-cols-3 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(140px,1fr))] sm:gap-4"
+      <ul v-else class="list-none px-gutter py-4 md:px-gutter-wide m-0 grid grid-cols-3 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(140px,1fr))] sm:gap-4"
         style="padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px))">
         <MusicContextMenu v-for="item in filteredResults" :key="item.id" :target="musicTarget(item)" :track="item.kind === 'track' ? item : undefined">
-        <li v-bind="tvItem(item.id)" class="cursor-pointer select-none" @click="goToItem(item)">
+        <li class="cursor-pointer select-none" @click="goToItem(item)">
           <!-- Poster -->
-          <div data-tv-frame class="relative w-full overflow-hidden bg-surface shadow-lg active:opacity-80 transition-opacity"
+          <div class="relative w-full overflow-hidden bg-surface shadow-lg active:opacity-80 transition-opacity"
             :class="posterShape(item)">
             <LazyImg
               :src="itemImageUrl(item)"
@@ -119,8 +119,6 @@ import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import type { ItemKind, MediaItem, Track } from '@/domain';
 import { useBackend, useImageUrl } from '@/composables/useBackend';
-import { usePlatform } from '@/composables/usePlatform';
-import { useTvFocusRestore, useTvItem } from '@/composables/useTvFocusRestore';
 import LazyImg from '@/components/LazyImg.vue';
 import { Download as DownloadIcon, Loader2, Play, Search, Check } from 'lucide-vue-next';
 import { useOfflineStore } from '@/store/offline-store';
@@ -131,7 +129,6 @@ import { trackToAudioTrack } from '@/utils/audioTrack';
 import MusicContextMenu from '@/components/music/MusicContextMenu.vue';
 import { albumTarget, trackTarget } from '@/utils/musicActions';
 import type { MusicTarget } from '@/utils/musicActions';
-import { isInMenu } from '@/utils/tvFocus';
 
 const route = useRoute();
 const offlineStore = useOfflineStore();
@@ -179,8 +176,6 @@ const tabs = [
   { value: 'track' as const,   label: 'search.tabs.songs' },
 ];
 
-const { isTv } = usePlatform();
-const tvItem = useTvItem();
 function isMusic(item: MediaItem) {
   return MUSIC_KINDS.has(item.kind);
 }
@@ -209,9 +204,6 @@ const filteredResults = computed(() => {
   if (activeTab.value === 'all') return results.value;
   return results.value.filter(r => r.kind === activeTab.value);
 });
-
-// Only after Back from a result: while typing, the field keeps the focus.
-useTvFocusRestore(computed(() => !isSearching.value && filteredResults.value.length > 0));
 
 function tabCount(kind: string) {
   return results.value.filter(r => r.kind === kind).length;
@@ -266,7 +258,6 @@ watch(() => route.query.q, (q) => {
 
 onMounted(() => {
   if (searchQuery.value) doSearch(searchQuery.value);
-  // On television the page also opens behind the menu, which keeps the focus.
-  else if (!isInMenu(document.activeElement)) inputEl.value?.focus();
+  else inputEl.value?.focus();
 });
 </script>

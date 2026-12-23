@@ -17,10 +17,12 @@ vi.mock('@/composables/useBackend', () => ({ useImageUrl: () => imageUrl, useBac
 const home = {
   libraries: ref<unknown[]>([]), resumeItems: ref<MediaItem[]>([]), nextUpItems: ref<MediaItem[]>([]),
   latestByLibrary: ref<Record<string, MediaItem[]>>({}), loading: ref(false), latestLoading: ref(false), refreshing: ref(false),
-  error: ref<string | null>(null), isOffline: ref(false), loadMedia: vi.fn(), markingPlayed: ref(new Set()), markPlayed: vi.fn(async () => {}),
+  error: ref<string | null>(null), isRefused: ref(false), isOffline: ref(false), loadMedia: vi.fn(), markingPlayed: ref(new Set()), markPlayed: vi.fn(async () => {}),
   setFavorite: vi.fn(async () => {}),
 };
 vi.mock('@/composables/usePlatform', () => ({ usePlatform: () => ({ isTv: true }) }));
+const session = { active: { kind: 'jellyfin', baseUrl: 'http://jf', serverName: 'Home' }, signOut: vi.fn() };
+vi.mock('@/store/session-store', () => ({ useSessionStore: () => session }));
 vi.mock('@/composables/useHomeData', () => ({ useHomeData: () => home }));
 const markStale = vi.fn();
 vi.mock('@/store/home-store', () => ({ useHomeStore: () => ({ markStale }) }));
@@ -41,6 +43,7 @@ async function open() {
       { path: '/', name: 'libraries', component: Blank },
       { path: '/play/:id', name: 'Player', component: Blank },
       { path: '/item/:id', name: 'ItemDetails', component: Blank },
+      { path: '/login', name: 'login', component: Blank },
     ],
   });
   await router.push('/');
@@ -64,11 +67,20 @@ beforeEach(() => {
   home.latestByLibrary.value = { lib: [item('2'), item('3')] };
   home.loading.value = false;
   home.error.value = null;
+  home.isRefused.value = false;
   home.isOffline.value = false;
 });
 afterEach(() => { wrapper.unmount(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe('TV home', () => {
+  it('asks for a new code when the server no longer accepts the account', async () => {
+    await open();
+    home.isRefused.value = true;
+    await flushPromises();
+    expect(session.signOut).toHaveBeenCalled();
+    expect(router.currentRoute.value.fullPath).toBe('/login?step=code&server=http://jf&name=Home');
+  });
+
   it('shows one row per section and starts on the first card', async () => {
     await open();
     expect(wrapper.findAll('h2').map((h) => h.text())).toEqual([

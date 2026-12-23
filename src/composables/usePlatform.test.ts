@@ -20,6 +20,17 @@ beforeEach(() => {
 });
 
 describe('television detection', () => {
+  it('widens the page on a television only', async () => {
+    document.head.innerHTML = '<meta name="viewport" content="width=device-width">';
+    const viewport = () => document.querySelector('meta')!.content;
+    platform.isTelevision.mockResolvedValue({ value: false });
+    await detect();
+    expect(viewport()).toBe('width=device-width');
+    platform.isTelevision.mockResolvedValue({ value: true });
+    await detect();
+    expect(viewport()).toContain('width=1280');
+  });
+
   it('follows what Android says about the device', async () => {
     platform.isTelevision.mockResolvedValue({ value: true });
     expect(await detect()).toBe(true);

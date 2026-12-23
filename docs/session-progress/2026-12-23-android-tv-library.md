@@ -1,7 +1,7 @@
 # Android TV interface: lot 3 (libraries, detail pages, search)
 
-Branch `v4lgrind/android-tv-library`, PR 73 (open). Decisions and plan: `docs/specs/2026-12-22-android-tv.md`, "Lot 3 plan".
-Lots 1 (PR 71) and 2 (PR 72) are on `main`.
+Branch `v4lgrind/android-tv-library`, PR 73 (merged). Decisions and plan: `docs/specs/2026-12-22-android-tv.md`, "Lot 3 plan".
+Lots 1 (PR 71) and 2 (PR 72) are on `main` too.
 
 **Changed**
 - The menu keeps the library a detail page was opened from (`useNavSection.ts`), collections included.
@@ -20,10 +20,8 @@ Lots 1 (PR 71) and 2 (PR 72) are on `main`.
 - A television page is 960 CSS px wide: zoom the browser until the window is about that wide to judge text sizes.
 - Maestro reads `aria-label`, not the placeholder, of a WebView field.
 
-**Not reviewed**: the last three commits (episode summary and search fixes, seven posters, larger texts).
-
 **Not checked**: a real TV box, Android 11 and older, Plex on TV.
 
 **Next**
-1. Lot 4: finding the server on the network, typed address and Quick Connect, "Who's watching?", sign-in and settings
-   for the remote, README / PRODUCT.md / DESIGN.md. Plan to approve before coding.
+1. Lot 4 on branch `v4lgrind/android-tv-signin`: plan written ("Lot 4 plan" in the spec, mockup `design-mockups/tv/2-signin.html`),
+   to be approved by the user before coding. First commit: the menu now fits the screen with many libraries.

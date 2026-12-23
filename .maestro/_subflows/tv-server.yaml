@@ -1,0 +1,18 @@
+# Télé, page « Choose your server » : saisit l'adresse du Jellyfin de test et
+# attend son code. Aucun serveur ne répond à la détection sur l'émulateur.
+appId: cloud.valgrind.vela
+---
+- extendedWaitUntil:
+    visible:
+      text: "Jellyfin: type the address"
+      focused: true
+    timeout: 20000
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: "Server address"
+    timeout: 10000
+- inputText: ${JF_URL}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "[0-9]{6}"
+    timeout: 20000

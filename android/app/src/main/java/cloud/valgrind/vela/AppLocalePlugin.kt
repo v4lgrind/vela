@@ -1,6 +1,8 @@
 package cloud.valgrind.vela
 
 import android.content.res.Configuration
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -20,6 +22,22 @@ class AppLocalePlugin : Plugin() {
     @PluginMethod
     fun getLocale(call: PluginCall) {
         call.resolve(JSObject().put("locale", tagOf(activity.resources.configuration)))
+    }
+
+    /** The language picked for the app alone; empty when it follows the device. */
+    @PluginMethod
+    fun getChoice(call: PluginCall) {
+        call.resolve(JSObject().put("locale", AppCompatDelegate.getApplicationLocales().toLanguageTags()))
+    }
+
+    /** Same setting as Android 13's Settings > Apps > Vela > Language. `localeChanged` follows. */
+    @PluginMethod
+    fun setChoice(call: PluginCall) {
+        val locales = LocaleListCompat.forLanguageTags(call.getString("locale").orEmpty())
+        activity.runOnUiThread {
+            AppCompatDelegate.setApplicationLocales(locales)
+            call.resolve()
+        }
     }
 
     // MainActivity handles locale changes itself (configChanges), so the page

@@ -405,6 +405,7 @@
     "chooseProfile": "Qui regarde ?",
     "pinProtected": "Protégé par un code PIN",
     "pinFor": "Code PIN de {name}",
+    "pinUnchecked": "Le code PIN n'a pas pu être vérifié. Ce profil a besoin d'internet.",
     "wrongPin": "Code PIN incorrect. Réessayez.",
     "profileRefused": "Ce profil ne peut pas ouvrir le serveur.",
     "chooseServer": "Choisissez un serveur",
@@ -527,6 +528,63 @@
     "subtitles": "Sous-titres : {list}",
     "searchPlaceholder": "Rechercher des films et des séries…",
     "series": "Série",
-    "holdHint": "Maintenir OK : plus d'options"
+    "holdHint": "Maintenir OK : plus d'options",
+    "signIn": {
+      "title": "Choisissez votre serveur",
+      "intro": "Vela lit les films et séries de votre serveur Jellyfin ou Plex.",
+      "searching": "Recherche de serveurs Jellyfin sur votre réseau…",
+      "found": "Serveurs Jellyfin sur votre réseau",
+      "noneFound": "Aucun serveur Jellyfin trouvé sur votre réseau",
+      "other": "Autre serveur",
+      "typeAddress": "Jellyfin : saisir l’adresse",
+      "plexHint": "Avec un code sur votre téléphone",
+      "address": "Adresse du serveur",
+      "addressIntro": "Celle que vous ouvrez dans votre navigateur, par exemple 192.168.1.10.",
+      "addressHint": "« http:// » et le port 8096 sont essayés pour vous.",
+      "continue": "Continuer",
+      "notFound": "Aucun serveur Jellyfin ne répond à cette adresse.",
+      "signInTo": "Connexion à {server}",
+      "codeIntro": "Rien à taper avec la télécommande : utilisez votre téléphone ou votre ordinateur.",
+      "jellyfinSteps": {
+        "open": "Ouvrez {app} et connectez-vous.",
+        "menu": "Ouvrez votre profil, puis {menu}.",
+        "code": "Saisissez ce code."
+      },
+      "plexSteps": {
+        "open": "Ouvrez {app}.",
+        "menu": "Connectez-vous à votre compte Plex.",
+        "code": "Saisissez ce code."
+      },
+      "quickConnect": "Connexion rapide",
+      "gettingCode": "Demande d’un code…",
+      "newCode": "Nouveau code",
+      "usePassword": "Utiliser un mot de passe",
+      "passwordIntro": "Celui que vous utilisez pour Jellyfin.",
+      "choosing": "Un instant…",
+      "who": "Qui regarde ?",
+      "add": "Ajouter",
+      "holdToRemove": "Maintenir OK : retirer un compte",
+      "remove": "Retirer {name} ({server}) de cette télé ?",
+      "confirmRemove": "Retirer"
+    },
+    "settings": {
+      "switchAccount": "Changer de compte",
+      "accountHelp": "Connecté sur {server}. OK ouvre « Qui regarde ? ».",
+      "profileHelp": "Retour aux profils de votre Plex Home.",
+      "signOutHelp": "Le compte reste dans la liste : choisissez-le pour revenir.",
+      "appLanguage": "Langue de Vela",
+      "sameAsTv": "Comme la télé",
+      "appLanguageHelp": "Pour les menus. Les films ont leur propre langue, en dessous.",
+      "audioHelp": "Choisi au lancement de la lecture, si la vidéo le propose.",
+      "subtitleHelp": "Choisis au lancement de la lecture, si la vidéo les propose.",
+      "resolutionHelp": "Au-dessus, le serveur convertit la vidéo.",
+      "on": "Activé",
+      "off": "Désactivé",
+      "app": "Application",
+      "version": "Vela {version} pour Android TV (bêta)",
+      "updateHelp": "OK cherche une nouvelle version.",
+      "subtitleSample": "Voici l’aspect de vos sous-titres",
+      "logsHelp": "Ce que Vela a fait pendant la lecture, pour signaler un problème."
+    }
   }
 }

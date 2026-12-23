@@ -1,4 +1,4 @@
-import { createRouter, createWebHashHistory } from "vue-router";
+import { createRouter, createWebHashHistory, type RouteLocationNormalized } from "vue-router";
 import { usePlatform } from "@/composables/usePlatform";
 import { useSessionStore } from "@/store/session-store";
 import { trackToAudioTrack } from "@/utils/audioTrack";
@@ -14,7 +14,7 @@ const routes = [
   {
     path: "/login",
     name: "login",
-    component: () => import("@/pages/LoginPage.vue"),
+    component: () => (usePlatform().isTv ? import("@/pages/TvLoginPage.vue") : import("@/pages/LoginPage.vue")),
     meta: { requiresAuth: false },
   },
   {
@@ -71,7 +71,7 @@ const routes = [
   {
     path: "/settings",
     name: "settings",
-    component: () => import("@/pages/SettingsPage.vue"),
+    component: () => (usePlatform().isTv ? import("@/pages/TvSettingsPage.vue") : import("@/pages/SettingsPage.vue")),
     meta: { requiresAuth: true },
   },
   {
@@ -92,7 +92,12 @@ export const router = createRouter({
   },
 });
 
-router.beforeEach(async (to, _from, next) => {
+/** « Who's watching? » when a television starts Vela with several accounts. */
+function asksWhoWatches(from: RouteLocationNormalized): boolean {
+  return from.matched.length === 0 && usePlatform().isTv && useSessionStore().connections.length > 1;
+}
+
+router.beforeEach(async (to, from, next) => {
   const session = useSessionStore();
   await session.restore();
 
@@ -108,7 +113,7 @@ router.beforeEach(async (to, _from, next) => {
   }
   // Si on est connecté et qu'on accède à la page login (sauf pour changer de compte ou de profil)
   else if (to.name === "login" && isAuthenticated && !to.query.switch) {
-    next({ name: "libraries" });
+    next(asksWhoWatches(from) ? { name: "login", query: { switch: "launch" } } : { name: "libraries" });
   }
   // Redirect audio items away from the video player route (skip when offline to avoid server calls)
   else if (!isOffline && to.name === "Player" && to.params.id && session.backend) {

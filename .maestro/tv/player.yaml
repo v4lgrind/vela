@@ -1,7 +1,7 @@
 # Lecteur TV, à la télécommande : saut, contrôles, panneau des pistes, Retour, épisode suivant.
 appId: cloud.valgrind.vela
 ---
-- runFlow: ../_subflows/login.yaml
+- runFlow: ../_subflows/tv-login.yaml
 - extendedWaitUntil:
     visible:
       text: "Filler.*"
@@ -34,6 +34,9 @@ appId: cloud.valgrind.vela
 # Contrôles masqués : droite saute sans les afficher.
 - pressKey: Remote Dpad Right
 - assertNotVisible: "Stream info"
+# OK met en pause. Avant d'afficher les contrôles : en lecture ils se cachent au bout de 5 s,
+# et Maestro attend parfois plus longtemps que l'image se stabilise.
+- pressKey: Remote Dpad Center
 # Haut les affiche, focus sur la barre ; bas va aux boutons.
 - pressKey: Remote Dpad Up
 - extendedWaitUntil:
@@ -41,8 +44,7 @@ appId: cloud.valgrind.vela
       text: "Playback position"
       focused: true
     timeout: 10000
-# Sur la barre : OK met en pause, droite avance de 10 s.
-- pressKey: Remote Dpad Center
+# Sur la barre : droite avance de 10 s.
 - extendedWaitUntil:
     visible: "Play"
     timeout: 10000

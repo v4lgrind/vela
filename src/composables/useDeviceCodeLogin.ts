@@ -22,8 +22,11 @@ export function useDeviceCodeLogin(onStep: (step: AuthStep) => void) {
   let deviceSession: DeviceCodeSession | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
   let isPolling = false;
+  /** Changes on every start and cancel: a code that arrives after that is abandoned. */
+  let attempt = 0;
 
   function cancel() {
+    attempt += 1;
     deviceSession?.cancel();
     deviceSession = null;
     active.value = false;
@@ -34,8 +37,10 @@ export function useDeviceCodeLogin(onStep: (step: AuthStep) => void) {
   async function poll() {
     if (!deviceSession || isPolling) return;
     isPolling = true;
+    const current = attempt;
     try {
       const state = await deviceSession.poll();
+      if (current !== attempt) return;
       if (state.status === 'expired') {
         cancel();
         error.value = t('login.qcTimeout');
@@ -45,7 +50,7 @@ export function useDeviceCodeLogin(onStep: (step: AuthStep) => void) {
       }
     } catch (e) {
       // Network blips are retried; a refused profile or server ends the attempt.
-      if (e instanceof AuthError) {
+      if (e instanceof AuthError && current === attempt) {
         cancel();
         error.value = authMessage(t, e);
       }
@@ -55,15 +60,19 @@ export function useDeviceCodeLogin(onStep: (step: AuthStep) => void) {
   }
 
   async function start(kind: ServerKind, serverUrl?: string) {
+    cancel();
     error.value = null;
+    const current = attempt;
     try {
-      deviceSession = await session.startDeviceCode(kind, serverUrl);
+      const started = await session.startDeviceCode(kind, serverUrl);
+      if (current !== attempt) return started.cancel();
+      deviceSession = started;
       code.value = deviceSession.challenge.code;
       verificationUrl.value = deviceSession.challenge.verificationUrl;
       active.value = true;
       timer = setInterval(poll, POLL_INTERVAL_MS);
     } catch (e) {
-      error.value = authMessage(t, e);
+      if (current === attempt) error.value = authMessage(t, e);
     }
   }
 

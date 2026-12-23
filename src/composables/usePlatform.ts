@@ -19,6 +19,9 @@ const isAndroid = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'a
 const isDesktop = Boolean(desktopPlatform);
 let isTv = false;
 
+/** Android gives a television 960 px, too few for its size (the user's choice on a 4K screen). The native player follows: `withTvSize`. */
+const TV_PAGE_WIDTH = 1280;
+
 /** Call once before the app mounts. `?tv=1` previews the TV interface in the dev browser. */
 export async function detectTelevision(): Promise<void> {
   if (!isAndroid) {
@@ -27,6 +30,8 @@ export async function detectTelevision(): Promise<void> {
   }
   try {
     isTv = (await DeviceKind.isTelevision()).value;
+    // Not scalable: the WebView would zoom in on a text field that takes the focus.
+    if (isTv) document.querySelector<HTMLMetaElement>('meta[name=viewport]')?.setAttribute('content', `width=${TV_PAGE_WIDTH}, user-scalable=no`);
   } catch (error) {
     console.error('[Platform] Failed to read the device kind:', error);
   }

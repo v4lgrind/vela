@@ -6,7 +6,7 @@
 
 web
 
-The interface is Vue 3 rendered in a Capacitor v8 WebView with its own design language (not Material / Compose). The shipping targets are Android phones and tablets only. The Electron (Windows/Linux) and Android TV builds are side builds: they must keep working, but no design decision is made for them.
+The interface is Vue 3 rendered in a Capacitor v8 WebView with its own design language (not Material / Compose). The shipping targets are Android phones and tablets first, then Android TV (beta until someone has tried it on a real box): same APK, with its own pages driven by the remote, for movies and series only (no music, no downloads). The Electron (Windows/Linux) build is a side build: it must keep working, but no design decision is made for it.
 
 ## Users
 

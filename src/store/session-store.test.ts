@@ -56,6 +56,24 @@ describe('session store', () => {
     expect(writeToken).toHaveBeenCalledWith('jellyfin:srv-1:u1', 'tok');
   });
 
+  it.each([[401, true], [500, false], ['network', false], ['silent', false]])('tells an account its server refuses from one it cannot check (%s)', async (answer, refused) => {
+    vi.useFakeTimers();
+    const fetch = vi.fn(() => {
+      if (answer === 'silent') return new Promise(() => {});
+      return answer === 'network' ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve(new Response('{}', { status: answer as number }));
+    });
+    vi.stubGlobal('fetch', fetch);
+    const session = useSessionStore();
+    await session.settle({ step: 'connected', connection: connection(), token: 'tok' });
+    const outcome = session.isRefused('jellyfin:srv-1:u1');
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(await outcome).toBe(refused);
+    expect(fetch).toHaveBeenCalled();
+    expect(await session.isRefused('unknown')).toBe(true);
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
   it('replaces a migrated entry when the same account signs in again', async () => {
     const session = useSessionStore();
     session.connections = [connection({ serverId: 'url:https://jf.home', tokenKey: 'jellyfin:url:https://jf.home:u1' })];
@@ -119,6 +137,56 @@ describe('session store', () => {
     session.watchNetwork();
     window.dispatchEvent(new Event('online'));
     await vi.waitFor(() => expect(session.active?.baseUrl).toBe(WAN));
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps the current account when the switch is given up while the server is looked for', async () => {
+    const session = useSessionStore();
+    await session.settle({ step: 'connected', connection: connection({ user: { id: 'u2', name: 'other' }, tokenKey: 'other' }), token: 'other-tok' });
+    await session.settle({ step: 'connected', connection: connection(), token: 'tok' });
+    expect(await session.switchTo('other', () => false)).toBe(false);
+    expect(session.activeKey).toBe('jellyfin:srv-1:u1');
+    expect(session.token).toBe('tok');
+    expect(await session.switchTo('other')).toBe(true);
+    expect(session.token).toBe('other-tok');
+    await session.settle({ step: 'connected', connection: connection({ user: { id: 'u2', name: 'other' }, tokenKey: 'other' }), token: 'new-tok' });
+    expect(session.connections.map((c) => c.user.id)).toEqual(['u2', 'u1']);
+  });
+
+  it('has Plex check the PIN of a saved profile, and tells a wrong PIN from an account to sign in again', async () => {
+    const session = useSessionStore();
+    const saved = connection({ kind: 'plex', serverId: 'm1', user: { id: 'adult', name: 'Sam', needsPin: true }, tokenKey: 'plex:m1:adult', accountKey: 'plex-account:a1' });
+    await session.settle({ step: 'connected', connection: saved, token: 'adult-tok', account: { key: 'plex-account:a1', token: 'account-tok' } });
+    let accountStatus = 200;
+    let homeStatus = 200;
+    vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+      const url = new URL(input);
+      if (url.pathname.endsWith('/switch')) {
+        return url.searchParams.get('pin') === '1234'
+          ? new Response(JSON.stringify({ uuid: 'adult', title: 'Sam', authToken: 'new-tok' }))
+          : new Response('{}', { status: 401 });
+      }
+      if (accountStatus !== 200) return new Response('{}', { status: accountStatus });
+      if (url.pathname.endsWith('/home/users')) return new Response(JSON.stringify({ users: [{ uuid: 'adult', title: 'Sam', protected: true }, { uuid: 'kid', title: 'Kid' }] }), { status: homeStatus });
+      const server = (id: string) => ({ name: id, clientIdentifier: id, provides: 'server', accessToken: `${id}-tok`, owned: true, presence: true,
+        connections: [{ uri: 'https://lan.example', local: true, relay: false, protocol: 'https' }] });
+      if (url.pathname.endsWith('/resources')) return new Response(JSON.stringify([server('m2'), server('m1')]));
+      if (url.pathname.endsWith('/user')) return new Response(JSON.stringify({ uuid: 'a1', title: 'Sam' }));
+      return new Response(JSON.stringify({ MediaContainer: { machineIdentifier: 'm1' } }));
+    }));
+    await expect(session.unlock(saved, '0000')).rejects.toMatchObject({ reason: 'invalid-credentials' });
+    await expect(session.unlock(saved, '1234')).resolves.toMatchObject({
+      step: 'connected', token: 'm1-tok', connection: { serverId: 'm1', user: { id: 'adult', needsPin: true } },
+    });
+    await expect(session.unlock({ ...saved, serverId: 'gone' }, '1234')).rejects.toMatchObject({ reason: 'no-access' });
+    homeStatus = 500;
+    await expect(session.unlock(saved, '0000')).rejects.toMatchObject({ reason: 'unknown' });
+    await expect(session.switchProfile()).rejects.toMatchObject({ reason: 'unknown' });
+    homeStatus = 404;
+    await expect(session.unlock(saved, '0000')).rejects.toMatchObject({ reason: 'expired' });
+    accountStatus = 401;
+    await expect(session.unlock(saved, '1234')).rejects.toMatchObject({ reason: 'expired' });
+    await expect(session.unlock({ ...saved, accountKey: 'gone' }, '1234')).rejects.toMatchObject({ reason: 'expired' });
     vi.unstubAllGlobals();
   });
 

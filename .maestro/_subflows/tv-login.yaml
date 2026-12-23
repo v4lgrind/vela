@@ -1,0 +1,16 @@
+# Démarre l'app vierge sur une télé et se connecte au Jellyfin de test (vela / vela), à la télécommande.
+appId: cloud.valgrind.vela
+---
+- runScript: ../scripts/resetUserData.js
+- runFlow:
+    file: launch-clean.yaml
+    env:
+      EXPECT: "Choose your server"
+- runFlow: dismiss-update.yaml
+- runFlow: tv-server.yaml
+- runFlow:
+    file: tv-password.yaml
+    env:
+      USER: vela
+      PASSWORD: vela
+- runFlow: dismiss-update.yaml

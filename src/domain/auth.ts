@@ -14,6 +14,8 @@ export type AuthStep =
 
 export type AuthErrorReason =
   | 'invalid-credentials'
+  /** Signed in, but no server is shared with this person. */
+  | 'no-access'
   | 'unreachable'
   | 'device-code-disabled'
   | 'device-code-unsupported'
@@ -88,6 +90,8 @@ export interface Authenticator {
   readonly supportsDeviceCode: boolean;
   /** Jellyfin only: the server address the user typed. */
   signInWithPassword?(request: PasswordSignIn): Promise<AuthStep>;
+  /** Jellyfin only: the name of the server at this address; throws when there is none. */
+  serverName?(serverUrl: string): Promise<string>;
   /** `deviceId` identifies this install/connection to the server. */
   startDeviceCode(deviceId: string, serverUrl?: string): Promise<DeviceCodeSession>;
   /** Plex: back to the profile choice with a stored account token (switch profile). */

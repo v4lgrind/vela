@@ -1,0 +1,97 @@
+# Connexion par code, langue, second compte et « Who's watching? », à la télécommande.
+appId: cloud.valgrind.vela
+---
+- runScript: ../scripts/resetUserData.js
+- runScript:
+    file: ../scripts/createUser.js
+    env:
+      NAME: guest
+      PASSWORD: guest
+- runFlow:
+    file: ../_subflows/launch-clean.yaml
+    env:
+      EXPECT: "Choose your server"
+- runFlow: ../_subflows/dismiss-update.yaml
+- runFlow: ../_subflows/tv-server.yaml
+# Retour revient à l'adresse saisie ; Entrée redemande un code.
+- pressKey: Back
+- extendedWaitUntil:
+    visible: "Server address"
+    timeout: 10000
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "[0-9]{6}"
+    timeout: 20000
+- copyTextFrom: "[0-9]{6}"
+- runScript:
+    file: ../scripts/approveQuickConnect.js
+    env:
+      QC_CODE: ${maestro.copiedText}
+- extendedWaitUntil:
+    visible:
+      text: "Filler.*"
+      focused: true
+    timeout: 30000
+# Réglages : dernière entrée du menu. La langue change sans recharger la page.
+- pressKey: Remote Dpad Left
+- repeat:
+    times: 3
+    commands:
+      - pressKey: Remote Dpad Down
+- extendedWaitUntil:
+    visible: ".*Switch account.*"
+    timeout: 10000
+- pressKey: Remote Dpad Right
+- pressKey: Remote Dpad Down
+- pressKey: Remote Dpad Down
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: "Français"
+    timeout: 10000
+- pressKey: Remote Dpad Down
+- pressKey: Remote Dpad Down
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: "Réglages"
+    timeout: 10000
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: ".*Comme la télé.*"
+    timeout: 10000
+- pressKey: Remote Dpad Up
+- pressKey: Remote Dpad Up
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: ".*Switch account.*"
+    timeout: 10000
+# Second compte.
+- pressKey: Remote Dpad Up
+- pressKey: Remote Dpad Up
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: "Who's watching?"
+    timeout: 10000
+- pressKey: Remote Dpad Right
+- pressKey: Remote Dpad Center
+- runFlow: ../_subflows/tv-server.yaml
+- runFlow:
+    file: ../_subflows/tv-password.yaml
+    env:
+      USER: guest
+      PASSWORD: guest
+# Relance : le choix s'ouvre sur le dernier compte utilisé.
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      text: ".*guest.*"
+      focused: true
+    timeout: 30000
+- assertVisible: "Who's watching?"
+- pressKey: Remote Dpad Left
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: "Filler.*"
+      focused: true
+    timeout: 30000

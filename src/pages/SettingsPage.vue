@@ -3,7 +3,7 @@
       <PageHeader :title="t('settings.title')" class="mb-5" />
 
       <!-- Account -->
-      <section data-tv-start class="mb-7">
+      <section class="mb-7">
         <p class="settings-label">{{ t('settings.account') }}</p>
         <div class="settings-card divide-y divide-border-default">
           <div class="flex items-center gap-3 px-4 py-3.5">
@@ -80,7 +80,7 @@
         </div>
       </section>
 
-      <!-- Playback; no music on television yet -->
+      <!-- Playback -->
       <section class="mb-7">
         <p class="settings-label">{{ t('settings.playback') }}</p>
         <p class="settings-sub">{{ t('settings.playbackHint') }}</p>
@@ -93,15 +93,7 @@
             </select>
             <ChevronRight class="size-[17px] text-text-muted shrink-0" />
           </label>
-          <label v-if="isTv" class="flex min-h-12 items-center gap-3 px-4 py-3.5">
-            <SkipForward class="size-[19px] text-text-muted shrink-0" :stroke-width="1.8" />
-            <div class="flex-1">
-              <div class="text-body text-text-heading">{{ t('settings.autoplayNextEpisode') }}</div>
-              <p class="text-caption text-text-muted mt-0.5">{{ t('settings.autoplayNextEpisodeHint') }}</p>
-            </div>
-            <Switch v-model="preferencesStore.autoplayNextEpisode" />
-          </label>
-          <label v-if="!isTv" class="settings-row">
+          <label class="settings-row">
             <Music class="size-[19px] text-text-muted shrink-0" :stroke-width="1.8" />
             <span class="flex-1 text-body text-text-heading">{{ t('settings.musicQuality') }}</span>
             <select v-model.number="preferencesStore.musicMaxBitrate" class="settings-select">
@@ -109,7 +101,7 @@
             </select>
             <ChevronRight class="size-[17px] text-text-muted shrink-0" />
           </label>
-          <label v-if="!isTv" class="flex min-h-12 items-center gap-3 px-4 py-3.5">
+          <label class="flex min-h-12 items-center gap-3 px-4 py-3.5">
             <AudioLines class="size-[19px] text-text-muted shrink-0" :stroke-width="1.8" />
             <div class="flex-1">
               <div class="text-body text-text-heading">{{ t('settings.loudnessLeveling') }}</div>
@@ -120,8 +112,8 @@
         </div>
       </section>
 
-      <!-- Connectivity: offline mode plays downloads, there are none on television -->
-      <section v-if="!isTv" class="mb-7">
+      <!-- Connectivity -->
+      <section class="mb-7">
         <p class="settings-label">{{ t('settings.connectivity') }}</p>
         <div class="settings-card">
           <label class="flex min-h-12 items-center gap-3 px-4 py-3.5">
@@ -157,22 +149,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { AppPage, ListRow, PageHeader } from '@/components/layout';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { ChevronRight, LogOut, Server, Palette, MonitorPlay, Music, Users, AudioLines, SkipForward } from 'lucide-vue-next';
-import { usePlatform } from '@/composables/usePlatform';
-import { useTvFocusRestore } from '@/composables/useTvFocusRestore';
+import { ChevronRight, LogOut, Server, Palette, MonitorPlay, Music, Users, AudioLines } from 'lucide-vue-next';
 import { usePreferencesStore } from '@/store/preferences-store';
 import { useAppUpdateStore } from '@/store/app-update-store';
 import AppUpdateSettings from '@/components/update/AppUpdateSettings.vue';
 import { useSessionStore } from '@/store/session-store';
+import { LANGUAGES, MUSIC_QUALITY_PRESETS, QUALITY_PRESETS, SUBTITLE_LANGUAGES, SUBTITLE_SIZES } from '@/utils/settingsOptions';
 
-const { isTv } = usePlatform();
-useTvFocusRestore(ref(true));
 const { t } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
@@ -191,51 +180,6 @@ function signOut() {
   session.signOut();
   router.push({ name: 'login' });
 }
-
-const LANGUAGES = [
-  { code: '',    label: 'settings.lang.none' },
-  { code: 'eng', label: 'settings.lang.eng' },
-  { code: 'fra', label: 'settings.lang.fra' },
-  { code: 'spa', label: 'settings.lang.spa' },
-  { code: 'deu', label: 'settings.lang.deu' },
-  { code: 'ita', label: 'settings.lang.ita' },
-  { code: 'jpn', label: 'settings.lang.jpn' },
-  { code: 'kor', label: 'settings.lang.kor' },
-  { code: 'por', label: 'settings.lang.por' },
-  { code: 'rus', label: 'settings.lang.rus' },
-  { code: 'zho', label: 'settings.lang.zho' },
-  { code: 'ara', label: 'settings.lang.ara' },
-];
-
-const SUBTITLE_LANGUAGES = [
-  { code: '',    label: 'settings.lang.off' },
-  ...LANGUAGES.slice(1),
-];
-
-const SUBTITLE_SIZES = [
-  { value: 0.75, label: 'settings.size.small' },
-  { value: 1.0,  label: 'settings.size.normal' },
-  { value: 1.25, label: 'settings.size.large' },
-  { value: 1.5,  label: 'settings.size.xl' },
-  { value: 2.0,  label: 'settings.size.huge' },
-];
-
-const QUALITY_PRESETS = [
-  { bitrate: 0,          label: 'settings.themeAuto' },
-  { bitrate: 80_000_000, label: '4K' },
-  { bitrate: 20_000_000, label: '1080p' },
-  { bitrate:  8_000_000, label: '720p' },
-  { bitrate:  3_000_000, label: '480p' },
-  { bitrate:  1_500_000, label: '360p' },
-];
-
-// Above the limit (e.g. FLAC on a 320 kbps cap) the server transcodes to MP3.
-const MUSIC_QUALITY_PRESETS = [
-  { bitrate: 0,       label: 'settings.original' },
-  { bitrate: 320_000, label: '320 kbps' },
-  { bitrate: 192_000, label: '192 kbps' },
-  { bitrate: 128_000, label: '128 kbps' },
-];
 </script>
 
 <style scoped>

@@ -59,6 +59,7 @@ import { useDesktopShell } from "@/composables/useDesktopShell";
 import { contentStyle, TV_MENU } from "@/utils/shellLayout";
 import { menuMoved } from "@/composables/useTvMenuFollow";
 import { tvBack } from "@/utils/tvBack";
+import { isSignInRoot } from "@/utils/tvSignIn";
 import { isPopupOpen } from "@/utils/tvFocus";
 import { App as CapacitorApp } from "@capacitor/app";
 import { StatusBar, Style } from "@capacitor/status-bar";
@@ -78,7 +79,7 @@ const isAuthenticated = computed(() => session.isAuthenticated);
 
 function onTvBack(canGoBack: boolean, exit: () => void) {
   tvBack({
-    isHome: route.name === "libraries" || !isAuthenticated.value,
+    isHome: route.name === "libraries" || isSignInRoot(route, isAuthenticated.value),
     canGoBack,
     menuMoved: menuMoved(),
     back: () => router.back(),

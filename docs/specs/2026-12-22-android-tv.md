@@ -1,7 +1,8 @@
 # Vela for Android TV: decisions and lot 1 plan
 
-> Status: scope approved by the user on 2026-12-22. Lots 1 (#71) and 2 (#72) are merged. Lot 3 plan approved on 2026-12-23.
+> Status: scope approved by the user on 2026-12-22. Lots 1 (#71), 2 (#72) and 3 (#73) are merged. Lot 4 plan approved on 2026-12-23, `http://` servers allowed on phones and televisions.
 > Mockup: `design-mockups/tv/1-screens.html` (arrow keys, Enter, Escape). Home **A** is the chosen one; B and C are kept for reference.
+> Lot 4 mockup: `design-mockups/tv/2-signin.html`.
 
 **Goal:** browse and play movies and series from the sofa, using only a remote.
 
@@ -21,7 +22,7 @@
 | Player | Same native player, separate TV controls. Hidden controls: left/right skips 10 s, held = fast scrub with preview, OK pauses, up/down shows the controls. Tracks open in a right-hand panel. |
 | End of episode | Next episode after a 10 s countdown. OK starts it now, Back cancels. TV only, can be turned off. |
 | Sign-in | Jellyfin servers found on the local network, typed address as fallback, then Quick Connect. Plex: existing link code. |
-| Launch | "Who's watching?" only with two or more saved accounts. |
+| Launch | "Who's watching?" only with two or more saved accounts. A lone account opens straight away even when it has a PIN: removing the others avoids that PIN, accepted on 2026-12-23. |
 | Search | System keyboard. |
 | Settings | Accounts, app language, audio and subtitle languages, subtitle size, max resolution, next episode, update, logs. Dark theme only. |
 | Tests | Unit tests for focus moves, plus one short remote-only journey on a TV emulator in CI. |
@@ -39,8 +40,8 @@ Until lot 4, screens not redesigned yet keep the tablet layout, with today's nea
 
 ## TV rules
 
-- Size: 960 x 540 CSS px at density 2 on a 1080p TV. Keep content 48 px from the sides and 27 px from the top and bottom.
-- Text: 14 px minimum. Focus: 3 px Star Blue outline, 3 px offset, scale 1.05 on cards, white fill on buttons.
+- Size: 1280 x 720 CSS px on every TV (set by Vela since 2026-12-23; Android gives 960 x 540, too big). Keep content 48 px from the sides and 27 px from the top and bottom.
+- Text: 14 px minimum. Focus: white ring and slight growth on cards, white fill on buttons (it was blue at first, not visible enough). The up-to-date rules are in DESIGN.md, "Television".
 - Weight: no `backdrop-blur`, no blurred images, no shadows. Animate only transform and opacity. Request images at their displayed size.
 - Remote: every action is reachable with arrows, OK and Back. Focus is never lost, and returns to the same card after Back.
 - Copy in English and French through i18n.
@@ -116,7 +117,37 @@ Mockup: `design-mockups/tv/1-screens.html`, screens Bibliothèque, Fiche film, F
 
 Left aside: trailers, collections as their own screen, voice search beyond the system keyboard's microphone.
 
+# Lot 4 plan: sign-in, accounts, settings
+
+Mockup: `design-mockups/tv/2-signin.html`. The session store, Quick Connect, the Plex link code and the choice list (`TvChoices.vue`) already exist and are reused.
+
+1. **Reach a server in plain `http://`.** The page runs on `https://localhost`, so the WebView blocks `http://` servers, on phones too. Discovery mostly returns such addresses.
+   - Set `android.allowMixedContent` in `capacitor.config.ts`. The sign-in calls give up after 15 s instead of waiting forever.
+   - **Measured 2026-12-23**, WebView 143: with that setting, data goes through but images from an IP address stay blocked. They go through Capacitor's native relay (`httpImages.ts`).
+   - Check: on the emulator, sign in to `http://10.0.2.2:8096` without `adb reverse`, then load images and play a title. Done first: if it fails, the plan changes.
+2. **Find Jellyfin servers.** Small Capacitor plugin: ask on UDP port 7359, collect answers for 3 s, one entry per server id.
+   - Check: JUnit against a local UDP socket (valid, duplicate and broken answers, nobody answers).
+3. **Sign-in pages.** New `TvLoginPage.vue` on the login route, chosen like the other TV pages.
+   - Servers found, typed address, Plex. A typed address without `http://` or port tries `https://`, then `http://` with port 8096.
+   - Quick Connect code; password form as a way out, since a server can turn Quick Connect off. Plex: link code, then Home profile, PIN and server.
+   - An expired code offers a new one. Back returns to the previous step, on the same element.
+   - Check: component tests; whole journey on the emulator, in English and French.
+4. **"Who's watching?"** At a cold start with two or more accounts, focus on the last one used. Also opened from Settings. Holding OK removes an account, after a confirmation.
+   - A Plex profile protected by a PIN shows a lock and asks for it each time, checked by Plex (needs the internet).
+   - An account whose access was revoked goes to the code page of its server.
+   - Check: router and component tests; one account goes straight to the home page.
+5. **App language.** "Same as TV", English or French, through Android's per-app language, so that the native player follows. TV only for now.
+   - Check: page and player both change on the emulator, and stay changed after a restart. Done, on Android 16 only: before Android 13 another code path stores the choice.
+6. **Settings page.** New `TvSettingsPage.vue`: one line per setting, OK opens the choices, help and subtitle preview on the right. The log page is made usable with the remote.
+   - Check: component tests; each choice is kept after a restart.
+7. **Clean up and document.** Remove the television branches from the phone sign-in and settings pages. "Beta" next to the version. README, PRODUCT.md and DESIGN.md.
+8. **CI journey.** `.maestro/tv/signin.yaml`, remote only: typed address, Quick Connect approved through the server's API, settings, second account, "Who's watching?".
+
+Left aside: finding Plex servers on the network (the Plex account already lists them), QR code, avatars of Jellyfin accounts.
+
 ## Risks
 
 - **Speed is not proven.** The emulator, even slowed down, does not reproduce a Chromecast. HDR, 4K and surround cannot be checked either.
 - **Main ships nightly builds.** Between lots, TVs get the new home with tablet-style inner pages.
+- **Discovery is only partly testable.** The emulator is isolated from the network's broadcasts. A Jellyfin server in a Docker bridge network does not answer them either: the typed address covers it.
+- **`http://` sends the sign-in and video in clear** on the network, like a browser does.

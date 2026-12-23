@@ -90,7 +90,7 @@ export function createPlexAuthenticator(identity: ClientIdentity): Authenticator
     plexJson<T>({ baseUrl: PLEX_TV, path, method, params, headers: plexHeaders(identity, clientId, token) });
 
   async function connect(resource: PlexResource, user: ServerUser, account: { uuid: string; token: string }, clientId: string): Promise<AuthStep> {
-    if (!resource.accessToken) throw new AuthError('invalid-credentials', 'This profile has no access to the server');
+    if (!resource.accessToken) throw new AuthError('no-access', 'This profile has no access to the server');
     const connections = orderConnections(resource.connections ?? []);
     let baseUrl: string;
     try {
@@ -119,7 +119,7 @@ export function createPlexAuthenticator(identity: ClientIdentity): Authenticator
     } catch (error) {
       throw toAuthError(error);
     }
-    if (!resources.length) throw new AuthError('unknown', 'No Plex server is shared with this profile');
+    if (!resources.length) throw new AuthError('no-access', 'No Plex server is shared with this profile');
     if (resources.length === 1) return connect(resources[0], user, account, clientId);
     const servers: AuthServer[] = resources.map((r) => ({ id: r.clientIdentifier, name: r.name, isOwned: !!r.owned, isOnline: r.presence !== false }));
     return {
@@ -127,7 +127,7 @@ export function createPlexAuthenticator(identity: ClientIdentity): Authenticator
       servers,
       choose: async (serverId) => {
         const resource = resources.find((r) => r.clientIdentifier === serverId);
-        if (!resource) throw new AuthError('unknown', 'Unknown server');
+        if (!resource) throw new AuthError('no-access', 'Unknown server');
         return connect(resource, user, account, clientId);
       },
     };
@@ -152,7 +152,11 @@ export function createPlexAuthenticator(identity: ClientIdentity): Authenticator
     const accountRef = { uuid: account.uuid, token: accountToken };
     const users = await tv<{ users?: PlexHomeUser[] }>('/api/v2/home/users', clientId, accountToken)
       .then((home) => home.users ?? [])
-      .catch(() => [] as PlexHomeUser[]);
+      .catch((error): PlexHomeUser[] => {
+        // Refused: no Home. Any other failure must not open the owner's account without its PIN.
+        if (error instanceof PlexHttpError && [400, 403, 404].includes(error.status)) return [];
+        throw toAuthError(error);
+      });
     if (users.length <= 1) return serverStep(userOf(account), accountToken, accountRef, clientId);
 
     const profiles: AuthProfile[] = users.map((user) => ({

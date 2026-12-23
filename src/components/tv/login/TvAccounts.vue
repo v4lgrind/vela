@@ -45,6 +45,7 @@ const isAskingPin = ref(false);
 const held = ref<ServerConnection | null>(null);
 const isAsking = ref(false);
 function ask(account: ServerConnection) {
+  if (busy.value) return;
   held.value = account;
   isAsking.value = true;
 }

@@ -47,7 +47,7 @@ interface Line {
   run?: () => unknown;
 }
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
 const preferences = usePreferencesStore();
@@ -92,7 +92,7 @@ const subtitleSizes = computed(() => {
   const sizes = optionsOf(SUBTITLE_SIZES, (i) => SUBTITLE_SIZES[i].value);
   const size = preferences.subtitleSize;
   if (SUBTITLE_SIZES.some(({ value }) => value === size)) return sizes;
-  return [...sizes, { value: String(size), label: `${Math.round(size * 100)} %` }].sort((a, b) => Number(a.value) - Number(b.value));
+  return [...sizes, { value: String(size), label: size.toLocaleString(locale.value, { style: 'percent' }) }].sort((a, b) => Number(a.value) - Number(b.value));
 });
 
 const languageLines = computed((): Line[] => [

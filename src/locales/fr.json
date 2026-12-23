@@ -405,6 +405,7 @@
     "chooseProfile": "Qui regarde ?",
     "pinProtected": "Protégé par un code PIN",
     "pinFor": "Code PIN de {name}",
+    "pinUnchecked": "Le code PIN n'a pas pu être vérifié. Ce profil a besoin d'internet.",
     "wrongPin": "Code PIN incorrect. Réessayez.",
     "profileRefused": "Ce profil ne peut pas ouvrir le serveur.",
     "chooseServer": "Choisissez un serveur",

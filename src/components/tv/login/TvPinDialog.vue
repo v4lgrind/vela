@@ -49,7 +49,7 @@ async function submit() {
   } catch (e) {
     if (current !== attempt) return;
     if (e instanceof AuthError && e.reason === 'expired') return emit('expired');
-    error.value = authMessage(t, e, { 'invalid-credentials': 'login.wrongPin' });
+    error.value = authMessage(t, e, { 'invalid-credentials': 'login.wrongPin', unreachable: 'login.pinUnchecked', unknown: 'login.pinUnchecked' });
     pin.value = '';
   } finally {
     if (current === attempt) busy.value = false;

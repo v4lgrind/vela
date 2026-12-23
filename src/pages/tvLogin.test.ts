@@ -332,6 +332,7 @@ describe('« Who’s watching? »', () => {
     const switchTo = vi.spyOn(useSessionStore(), 'switchTo');
     const unlock = vi.spyOn(useSessionStore(), 'unlock').mockRejectedValueOnce(new AuthError('invalid-credentials', 'no')).mockResolvedValueOnce(connected('p'));
     const router = await open('/login?switch=launch');
+    expect(document.querySelectorAll(`[aria-label="${t('login.pinProtected')}"]`)).toHaveLength(1);
     await press('ArrowLeft', 'Enter');
     await wait(50);
     await type('0000');
@@ -362,6 +363,15 @@ describe('« Who’s watching? »', () => {
     button(t('tv.signIn.confirmRemove')).click();
     await wait(10);
     expect(useSessionStore().connections.map(({ tokenKey }) => tokenKey)).toEqual(['a']);
+  });
+
+  it('does not remove an account while one is being opened', async () => {
+    setUp(account('a'), account('b'));
+    vi.spyOn(useSessionStore(), 'isRefused').mockReturnValue(new Promise(() => {}));
+    await open('/login?switch=server');
+    await press('Enter');
+    await hold();
+    expect(text()).not.toContain(t('tv.signIn.remove', { name: 'User b', server: 'Home' }));
   });
 
   it('offers the servers once the last account is gone', async () => {

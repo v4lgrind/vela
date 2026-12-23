@@ -22,7 +22,7 @@
 | Player | Same native player, separate TV controls. Hidden controls: left/right skips 10 s, held = fast scrub with preview, OK pauses, up/down shows the controls. Tracks open in a right-hand panel. |
 | End of episode | Next episode after a 10 s countdown. OK starts it now, Back cancels. TV only, can be turned off. |
 | Sign-in | Jellyfin servers found on the local network, typed address as fallback, then Quick Connect. Plex: existing link code. |
-| Launch | "Who's watching?" only with two or more saved accounts. |
+| Launch | "Who's watching?" only with two or more saved accounts. A lone account opens straight away even when it has a PIN: removing the others avoids that PIN, accepted on 2026-12-23. |
 | Search | System keyboard. |
 | Settings | Accounts, app language, audio and subtitle languages, subtitle size, max resolution, next episode, update, logs. Dark theme only. |
 | Tests | Unit tests for focus moves, plus one short remote-only journey on a TV emulator in CI. |

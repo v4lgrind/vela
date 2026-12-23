@@ -182,8 +182,11 @@ export const useSessionStore = defineStore('session', {
       if (step.step !== 'connected') return step;
       await writeToken(step.connection.tokenKey, step.token);
       if (step.account) await writeToken(step.account.key, step.account.token);
-      this.connections = this.connections.filter((c) => !isSameAccount(c, step.connection));
-      this.connections.push(step.connection);
+      // Same place in the list: « Who's watching? » must not reorder after each PIN.
+      const index = this.connections.findIndex((c) => isSameAccount(c, step.connection));
+      const others = this.connections.filter((c) => !isSameAccount(c, step.connection));
+      others.splice(index < 0 ? others.length : index, 0, step.connection);
+      this.connections = others;
       this.activeKey = step.connection.tokenKey;
       this.token = step.token;
       return step;
@@ -218,10 +221,11 @@ export const useSessionStore = defineStore('session', {
         if (error instanceof AuthError && error.reason === 'invalid-credentials') throw new AuthError('expired', error.message);
         throw error;
       });
-      // Without the profiles (list unavailable, Home closed), Plex would let anyone in as the account owner.
+      // Without a Home any more, Plex would let anyone in as the account owner.
       if (step.step !== 'choose-profile') throw new AuthError('expired', 'No Plex profile to check the PIN of');
       step = await step.choose(account.user.id, pin);
       if (step.step === 'choose-server') step = await step.choose(account.serverId);
+      if (step.step === 'connected' && step.connection.serverId !== account.serverId) throw new AuthError('no-access', 'Server no longer shared');
       return step;
     },
 

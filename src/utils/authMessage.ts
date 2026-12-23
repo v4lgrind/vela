@@ -2,6 +2,7 @@ import { AuthError } from '@/domain';
 
 const AUTH_ERROR_KEYS: Record<AuthError['reason'], string> = {
   'invalid-credentials': 'login.failed',
+  'no-access': 'login.profileRefused',
   unreachable: 'login.unreachable',
   'device-code-disabled': 'login.qcDisabled',
   'device-code-unsupported': 'login.qcUnsupported',

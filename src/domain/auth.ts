@@ -14,6 +14,8 @@ export type AuthStep =
 
 export type AuthErrorReason =
   | 'invalid-credentials'
+  /** Signed in, but no server is shared with this person. */
+  | 'no-access'
   | 'unreachable'
   | 'device-code-disabled'
   | 'device-code-unsupported'

@@ -405,6 +405,7 @@
     "chooseProfile": "Who's watching?",
     "pinProtected": "PIN protected",
     "pinFor": "PIN for {name}",
+    "pinUnchecked": "The PIN could not be checked. This profile needs the internet.",
     "wrongPin": "Wrong PIN. Please try again.",
     "profileRefused": "This profile cannot open the server.",
     "chooseServer": "Choose a server",

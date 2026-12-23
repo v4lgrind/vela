@@ -149,6 +149,8 @@ describe('session store', () => {
     expect(session.token).toBe('tok');
     expect(await session.switchTo('other')).toBe(true);
     expect(session.token).toBe('other-tok');
+    await session.settle({ step: 'connected', connection: connection({ user: { id: 'u2', name: 'other' }, tokenKey: 'other' }), token: 'new-tok' });
+    expect(session.connections.map((c) => c.user.id)).toEqual(['u2', 'u1']);
   });
 
   it('has Plex check the PIN of a saved profile, and tells a wrong PIN from an account to sign in again', async () => {
@@ -176,7 +178,11 @@ describe('session store', () => {
     await expect(session.unlock(saved, '1234')).resolves.toMatchObject({
       step: 'connected', token: 'm1-tok', connection: { serverId: 'm1', user: { id: 'adult', needsPin: true } },
     });
+    await expect(session.unlock({ ...saved, serverId: 'gone' }, '1234')).rejects.toMatchObject({ reason: 'no-access' });
     homeStatus = 500;
+    await expect(session.unlock(saved, '0000')).rejects.toMatchObject({ reason: 'unknown' });
+    await expect(session.switchProfile()).rejects.toMatchObject({ reason: 'unknown' });
+    homeStatus = 404;
     await expect(session.unlock(saved, '0000')).rejects.toMatchObject({ reason: 'expired' });
     accountStatus = 401;
     await expect(session.unlock(saved, '1234')).rejects.toMatchObject({ reason: 'expired' });

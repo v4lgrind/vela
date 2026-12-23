@@ -62,6 +62,7 @@
 - ⬇️ Downloads to watch or listen offline
 - 📡 On Android: Google Cast, AirPlay for music, 🚗 Android Auto
 - 👥 Several servers and accounts side by side, Plex Home profiles
+- 📺 Android TV (beta): movies and series with the remote only
 - 🌍 English and French, following your device language
 
 ## Install
@@ -75,21 +76,34 @@ Vela checks for new versions by itself and offers to install them
 
 **Also available:** Windows (`Vela-<version>-windows-x64.exe`), Linux
 (`Vela-<version>-linux-x86_64.AppImage`, make it executable then run it) and
-Android TV (same APK). Phones and tablets come first; Windows and Linux have their
-own layout.
+Android TV (same APK, see below). Phones and tablets come first; Windows and Linux
+have their own layout.
+
+### Android TV (beta)
+
+The same APK shows an interface made for the remote on a television or a box such as
+a Chromecast with Google TV: movies and series, no music nor downloads yet. It has
+only been tried on an emulator so far: tell us how it goes on
+[your device](https://github.com/v4lgrind/vela/issues).
+
+Vela finds the Jellyfin servers of your network, then shows a code to approve from
+your phone (*Quick Connect*). You can also type the address, or use a password. With
+several accounts, Vela asks who is watching when it starts.
 
 ## Connect to your server
 
 **Jellyfin**: choose *Jellyfin*, enter the server address (for example
 `http://192.168.1.10:8096`), then your username and password. *Quick Connect*
-also works if it is enabled on your server.
+also works if it is enabled on your server. With an `http://` address, your password
+and videos are not encrypted: keep it for your home network.
 
 **Plex**: choose *Plex*, tap *Get a code*, open [plex.tv/link](https://plex.tv/link)
 on any device and enter the code. Pick your profile (and its PIN if it has one),
 then your server. At home Vela uses your local network; elsewhere it switches to
 the internet address by itself.
 
-To add another server or account: *Settings → Switch server*. Plex users can
+To add another server or account: *Settings → Switch server* (on a television,
+the first line of *Settings*). Plex users can
 change profile from *Settings → Switch Plex profile*.
 
 ## Good to know

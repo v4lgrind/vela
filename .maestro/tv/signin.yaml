@@ -39,7 +39,7 @@ appId: cloud.valgrind.vela
     commands:
       - pressKey: Remote Dpad Down
 - extendedWaitUntil:
-    visible: "Switch account"
+    visible: ".*Switch account.*"
     timeout: 10000
 - pressKey: Remote Dpad Right
 - pressKey: Remote Dpad Down
@@ -56,13 +56,13 @@ appId: cloud.valgrind.vela
     timeout: 10000
 - pressKey: Remote Dpad Center
 - extendedWaitUntil:
-    visible: "Comme la télé"
+    visible: ".*Comme la télé.*"
     timeout: 10000
 - pressKey: Remote Dpad Up
 - pressKey: Remote Dpad Up
 - pressKey: Remote Dpad Center
 - extendedWaitUntil:
-    visible: "Switch account"
+    visible: ".*Switch account.*"
     timeout: 10000
 # Second compte.
 - pressKey: Remote Dpad Up

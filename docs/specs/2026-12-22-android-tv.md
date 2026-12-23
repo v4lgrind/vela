@@ -123,6 +123,7 @@ Mockup: `design-mockups/tv/2-signin.html`. The session store, Quick Connect, the
 
 1. **Reach a server in plain `http://`.** The page runs on `https://localhost`, so the WebView blocks `http://` servers, on phones too. Discovery mostly returns such addresses.
    - Set `android.allowMixedContent` in `capacitor.config.ts`. The sign-in calls give up after 15 s instead of waiting forever.
+   - **Measured 2026-12-23**, WebView 143: with that setting, data goes through but images from an IP address stay blocked. They go through Capacitor's native relay (`httpImages.ts`).
    - Check: on the emulator, sign in to `http://10.0.2.2:8096` without `adb reverse`, then load images and play a title. Done first: if it fails, the plan changes.
 2. **Find Jellyfin servers.** Small Capacitor plugin: ask on UDP port 7359, collect answers for 3 s, one entry per server id.
    - Check: JUnit against a local UDP socket (valid, duplicate and broken answers, nobody answers).
@@ -135,7 +136,7 @@ Mockup: `design-mockups/tv/2-signin.html`. The session store, Quick Connect, the
    - An account whose access was revoked goes to the code page of its server.
    - Check: router and component tests; one account goes straight to the home page.
 5. **App language.** "Same as TV", English or French, through Android's per-app language, so that the native player follows. TV only for now.
-   - Check: page and player both change on the emulator, and stay changed after a restart.
+   - Check: page and player both change on the emulator, and stay changed after a restart. Done, on Android 16 only: before Android 13 another code path stores the choice.
 6. **Settings page.** New `TvSettingsPage.vue`: one line per setting, OK opens the choices, help and subtitle preview on the right. The log page is made usable with the remote.
    - Check: component tests; each choice is kept after a restart.
 7. **Clean up and document.** Remove the television branches from the phone sign-in and settings pages. "Beta" next to the version. README, PRODUCT.md and DESIGN.md.

@@ -11,6 +11,7 @@ import { Capacitor } from "@capacitor/core";
 import { StatusBar } from "@capacitor/status-bar";
 import { detectTelevision } from "./composables/usePlatform";
 import { useSessionStore } from "./store/session-store";
+import { relayHttpImages } from "./utils/httpImages";
 
 const pinia = createPinia();
 pinia.use(piniaPluginPersistedstate);
@@ -34,6 +35,7 @@ Promise.all([sessionReady, detectTelevision()])
   });
 
 if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
+  relayHttpImages();
   StatusBar.setBackgroundColor({ color: '#00000000' }); // Transparent for edge-to-edge
   followAppLocale(AppLocale).catch((error) => console.error("[Main] Failed to read the app language:", error));
   // StatusBar icon style is set by App.vue based on the persisted colorScheme preference

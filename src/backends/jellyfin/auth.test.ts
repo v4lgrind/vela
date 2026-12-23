@@ -94,6 +94,20 @@ describe('Jellyfin authenticator', () => {
     expect(await session.poll()).toEqual({ status: 'expired' });
   });
 
+  it('gives up on a server that never answers, as unreachable', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+    })));
+    const auth = createJellyfinAuthenticator(identity);
+    const outcomes = Promise.all([
+      auth.signInWithPassword!({ serverUrl: SERVER, username: 'x', password: 'y', deviceId: 'd' }),
+      auth.startDeviceCode('d', SERVER),
+    ].map((attempt) => (attempt as Promise<unknown>).catch((error) => error.reason)));
+    await vi.advanceTimersByTimeAsync(15_000);
+    await expect(outcomes).resolves.toEqual(['unreachable', 'unreachable']);
+  });
+
   it('percent-encodes the MediaBrowser header values', () => {
     expect(jellyfinAuthHeader(identity, 'dev 1', 't/k'))
       .toBe('MediaBrowser Client="Vela%20Android", Device="Android", DeviceId="dev%201", Version="1.0.0", Token="t%2Fk"');

@@ -1,6 +1,6 @@
 # Vela for Android TV: decisions and lot 1 plan
 
-> Status: scope approved by the user on 2026-12-22. Lots 1 (#71), 2 (#72) and 3 (#73) are merged. Lot 4 plan waiting for approval.
+> Status: scope approved by the user on 2026-12-22. Lots 1 (#71), 2 (#72) and 3 (#73) are merged. Lot 4 plan approved on 2026-12-23, `http://` servers allowed on phones and televisions.
 > Mockup: `design-mockups/tv/1-screens.html` (arrow keys, Enter, Escape). Home **A** is the chosen one; B and C are kept for reference.
 > Lot 4 mockup: `design-mockups/tv/2-signin.html`.
 

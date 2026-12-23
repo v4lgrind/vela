@@ -10,9 +10,16 @@ import type {
 } from '@/domain';
 
 import { JellyfinHttpError, jellyfinAuthHeader, jellyfinJson } from './http';
+import type { JellyfinRequest } from './http';
 
 /** Quick Connect codes are abandoned after this long (the server keeps them ~10 min). */
 const DEVICE_CODE_LIFETIME_MS = 5 * 60 * 1000;
+/** A wrong address often never answers at all. */
+const SIGN_IN_TIMEOUT_MS = 15_000;
+
+function signInJson<T>(request: JellyfinRequest): Promise<T> {
+  return jellyfinJson<T>({ ...request, timeoutMs: SIGN_IN_TIMEOUT_MS });
+}
 
 interface AuthenticationResult {
   AccessToken?: string;
@@ -44,7 +51,7 @@ const DEVICE_CODE_ERRORS: Record<number, AuthError['reason']> = {
 export function createJellyfinAuthenticator(identity: ClientIdentity): Authenticator {
   async function publicInfo(serverUrl: string, deviceId: string): Promise<PublicSystemInfo> {
     try {
-      return await jellyfinJson<PublicSystemInfo>({
+      return await signInJson<PublicSystemInfo>({
         serverUrl,
         path: '/System/Info/Public',
         authorization: jellyfinAuthHeader(identity, deviceId),
@@ -75,7 +82,7 @@ export function createJellyfinAuthenticator(identity: ClientIdentity): Authentic
 
   async function signInWithPassword(request: PasswordSignIn): Promise<AuthStep> {
     try {
-      const result = await jellyfinJson<AuthenticationResult>({
+      const result = await signInJson<AuthenticationResult>({
         serverUrl: request.serverUrl,
         path: '/Users/AuthenticateByName',
         method: 'POST',
@@ -93,7 +100,7 @@ export function createJellyfinAuthenticator(identity: ClientIdentity): Authentic
     const authorization = jellyfinAuthHeader(identity, deviceId);
     let initiated: { Code: string; Secret: string };
     try {
-      initiated = await jellyfinJson({ serverUrl, path: '/QuickConnect/Initiate', method: 'POST', authorization });
+      initiated = await signInJson({ serverUrl, path: '/QuickConnect/Initiate', method: 'POST', authorization });
     } catch (error) {
       throw toAuthError(error, DEVICE_CODE_ERRORS);
     }
@@ -103,11 +110,11 @@ export function createJellyfinAuthenticator(identity: ClientIdentity): Authentic
     async function poll(): Promise<DeviceCodeStatus> {
       if (isCancelled || Date.now() > expiresAtMs) return { status: 'expired' };
       const secret = encodeURIComponent(initiated.Secret);
-      const state = await jellyfinJson<{ Authenticated?: boolean }>({
+      const state = await signInJson<{ Authenticated?: boolean }>({
         serverUrl: serverUrl!, path: `/QuickConnect/Connect?Secret=${secret}`, authorization,
       });
       if (!state.Authenticated) return { status: 'pending' };
-      const result = await jellyfinJson<AuthenticationResult>({
+      const result = await signInJson<AuthenticationResult>({
         serverUrl: serverUrl!,
         path: '/Users/AuthenticateWithQuickConnect',
         method: 'POST',

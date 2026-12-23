@@ -30,17 +30,26 @@ export interface JellyfinRequest {
   body?: unknown;
   /** The session's server: report whether it answers (see domain/reachability). */
   watch?: boolean;
+  /** Gives up after this long; without it a dead address keeps the caller waiting. */
+  timeoutMs?: number;
 }
 
 export async function jellyfinJson<T>(request: JellyfinRequest): Promise<T> {
   const headers: Record<string, string> = { Authorization: request.authorization, Accept: 'application/json' };
   if (request.body !== undefined) headers['Content-Type'] = 'application/json';
   const send = request.watch ? (url: string, init: RequestInit) => watchedFetch(request.serverUrl, url, init) : fetch;
-  const response = await send(`${request.serverUrl}${request.path}`, {
-    method: request.method ?? 'GET',
-    headers,
-    body: request.body === undefined ? undefined : JSON.stringify(request.body),
-  });
-  if (!response.ok) throw new JellyfinHttpError(response.status, request.path);
-  return response.json() as Promise<T>;
+  const timeout = request.timeoutMs === undefined ? null : new AbortController();
+  const timer = timeout ? setTimeout(() => timeout.abort(), request.timeoutMs) : undefined;
+  try {
+    const response = await send(`${request.serverUrl}${request.path}`, {
+      method: request.method ?? 'GET',
+      headers,
+      body: request.body === undefined ? undefined : JSON.stringify(request.body),
+      signal: timeout?.signal,
+    });
+    if (!response.ok) throw new JellyfinHttpError(response.status, request.path);
+    return await (response.json() as Promise<T>);
+  } finally {
+    clearTimeout(timer);
+  }
 }

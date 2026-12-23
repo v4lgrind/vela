@@ -9,6 +9,8 @@ const config: CapacitorConfig = {
     cleartext: true, // Allow HTTP for local Jellyfin servers
   },
   android: {
+    // The page runs on https://localhost: without this the WebView blocks http:// servers, whatever `cleartext` says.
+    allowMixedContent: true,
     buildOptions: {
       releaseType: 'APK',
     },

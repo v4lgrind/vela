@@ -1,6 +1,8 @@
 import { computed, ref, watch, type ComputedRef } from 'vue';
 import { useRoute } from 'vue-router';
 
+import { useLibrariesStore } from '@/store/libraries-store';
+
 export type NavSection = 'home' | 'library' | 'search' | 'downloads' | 'settings';
 
 const TAB_ROUTES: Record<string, NavSection> = {
@@ -25,17 +27,20 @@ export function resolveNavSection(
   return (routeName && TAB_ROUTES[routeName]) || stored || previous || 'home';
 }
 
-/** The library a page belongs to: the open one, or the one a detail page was opened from. None outside the library section. */
+/**
+ * The library a page belongs to: the open one, or the one a collection or a detail page was opened from.
+ * None outside the library section.
+ */
 export function resolveNavLibrary(
-  routeName: string | undefined,
-  routeId: string | undefined,
+  page: { name?: string; id?: string; isLibrary: boolean },
   section: NavSection,
   previous: string | null,
   stored?: string | null,
 ): string | null {
-  if (routeName === 'libraryItem') return routeId ?? null;
-  if (section !== 'library' || (routeName && TAB_ROUTES[routeName])) return null;
-  return stored ?? previous;
+  const origin = stored === undefined ? previous : stored;
+  // Libraries not loaded yet: an unknown id can be either one.
+  if (page.name === 'libraryItem') return page.isLibrary ? page.id ?? null : origin ?? page.id ?? null;
+  return section !== 'library' || (page.name && TAB_ROUTES[page.name]) ? null : origin;
 }
 
 // Shared across the app so every consumer agrees on the section we came from.
@@ -48,6 +53,7 @@ export const navLibrary = computed(() => library.value);
 
 export function useNavSection(): ComputedRef<NavSection> {
   const route = useRoute();
+  const librariesStore = useLibrariesStore();
   watch(
     () => route.fullPath,
     () => {
@@ -55,9 +61,11 @@ export function useNavSection(): ComputedRef<NavSection> {
       current.value = resolveNavSection(route.name?.toString(), lastTab.value, stored);
       lastTab.value = current.value;
       const storedLibrary = window.history.state?.navLibrary as string | null | undefined;
-      library.value = resolveNavLibrary(route.name?.toString(), route.params.id?.toString(), current.value, library.value, storedLibrary);
+      const id = route.params.id?.toString();
+      const page = { name: route.name?.toString(), id, isLibrary: librariesStore.libraries.some((lib) => lib.id === id) };
+      library.value = resolveNavLibrary(page, current.value, library.value, storedLibrary);
       // Remember them on this history entry so going back here restores the same tab.
-      if (stored !== current.value || (storedLibrary ?? null) !== library.value) {
+      if (stored !== current.value || storedLibrary !== library.value) {
         window.history.replaceState({ ...window.history.state, navSection: current.value, navLibrary: library.value }, '');
       }
     },

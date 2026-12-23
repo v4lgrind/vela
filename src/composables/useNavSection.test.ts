@@ -31,23 +31,32 @@ describe('resolveNavSection', () => {
 });
 
 describe('resolveNavLibrary', () => {
+  const list = (id: string, isLibrary = true) => ({ name: 'libraryItem', id, isLibrary });
+  const page = (name: string) => ({ name, id: 'x', isLibrary: false });
+
   it('is the library whose list is open', () => {
-    expect(resolveNavLibrary('libraryItem', 'l1', 'library', null)).toBe('l1');
-    expect(resolveNavLibrary('libraryItem', 'l1', 'library', 'l3', 'l3')).toBe('l1');
+    expect(resolveNavLibrary(list('l1'), 'library', null)).toBe('l1');
+    expect(resolveNavLibrary(list('l1'), 'library', 'l3', 'l3')).toBe('l1');
   });
 
-  it('stays the same on the pages opened from it', () => {
-    expect(resolveNavLibrary('ItemDetails', 'movie', 'library', 'l1')).toBe('l1');
-    expect(resolveNavLibrary('PersonDetail', 'actor', 'library', 'l1')).toBe('l1');
+  it('stays the same on the pages opened from it, collections included', () => {
+    expect(resolveNavLibrary(page('ItemDetails'), 'library', 'l1')).toBe('l1');
+    expect(resolveNavLibrary(page('PersonDetail'), 'library', 'l1')).toBe('l1');
+    expect(resolveNavLibrary(list('saga', false), 'library', 'l1')).toBe('l1');
   });
 
-  it('is the one stored on the history entry when going back to it', () => {
-    expect(resolveNavLibrary('ItemDetails', 'movie', 'library', 'l3', 'l1')).toBe('l1');
+  it('is the one stored on the history entry when going back to it, even none', () => {
+    expect(resolveNavLibrary(page('ItemDetails'), 'library', 'l3', 'l1')).toBe('l1');
+    expect(resolveNavLibrary(page('ItemDetails'), 'library', 'l3', null)).toBeNull();
+  });
+
+  it('trusts the address while the libraries are not known', () => {
+    expect(resolveNavLibrary(list('l1', false), 'library', null)).toBe('l1');
   });
 
   it('is none for a page of another section', () => {
-    expect(resolveNavLibrary('ItemDetails', 'movie', 'home', 'l1')).toBeNull();
-    expect(resolveNavLibrary('search', undefined, 'search', 'l1', 'l1')).toBeNull();
-    expect(resolveNavLibrary('libraryList', undefined, 'library', 'l1')).toBeNull();
+    expect(resolveNavLibrary(page('ItemDetails'), 'home', 'l1')).toBeNull();
+    expect(resolveNavLibrary(page('search'), 'search', 'l1', 'l1')).toBeNull();
+    expect(resolveNavLibrary(page('libraryList'), 'library', 'l1')).toBeNull();
   });
 });

@@ -98,7 +98,7 @@ Mockup: `design-mockups/tv/1-screens.html`, screens Bibliothèque, Fiche film, F
 
 1. **Menu entry of a detail page.** Remember the library on the history entry, next to `navSection`: a page opened from Movies keeps Movies current, and the menu opens on it.
    - Check: unit test; Back and the menu from a movie, a season and a person.
-2. **Library.** Same page and same loading code, TV layout only: seven posters per row, title below, Sort, Genres, Unwatched, Favorites and the grid or list switch on one row above.
+2. **Library.** Same page and same loading code, TV layout only: seven posters per row whatever the window's size, title below, Sort, Genres, Unwatched, Favorites and the grid or list switch on one row above.
    - Sort and Genres open a centred list, like the long-OK menu, instead of the tablet drawer. The A-Z index stays when sorted by name.
    - Holding OK on a poster opens the actions. No more play and watched buttons over posters.
    - Check: component tests; focus on the same poster after Back, also past the first page of results.

@@ -148,10 +148,10 @@
         </MusicContextMenu>
       </ul>
 
-      <!-- Television: seven posters per row on most, their actions open by holding OK -->
-      <ul v-else-if="isTv && viewMode === 'grid'" class="m-0 grid list-none grid-cols-[repeat(auto-fill,104px)] justify-between gap-x-3 gap-y-5 p-0">
+      <!-- Television: seven posters per row whatever its size, their actions open by holding OK -->
+      <ul v-else-if="isTv && viewMode === 'grid'" class="m-0 grid list-none grid-cols-7 gap-x-3 gap-y-5 p-0">
         <li v-for="item in items" :key="item.id">
-          <TvCard :item="item" :title="item.title" captioned :data-focus-key="item.id" @click="open(item)" @tv-hold="holdItem(item)" />
+          <TvCard :item="item" :title="item.title" captioned fill :data-focus-key="item.id" @click="open(item)" @tv-hold="holdItem(item)" />
         </li>
       </ul>
 

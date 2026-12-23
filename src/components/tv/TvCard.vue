@@ -1,9 +1,9 @@
 <template>
   <button type="button" data-tv-card :aria-label="[title, subtitle, item.user.played && t('library.table.watched')].filter(Boolean).join(', ')"
-    class="group/card block shrink-0 text-left" :class="wide ? 'w-[184px]' : 'w-[104px]'">
+    class="group/card block shrink-0 text-left" :class="fill ? 'w-full' : wide ? 'w-[184px]' : 'w-[104px]'">
     <span class="relative block overflow-hidden rounded-[10px] bg-surface-raised outline-offset-3 outline-text-heading
                  transition-transform duration-150 group-focus/card:scale-[1.06] group-focus/card:outline-4"
-      :class="wide ? 'h-[104px]' : 'h-[156px]'">
+      :class="[wide ? 'h-[104px]' : 'aspect-[2/3]', fill && 'origin-bottom group-focus/card:scale-[1.04]!']">
       <LazyImg :src="image" alt="" :kind="item.kind" class="block size-full object-cover" />
       <span v-if="percent" class="absolute inset-x-0 bottom-0 h-[5px] bg-white/30">
         <span class="block h-full bg-accent-purple" :style="{ width: `${percent}%` }" />
@@ -40,6 +40,8 @@ const props = defineProps<{
   still?: boolean;
   /** Title below the poster. */
   captioned?: boolean;
+  /** As wide as its column in the library, seven to a row. */
+  fill?: boolean;
 }>();
 
 const { t } = useI18n();
@@ -48,7 +50,10 @@ const imageUrl = useImageUrl();
 const image = computed(() => {
   const { backdrop, thumb, poster } = props.item.images;
   const wide = props.still ? thumb ?? backdrop : backdrop ?? thumb;
-  return props.wide ? imageUrl(wide ?? poster, { width: 184, height: 104 }) : imageUrl(poster, { width: 104, height: 156 });
+  if (props.wide) return imageUrl(wide ?? poster, { width: 184, height: 104 });
+  // A seventh of the page, less the menu and the margins.
+  const width = props.fill ? Math.ceil(window.innerWidth / 8) : 104;
+  return imageUrl(poster, { width, height: width * 1.5 });
 });
 const percent = computed(() => playedPercent(props.item));
 </script>

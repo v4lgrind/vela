@@ -1,6 +1,6 @@
 # Vela for Android TV: decisions and lot 1 plan
 
-> Status: scope and lot 1 plan approved by the user on 2026-12-22. Lot 1 is coded on `v4lgrind/android-tv`, not merged.
+> Status: scope approved by the user on 2026-12-22. Lots 1 (#71) and 2 (#72) are merged. Lot 3 plan: waiting for approval.
 > Mockup: `design-mockups/tv/1-screens.html` (arrow keys, Enter, Escape). Home **A** is the chosen one; B and C are kept for reference.
 
 **Goal:** browse and play movies and series from the sofa, using only a remote.
@@ -91,6 +91,30 @@ Run with `plan-execution`: TDD and one commit per task. Phones, tablets and desk
 4. **Skip intro and next episode.** Each takes OK while the controls are hidden. Next episode counts down 10 s from the credits marker, else over the last 10 s; it waits during a pause or an open panel, Back cancels. "Play the next episode" setting, TV only, on by default.
    - Left aside: title and picture of the next episode on the card.
 5. **CI journey.** `.maestro/tv/player.yaml`, remote only.
+
+# Lot 3 plan: libraries, detail pages, search
+
+Mockup: `design-mockups/tv/1-screens.html`, screens Bibliothèque, Fiche film, Fiche série, Recherche. Cards, rows, preview image and the long-OK menu come from lot 1. Phones, tablets and desktop must not change.
+
+1. **Menu entry of a detail page.** Remember the library on the history entry, next to `navSection`: a page opened from Movies keeps Movies current, and the menu opens on it.
+   - Check: unit test; Back and the menu from a movie, a season and a person.
+2. **Library.** Same page and same loading code, TV layout only: seven posters per row, title below, Sort, Genres, Unwatched, Favorites and the grid or list switch on one row above.
+   - Sort and Genres open a centred list, like the long-OK menu, instead of the tablet drawer. The A-Z index stays when sorted by name.
+   - Holding OK on a poster opens the actions. No more play and watched buttons over posters.
+   - Check: component tests; focus on the same poster after Back, also past the first page of results.
+3. **Movie and episode page.** New `TvDetailPage.vue` on the same route, chosen like the TV home. Focus arrives on Resume or Play.
+   - Play from start, Favorite, Watched; one line for resolution, HDR, audio and subtitles. A cut summary opens in full with OK.
+   - Rows: cast, similar titles. No cast-to-TV, download or media info button.
+   - Loading, error and offline states each keep something focusable.
+   - Check: component tests; emulator captures in English and French.
+4. **Series page.** Three levels: actions, seasons, episodes. Opens on the season of the next episode. The season follows the arrows after 300 ms, without OK, like the other filters.
+   - Season links (home, search, history) open the series page on that season.
+   - Check: component tests; a season left while loading never shows its episodes under another one.
+5. **Search and person page.** One row per type (movies, series, episodes), filters following the arrows. Music is neither shown nor requested. Person page: photo, biography, titles as posters.
+   - Check: component tests; focus stays in the field while typing, returns to the same card after Back.
+6. **CI journey.** `.maestro/tv/library.yaml`, remote only: library, sort, series, season, episode, Back to the same poster, search.
+
+Left aside: trailers, collections as their own screen, voice search beyond the system keyboard's microphone.
 
 ## Risks
 

@@ -1,7 +1,8 @@
 # Vela for Android TV: decisions and lot 1 plan
 
-> Status: scope approved by the user on 2026-12-22. Lots 1 (#71) and 2 (#72) are merged. Lot 3 plan approved on 2026-12-23.
+> Status: scope approved by the user on 2026-12-22. Lots 1 (#71), 2 (#72) and 3 (#73) are merged. Lot 4 plan waiting for approval.
 > Mockup: `design-mockups/tv/1-screens.html` (arrow keys, Enter, Escape). Home **A** is the chosen one; B and C are kept for reference.
+> Lot 4 mockup: `design-mockups/tv/2-signin.html`.
 
 **Goal:** browse and play movies and series from the sofa, using only a remote.
 
@@ -116,7 +117,35 @@ Mockup: `design-mockups/tv/1-screens.html`, screens Bibliothèque, Fiche film, F
 
 Left aside: trailers, collections as their own screen, voice search beyond the system keyboard's microphone.
 
+# Lot 4 plan: sign-in, accounts, settings
+
+Mockup: `design-mockups/tv/2-signin.html`. The session store, Quick Connect, the Plex link code and the choice list (`TvChoices.vue`) already exist and are reused.
+
+1. **Reach a server in plain `http://`.** The page runs on `https://localhost`, so the WebView blocks `http://` servers, on phones too. Discovery mostly returns such addresses.
+   - Set `android.allowMixedContent` in `capacitor.config.ts`. The sign-in calls give up after 15 s instead of waiting forever.
+   - Check: on the emulator, sign in to `http://10.0.2.2:8096` without `adb reverse`, then load images and play a title. Done first: if it fails, the plan changes.
+2. **Find Jellyfin servers.** Small Capacitor plugin: ask on UDP port 7359, collect answers for 3 s, one entry per server id.
+   - Check: JUnit against a local UDP socket (valid, duplicate and broken answers, nobody answers).
+3. **Sign-in pages.** New `TvLoginPage.vue` on the login route, chosen like the other TV pages.
+   - Servers found, typed address, Plex. A typed address without `http://` or port tries `https://`, then `http://` with port 8096.
+   - Quick Connect code; password form as a way out, since a server can turn Quick Connect off. Plex: link code, then Home profile, PIN and server.
+   - An expired code offers a new one. Back returns to the previous step, on the same element.
+   - Check: component tests; whole journey on the emulator, in English and French.
+4. **"Who's watching?"** At a cold start with two or more accounts, focus on the last one used. Also opened from Settings. Holding OK removes an account, after a confirmation.
+   - An account whose access was revoked goes to the code page of its server.
+   - Check: router and component tests; one account goes straight to the home page.
+5. **App language.** "Same as TV", English or French, through Android's per-app language, so that the native player follows. TV only for now.
+   - Check: page and player both change on the emulator, and stay changed after a restart.
+6. **Settings page.** New `TvSettingsPage.vue`: one line per setting, OK opens the choices, help and subtitle preview on the right. The log page is made usable with the remote.
+   - Check: component tests; each choice is kept after a restart.
+7. **Clean up and document.** Remove the television branches from the phone sign-in and settings pages. "Beta" next to the version. README, PRODUCT.md and DESIGN.md.
+8. **CI journey.** `.maestro/tv/signin.yaml`, remote only: typed address, Quick Connect approved through the server's API, settings, second account, "Who's watching?".
+
+Left aside: finding Plex servers on the network (the Plex account already lists them), QR code, avatars of Jellyfin accounts.
+
 ## Risks
 
 - **Speed is not proven.** The emulator, even slowed down, does not reproduce a Chromecast. HDR, 4K and surround cannot be checked either.
 - **Main ships nightly builds.** Between lots, TVs get the new home with tablet-style inner pages.
+- **Discovery is only partly testable.** The emulator is isolated from the network's broadcasts. A Jellyfin server in a Docker bridge network does not answer them either: the typed address covers it.
+- **`http://` sends the sign-in and video in clear** on the network, like a browser does.

@@ -1,6 +1,11 @@
 <template>
-  <AppPage class="flex min-h-dvh flex-col bg-background pb-6 text-text-primary" :class="showIndex && 'pr-12 md:pr-12'">
-    <PageHeader back compact :title="libraryName" :subtitle="countLabel" class="mb-2">
+  <AppPage class="flex min-h-dvh flex-col bg-background pb-6 text-text-primary"
+    :class="isTv ? 'pl-7 pr-12 pt-7 md:pl-7 md:pr-12' : showIndex && 'pr-12 md:pr-12'">
+    <TvLibraryToolbar v-if="isTv" :title="libraryName" :sort-by="sortBy" :sort-order="sortOrder" :genres="availableGenres"
+      :selected-genres="selectedGenres" :unplayed="unplayedOnly" :favorites="favoritesOnly" :can-favorite="canFavorite" :view-mode="viewMode"
+      @sort="setSort" @order="setOrder" @toggle-genre="toggleGenre" @toggle-unplayed="toggleUnplayed" @toggle-favorites="toggleFavorites"
+      @view="setViewMode" />
+    <PageHeader v-else back compact :title="libraryName" :subtitle="countLabel" class="mb-2">
       <template v-if="isMusicLibrary" #actions>
         <Button variant="secondary" size="icon" class="rounded-full" :aria-label="t('library.music.shuffleAll')"
           :disabled="shuffleLoading" @click="shuffleLibrary">
@@ -26,8 +31,8 @@
       @toggle-genre="toggleGenre" @reset="resetQuickFilters" @sort="setSort" @order="setOrder" @view="setViewMode" />
 
     <!-- Phones and tablets: quick toggle, active filters summary, view mode, sort & filter sheet -->
-    <section v-else-if="!showCharts" class="mb-4 flex items-center gap-2">
-      <Toggle v-if="!isTv" variant="outline" class="shrink-0 gap-1.5" :model-value="localMode" :disabled="isOffline"
+    <section v-else-if="!showCharts && !isTv" class="mb-4 flex items-center gap-2">
+      <Toggle variant="outline" class="shrink-0 gap-1.5" :model-value="localMode" :disabled="isOffline"
         @update:model-value="toggleDownloaded">
         <WifiOff v-if="isOffline" /><DownloadIcon v-else /> {{ t('library.downloaded') }}
       </Toggle>
@@ -45,7 +50,7 @@
       </button>
       <div v-else class="flex-1" />
 
-      <Button v-if="!showSongList && !isTv" variant="ghost" size="icon" class="shrink-0 rounded-full" :aria-label="t('library.toggleView')" @click="toggleViewMode">
+      <Button v-if="!showSongList" variant="ghost" size="icon" class="shrink-0 rounded-full" :aria-label="t('library.toggleView')" @click="toggleViewMode">
         <List v-if="viewMode === 'grid'" class="size-5" />
         <LayoutGrid v-else class="size-5" />
       </Button>
@@ -57,8 +62,6 @@
           {{ activeFilterCount }}
         </span>
       </Button>
-      <!-- Last: nothing to reach beyond it, the arrows would change the view on the way. -->
-      <ViewSwitch v-if="!showSongList && isTv" :view-mode="viewMode" @view="setViewMode" />
     </section>
     <p v-if="isOffline" class="-mt-2 mb-3 text-caption text-text-muted">{{ t(isTv ? 'tv.offline' : 'library.offlineLocked') }}</p>
 
@@ -145,6 +148,13 @@
         </MusicContextMenu>
       </ul>
 
+      <!-- Television: seven posters per row on most, their actions open by holding OK -->
+      <ul v-else-if="isTv && viewMode === 'grid'" class="m-0 grid list-none grid-cols-[repeat(auto-fill,104px)] justify-between gap-x-3.5 gap-y-5 p-0">
+        <li v-for="item in items" :key="item.id">
+          <TvCard :item="item" :title="item.title" captioned :data-focus-key="item.id" @click="open(item)" @tv-hold="hold(item)" />
+        </li>
+      </ul>
+
       <!-- Grid view -->
       <ul v-else-if="viewMode === 'grid'" class="list-none p-0 m-0 grid grid-cols-3 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] sm:gap-4
           xl:grid-cols-[repeat(auto-fill,minmax(max(180px,calc((100%-144px)/7)),1fr))] xl:gap-6">
@@ -213,7 +223,7 @@
         <li class="select-none">
           <router-link
             :to="itemRoute(item)"
-            v-bind="tvItem(item.id)" data-tv-line
+            v-bind="tvItem(item.id)" data-tv-line @tv-hold="hold(item)" @click="markOpened(item)"
             class="flex items-center gap-3 py-2.5 px-1 border-b border-border-default hover:bg-surface-hover transition-colors active:opacity-80">
             <!-- Thumbnail -->
             <div class="w-[72px] shrink-0 rounded-md overflow-hidden bg-black/60"
@@ -249,7 +259,7 @@
               <div v-if="item.user.played" class="bg-accent-purple rounded-full p-0.5">
                 <Check class="size-3 text-accent-ink" />
               </div>
-              <button v-if="!isSquare(item) && item.kind !== 'collection'"
+              <button v-if="!isTv && !isSquare(item) && item.kind !== 'collection'"
                 @click.prevent.stop="playItem(item)"
                 :disabled="playingId === item.id"
                 class="relative flex size-8 items-center justify-center after:absolute after:-inset-1.5 after:content-[''] bg-surface-raised border border-border-default rounded-full hover:border-accent-purple transition-colors"
@@ -274,6 +284,8 @@
         <Loader2 v-if="loadingMore" class="size-5 animate-spin text-text-muted" />
       </div>
     </section>
+
+    <TvItemActions v-if="isTv" :item="held" :offline="isOffline" :set-watched="setWatched" :set-favorite="setFavorite" @close="held = null" />
   </AppPage>
 </template>
 
@@ -308,11 +320,14 @@ import AlphaIndex from '@/components/AlphaIndex.vue';
 import LibraryTable from '@/components/library/LibraryTable.vue';
 import LibraryToolbar from '@/components/library/LibraryToolbar.vue';
 import SongTable from '@/components/library/SongTable.vue';
-import ViewSwitch from '@/components/library/ViewSwitch.vue';
+import TvCard from '@/components/tv/TvCard.vue';
+import TvItemActions from '@/components/tv/TvItemActions.vue';
+import TvLibraryToolbar from '@/components/tv/TvLibraryToolbar.vue';
 import { useDesktopLayout } from '@/composables/useDesktopLayout';
 import { useSongFavorite } from '@/composables/useSongFavorite';
 import { usePlatform } from '@/composables/usePlatform';
 import { useTvFocusRestore, useTvItem } from '@/composables/useTvFocusRestore';
+import { useTvItemActions } from '@/composables/useTvItemActions';
 import { formatDuration } from '@/i18n/format';
 import { Play, Check, Download as DownloadIcon, Loader2, SlidersHorizontal, LayoutGrid, List, Shuffle, EyeOff, Heart, Star, WifiOff } from 'lucide-vue-next';
 import { useOfflineStore } from '@/store/offline-store';
@@ -795,6 +810,21 @@ async function toggleWatched(item: MediaItem) {
 }
 
 const tvItem = useTvItem();
+const { held, hold, setWatched, setFavorite } = useTvItemActions();
+/** Television: the title the page was left for, maybe watched since. */
+let opened: MediaItem | null = null;
+const markOpened = (item: MediaItem) => { opened = item; };
+function open(item: MediaItem) {
+  markOpened(item);
+  router.push(itemRoute(item));
+}
+async function refreshOpened() {
+  const item = opened;
+  opened = null;
+  if (!isTv || !item || item.kind === 'collection' || localMode.value) return;
+  const fresh = await backend.value.catalog.item(item.id).catch(() => null);
+  if (fresh) item.user = fresh.user;
+}
 useTvFocusRestore(computed(() => !loading.value));
 
 // Kept alive by App.vue: going back from something opened here keeps the list
@@ -805,7 +835,7 @@ onBeforeRouteLeave((to) => {
   reloadOnReturn = !DRILL_DOWN_ROUTES.includes(String(to.name));
 });
 onActivated(() => {
-  if (!reloadOnReturn && !error.value && items.value.length) return;
+  if (!reloadOnReturn && !error.value && items.value.length) return void refreshOpened();
   reloadOnReturn = false;
   if (!loading.value) loadPage();
 });

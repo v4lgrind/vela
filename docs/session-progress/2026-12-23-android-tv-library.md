@@ -1,6 +1,6 @@
 # Android TV interface: lot 3 (libraries, detail pages, search)
 
-Branch `v4lgrind/android-tv-library`. Decisions and plan: `docs/specs/2026-12-22-android-tv.md`, "Lot 3 plan".
+Branch `v4lgrind/android-tv-library`, PR 73 (open). Decisions and plan: `docs/specs/2026-12-22-android-tv.md`, "Lot 3 plan".
 Lots 1 (PR 71) and 2 (PR 72) are on `main`.
 
 **Changed**
@@ -15,7 +15,12 @@ Lots 1 (PR 71) and 2 (PR 72) are on `main`.
 
 **Found**
 - A season retried must stay "failed" until its episodes are on screen: an empty row for one frame sends the focus to Play.
+- Google TV keyboard: the word stays in composition until the keyboard closes, so `v-model` sees nothing; its search key sends Enter,
+  OK on the field sends no key at all. The phone search page still uses `v-model`.
+- A television page is 960 CSS px wide: zoom the browser until the window is about that wide to judge text sizes.
 - Maestro reads `aria-label`, not the placeholder, of a WebView field.
+
+**Not reviewed**: the last three commits (episode summary and search fixes, seven posters, larger texts).
 
 **Not checked**: a real TV box, Android 11 and older, Plex on TV.
 

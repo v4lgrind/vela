@@ -41,7 +41,7 @@ Until lot 4, screens not redesigned yet keep the tablet layout, with today's nea
 ## TV rules
 
 - Size: 960 x 540 CSS px at density 2 on a 1080p TV. Keep content 48 px from the sides and 27 px from the top and bottom.
-- Text: 14 px minimum. Focus: 3 px Star Blue outline, 3 px offset, scale 1.05 on cards, white fill on buttons.
+- Text: 14 px minimum. Focus: white ring and slight growth on cards, white fill on buttons (it was blue at first, not visible enough). The up-to-date rules are in DESIGN.md, "Television".
 - Weight: no `backdrop-blur`, no blurred images, no shadows. Animate only transform and opacity. Request images at their displayed size.
 - Remote: every action is reachable with arrows, OK and Back. Focus is never lost, and returns to the same card after Back.
 - Copy in English and French through i18n.
@@ -133,6 +133,7 @@ Mockup: `design-mockups/tv/2-signin.html`. The session store, Quick Connect, the
    - An expired code offers a new one. Back returns to the previous step, on the same element.
    - Check: component tests; whole journey on the emulator, in English and French.
 4. **"Who's watching?"** At a cold start with two or more accounts, focus on the last one used. Also opened from Settings. Holding OK removes an account, after a confirmation.
+   - A Plex profile protected by a PIN shows a lock and asks for it each time, checked by Plex (needs the internet).
    - An account whose access was revoked goes to the code page of its server.
    - Check: router and component tests; one account goes straight to the home page.
 5. **App language.** "Same as TV", English or French, through Android's per-app language, so that the native player follows. TV only for now.

@@ -6,7 +6,7 @@
   <TvServerAddress v-else-if="step === 'address'" v-model="typedAddress" @jellyfin="toCode" />
   <!-- The profiles are on their way. -->
   <TvLoginLayout v-else-if="query.switch === 'profile'" :title="t('tv.signIn.choosing')" />
-  <TvAccounts v-else-if="step !== 'servers' && session.connections.length" :error="error" @add="go({ step: 'servers' })" @signed-in="goHome" @refused="signInAgain" />
+  <TvAccounts v-else-if="step !== 'servers' && session.connections.length" :error="error" @add="go({ step: 'servers' })" @signed-in="goHome" @step="enter" @refused="signInAgain" />
   <TvServers v-else v-bind="discovery.found" @vue:mounted="discovery.start" @vue:before-unmount="discovery.stop" @jellyfin="toCode" @address="go({ step: 'address' })" @plex="go({ step: 'plex' })" />
 </template>
 

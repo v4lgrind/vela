@@ -87,6 +87,14 @@ const accountLines = computed((): Line[] => {
   ];
 });
 
+/** The player's own panel has steps this list has not. */
+const subtitleSizes = computed(() => {
+  const sizes = optionsOf(SUBTITLE_SIZES, (i) => SUBTITLE_SIZES[i].value);
+  const size = preferences.subtitleSize;
+  if (SUBTITLE_SIZES.some(({ value }) => value === size)) return sizes;
+  return [...sizes, { value: String(size), label: `${Math.round(size * 100)} %` }].sort((a, b) => Number(a.value) - Number(b.value));
+});
+
 const languageLines = computed((): Line[] => [
   choice('appLanguage', t('tv.settings.appLanguage'), t('tv.settings.appLanguageHelp'), [
     { value: '', label: t('tv.settings.sameAsTv') }, { value: 'en', label: 'English' }, { value: 'fr', label: 'Français' },
@@ -95,7 +103,7 @@ const languageLines = computed((): Line[] => [
     preferences.preferredAudioLanguage, (code) => { preferences.preferredAudioLanguage = code; }),
   choice('subtitles', t('settings.subtitleLanguage'), t('tv.settings.subtitleHelp'), optionsOf(SUBTITLE_LANGUAGES, (i) => SUBTITLE_LANGUAGES[i].code),
     preferences.preferredSubtitleLanguage, (code) => { preferences.preferredSubtitleLanguage = code; }),
-  choice('subtitleSize', t('settings.subtitleSize'), undefined, optionsOf(SUBTITLE_SIZES, (i) => SUBTITLE_SIZES[i].value),
+  choice('subtitleSize', t('settings.subtitleSize'), undefined, subtitleSizes.value,
     String(preferences.subtitleSize), (size) => { preferences.subtitleSize = Number(size); }),
 ]);
 

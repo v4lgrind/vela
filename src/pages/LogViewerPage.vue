@@ -22,12 +22,12 @@
           <div
             v-for="(entry, i) in filtered" :key="i"
             class="px-3 py-1.5 font-mono border-b border-border-input/50 last:border-0"
-            :class="[isTv ? 'text-[15px]' : 'text-xs', (entry.message.includes('ERROR') || entry.message.includes('FAILED')) && 'bg-red-500/5']"
+            :class="[isTv ? 'text-base' : 'text-xs', (entry.message.includes('ERROR') || entry.message.includes('FAILED')) && 'bg-red-500/5']"
           >
             <span class="text-text-muted mr-2">{{ formatTime(entry.ts) }}</span>
             <span
               class="inline-block w-12 text-center mr-2 rounded font-semibold py-0.5"
-              :class="[isTv ? 'text-sm' : 'text-[10px]', entry.source === 'kotlin' ? 'bg-green-500/20 text-green-400' : 'bg-blue-500/20 text-blue-400']"
+              :class="[isTv ? 'text-base' : 'text-[10px]', entry.source === 'kotlin' ? 'bg-green-500/20 text-green-400' : 'bg-blue-500/20 text-blue-400']"
             >{{ entry.source === 'kotlin' ? 'KT' : 'VUE' }}</span>
             <span class="text-text-heading break-all">{{ entry.message }}</span>
           </div>

@@ -313,6 +313,46 @@ describe('« Who’s watching? »', () => {
     expect(router.currentRoute.value.name).toBe('libraries');
   });
 
+  it('stays on the current account when Back is pressed while the other one looks for its server', async () => {
+    setUp(account('a'), account('b'));
+    vi.spyOn(useSessionStore(), 'isRefused').mockResolvedValue(false);
+    let found = () => {};
+    vi.spyOn(useSessionStore(), 'reconnect').mockReturnValue(new Promise((resolve) => { found = resolve; }));
+    const router = await open('/login?switch=server');
+    await press('ArrowLeft', 'Enter');
+    await router.push('/libraries');
+    found();
+    await wait(10);
+    expect(useSessionStore().activeKey).toBe('b');
+  });
+
+  it('asks for the PIN of a protected Plex profile, and for a new code when Plex refuses the account', async () => {
+    const parent = account('p', { kind: 'plex', serverName: 'Attic', user: { id: 'u1', name: 'Sam', needsPin: true }, accountKey: 'k' });
+    setUp(parent, account('b'));
+    const switchTo = vi.spyOn(useSessionStore(), 'switchTo');
+    const unlock = vi.spyOn(useSessionStore(), 'unlock').mockRejectedValueOnce(new AuthError('invalid-credentials', 'no')).mockResolvedValueOnce(connected('p'));
+    const router = await open('/login?switch=launch');
+    await press('ArrowLeft', 'Enter');
+    await wait(50);
+    await type('0000');
+    expect(text()).toContain(t('login.wrongPin'));
+    expect(useSessionStore().activeKey).toBe('b');
+    await type('1234');
+    expect(unlock).toHaveBeenLastCalledWith(expect.objectContaining({ tokenKey: 'p' }), '1234');
+    expect(switchTo).not.toHaveBeenCalled();
+    expect(router.currentRoute.value.name).toBe('libraries');
+
+    setUp(parent, account('b'));
+    giveCodes();
+    unlock.mockRejectedValueOnce(new AuthError('expired', 'gone'));
+    await router.push('/login?switch=server');
+    await wait(1100);
+    await press('ArrowLeft', 'Enter');
+    await wait(50);
+    await type('1234');
+    expect(router.currentRoute.value.query.step).toBe('plex');
+  });
+
   it('removes an account held with OK, once confirmed', async () => {
     setUp(account('a'), account('b'));
     await open('/login?switch=server');

@@ -1,6 +1,8 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, expect, it, vi } from 'vitest';
 
+// The whole router is loaded again each time: over 5 s on a busy machine.
+vi.setConfig({ testTimeout: 20_000 });
 
 const platform = vi.hoisted(() => ({ isTv: true }));
 vi.mock('@/composables/usePlatform', async (original) => ({ ...await original<object>(), usePlatform: () => platform }));

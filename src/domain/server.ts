@@ -24,6 +24,8 @@ export interface ServerUser {
   name: string;
   /** Avatar URL when the server provides one. */
   avatarUrl?: string;
+  /** Plex Home profile protected by a PIN when it signed in. */
+  needsPin?: boolean;
 }
 
 /**

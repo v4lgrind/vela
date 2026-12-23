@@ -79,7 +79,7 @@ const isAuthenticated = computed(() => session.isAuthenticated);
 
 function onTvBack(canGoBack: boolean, exit: () => void) {
   tvBack({
-    isHome: route.name === "libraries" || isSignInRoot(route),
+    isHome: route.name === "libraries" || isSignInRoot(route, isAuthenticated.value),
     canGoBack,
     menuMoved: menuMoved(),
     back: () => router.back(),

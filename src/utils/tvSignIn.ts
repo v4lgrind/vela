@@ -7,7 +7,7 @@ export function signInAgainQuery(account: ServerConnection): Record<string, stri
   return account.kind === 'plex' ? { step: 'plex' } : { step: 'code', server: account.baseUrl, name: account.serverName };
 }
 
-/** First sign-in page: nothing behind it, unless Settings opened it. Back quits Vela there. */
-export function isSignInRoot({ name, query }: Pick<RouteLocationNormalizedLoaded, 'name' | 'query'>): boolean {
-  return name === 'login' && !query.step && query.switch !== 'server' && query.switch !== 'profile';
+/** First sign-in page: nothing behind it, unless Settings opened it and someone is still signed in. Back quits Vela there. */
+export function isSignInRoot({ name, query }: Pick<RouteLocationNormalizedLoaded, 'name' | 'query'>, isSignedIn: boolean): boolean {
+  return name === 'login' && !query.step && (!isSignedIn || (query.switch !== 'server' && query.switch !== 'profile'));
 }

@@ -140,6 +140,50 @@ describe('session store', () => {
     vi.unstubAllGlobals();
   });
 
+  it('keeps the current account when the switch is given up while the server is looked for', async () => {
+    const session = useSessionStore();
+    await session.settle({ step: 'connected', connection: connection({ user: { id: 'u2', name: 'other' }, tokenKey: 'other' }), token: 'other-tok' });
+    await session.settle({ step: 'connected', connection: connection(), token: 'tok' });
+    expect(await session.switchTo('other', () => false)).toBe(false);
+    expect(session.activeKey).toBe('jellyfin:srv-1:u1');
+    expect(session.token).toBe('tok');
+    expect(await session.switchTo('other')).toBe(true);
+    expect(session.token).toBe('other-tok');
+  });
+
+  it('has Plex check the PIN of a saved profile, and tells a wrong PIN from an account to sign in again', async () => {
+    const session = useSessionStore();
+    const saved = connection({ kind: 'plex', serverId: 'm1', user: { id: 'adult', name: 'Sam', needsPin: true }, tokenKey: 'plex:m1:adult', accountKey: 'plex-account:a1' });
+    await session.settle({ step: 'connected', connection: saved, token: 'adult-tok', account: { key: 'plex-account:a1', token: 'account-tok' } });
+    let accountStatus = 200;
+    let homeStatus = 200;
+    vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+      const url = new URL(input);
+      if (url.pathname.endsWith('/switch')) {
+        return url.searchParams.get('pin') === '1234'
+          ? new Response(JSON.stringify({ uuid: 'adult', title: 'Sam', authToken: 'new-tok' }))
+          : new Response('{}', { status: 401 });
+      }
+      if (accountStatus !== 200) return new Response('{}', { status: accountStatus });
+      if (url.pathname.endsWith('/home/users')) return new Response(JSON.stringify({ users: [{ uuid: 'adult', title: 'Sam', protected: true }, { uuid: 'kid', title: 'Kid' }] }), { status: homeStatus });
+      const server = (id: string) => ({ name: id, clientIdentifier: id, provides: 'server', accessToken: `${id}-tok`, owned: true, presence: true,
+        connections: [{ uri: 'https://lan.example', local: true, relay: false, protocol: 'https' }] });
+      if (url.pathname.endsWith('/resources')) return new Response(JSON.stringify([server('m2'), server('m1')]));
+      if (url.pathname.endsWith('/user')) return new Response(JSON.stringify({ uuid: 'a1', title: 'Sam' }));
+      return new Response(JSON.stringify({ MediaContainer: { machineIdentifier: 'm1' } }));
+    }));
+    await expect(session.unlock(saved, '0000')).rejects.toMatchObject({ reason: 'invalid-credentials' });
+    await expect(session.unlock(saved, '1234')).resolves.toMatchObject({
+      step: 'connected', token: 'm1-tok', connection: { serverId: 'm1', user: { id: 'adult', needsPin: true } },
+    });
+    homeStatus = 500;
+    await expect(session.unlock(saved, '0000')).rejects.toMatchObject({ reason: 'expired' });
+    accountStatus = 401;
+    await expect(session.unlock(saved, '1234')).rejects.toMatchObject({ reason: 'expired' });
+    await expect(session.unlock({ ...saved, accountKey: 'gone' }, '1234')).rejects.toMatchObject({ reason: 'expired' });
+    vi.unstubAllGlobals();
+  });
+
   it('cannot switch profile on a Jellyfin account', async () => {
     const session = useSessionStore();
     await session.settle({ step: 'connected', connection: connection(), token: 'tok' });

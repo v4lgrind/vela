@@ -169,7 +169,7 @@ export function createPlexAuthenticator(identity: ClientIdentity): Authenticator
         const profile = users.find((user) => user.uuid === profileId);
         if (!profile) throw new AuthError('unknown', 'Unknown profile');
         const switched = await switchTo(profile, accountToken, clientId, pin);
-        return serverStep(userOf(switched), switched.authToken, accountRef, clientId);
+        return serverStep({ ...userOf(switched), ...(profile.protected && { needsPin: true }) }, switched.authToken, accountRef, clientId);
       },
     };
   }

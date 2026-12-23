@@ -6,14 +6,8 @@
       <TvAvatar v-for="profile in step.profiles" :key="profile.id" :name="profile.name" :image="profile.avatarUrl" :locked="profile.needsPin"
         :data-focus-key="`profile:${profile.id}`" @click="pickProfile(profile)" />
     </div>
-    <p role="status" class="min-h-6 text-[17px]" :class="error && !isAskingPin ? 'text-error' : 'text-text-muted'">{{ status }}</p>
-    <Dialog v-model:open="isAskingPin">
-      <DialogContent :aria-describedby="undefined" class="top-[30%] w-[420px] gap-4 rounded-2xl border-border-default bg-surface p-6 shadow-none sm:rounded-2xl [&>button]:hidden">
-        <DialogTitle class="text-[22px] font-semibold text-text-heading">{{ t('login.pinFor', { name: pinFor?.name }) }}</DialogTitle>
-        <TvField v-model="pin" name="pin" :aria-label="t('login.pinFor', { name: pinFor?.name })" type="password" inputmode="numeric" :maxlength="4" @done="submitPin" />
-        <p role="status" class="min-h-6 text-[17px]" :class="error ? 'text-error' : 'text-text-muted'">{{ status }}</p>
-      </DialogContent>
-    </Dialog>
+    <p role="status" class="min-h-6 text-[17px]" :class="error ? 'text-error' : 'text-text-muted'">{{ status }}</p>
+    <TvPinDialog v-model:open="isAskingPin" :name="pinFor?.name ?? ''" :check="checkPin" @step="emit('step', $event)" />
   </div>
 
   <TvLoginLayout v-else :title="t('login.chooseServer')">
@@ -27,18 +21,17 @@
 
 <script setup lang="ts">
 import { Server } from 'lucide-vue-next';
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import TvAvatar from '@/components/tv/TvAvatar.vue';
-import TvField from '@/components/tv/TvField.vue';
 import TvLine from '@/components/tv/TvLine.vue';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useTvFocusRestore } from '@/composables/useTvFocusRestore';
 import type { AuthProfile, AuthStep } from '@/domain';
 import { authMessage } from '@/utils/authMessage';
 
 import TvLoginLayout from './TvLoginLayout.vue';
+import TvPinDialog from './TvPinDialog.vue';
 
 const props = defineProps<{ step: Exclude<AuthStep, { step: 'connected' }> }>();
 const emit = defineEmits<{ step: [step: AuthStep] }>();
@@ -47,56 +40,40 @@ useTvFocusRestore(ref(true));
 
 const busy = ref(false);
 const error = ref<string | null>(null);
+const status = computed(() => (busy.value ? t('login.connecting') : error.value));
 /** Still there while its dialog closes. */
 const pinFor = ref<AuthProfile | null>(null);
 const isAskingPin = ref(false);
-const pin = ref('');
-const status = computed(() => (busy.value ? t('login.connecting') : error.value));
-/** Changes when the page or the PIN is left: an answer that comes after that is ignored. */
-let attempt = 0;
-function abandon() {
-  attempt += 1;
-  busy.value = false;
-}
-onBeforeUnmount(abandon);
-watch(isAskingPin, (asking) => { if (!asking) abandon(); });
+let isOpen = true;
+onBeforeUnmount(() => { isOpen = false; });
 
 async function run(choose: () => Promise<AuthStep>) {
   if (busy.value) return;
   busy.value = true;
   error.value = null;
-  const current = attempt;
   try {
     const next = await choose();
-    if (current === attempt) emit('step', next);
+    if (isOpen) emit('step', next);
   } catch (e) {
-    if (current !== attempt) return;
-    error.value = authMessage(t, e, { 'invalid-credentials': isAskingPin.value ? 'login.wrongPin' : 'login.profileRefused' });
-    pin.value = '';
+    error.value = authMessage(t, e, { 'invalid-credentials': 'login.profileRefused' });
   } finally {
-    if (current === attempt) busy.value = false;
+    busy.value = false;
   }
 }
 
-function chooseProfile(profile: AuthProfile, code?: string) {
-  const { step } = props;
-  if (step.step === 'choose-profile') void run(() => step.choose(profile.id, code));
+function chooseProfile(profile: AuthProfile, pin?: string): Promise<AuthStep> {
+  if (props.step.step !== 'choose-profile') throw new Error('No profile to choose');
+  return props.step.choose(profile.id, pin);
 }
+const checkPin = (pin: string) => chooseProfile(pinFor.value!, pin);
 
 function pickProfile(profile: AuthProfile) {
   if (busy.value) return;
-  if (!profile.needsPin) return chooseProfile(profile);
-  pin.value = '';
+  if (!profile.needsPin) return run(() => chooseProfile(profile));
   error.value = null;
   pinFor.value = profile;
   isAskingPin.value = true;
 }
-
-function submitPin() {
-  if (isAskingPin.value && pinFor.value && pin.value.length === 4) chooseProfile(pinFor.value, pin.value);
-}
-// No key to press after the last digit.
-watch(pin, submitPin);
 
 function pickServer(id: string) {
   const { step } = props;

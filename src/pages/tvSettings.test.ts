@@ -57,6 +57,12 @@ describe('settings on television', () => {
     expect(text('audio')).toContain(t('settings.lang.fra'));
   });
 
+  it('shows a subtitle size picked in the player', async () => {
+    usePreferencesStore().subtitleSize = 1.75;
+    await open();
+    expect(text('subtitleSize')).toContain('175 %');
+  });
+
   it('gives the language of Vela to Android, and gives it back to the television', async () => {
     await open();
     expect(text('appLanguage')).toContain('Français');

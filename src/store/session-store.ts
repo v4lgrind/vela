@@ -3,6 +3,7 @@ import { defineStore } from 'pinia';
 
 import { authenticatorFor, createBackend, decodeStoredItem, decodeStoredLibrary } from '@/backends/registry';
 import { getClientDeviceInfo } from '@/composables/usePlatform';
+import { AuthError } from '@/domain';
 import type {
   AuthStep, Authenticator, ClientIdentity, DeviceCodeSession, MediaBackend, ServerConnection, ServerKind,
 } from '@/domain';
@@ -99,15 +100,15 @@ export const useSessionStore = defineStore('session', {
      * Plex servers have several addresses (LAN, public, relay): switch to the one
      * that answers now. Waits at most RECONNECT_WAIT_MS, then finishes in the background.
      */
-    async reconnect(options: { force?: boolean } = {}): Promise<void> {
-      const active = this.active;
-      const authenticator = active ? this.authenticator(active.kind) : null;
-      if (!active || !this.token || !authenticator?.reconnect || isReconnecting) return;
-      if (!options.force && reconnectedKey === active.tokenKey) return;
-      reconnectedKey = active.tokenKey;
+    async reconnect(options: { force?: boolean; account?: ServerConnection; token?: string } = {}): Promise<void> {
+      const { account = this.active, token = this.token } = options;
+      const authenticator = account ? this.authenticator(account.kind) : null;
+      if (!account || !token || !authenticator?.reconnect || isReconnecting) return;
+      if (!options.force && reconnectedKey === account.tokenKey) return;
+      reconnectedKey = account.tokenKey;
       isReconnecting = true;
-      const attempt = authenticator.reconnect(active, this.token).then((baseUrl) => {
-        if (baseUrl !== active.baseUrl) this.upsert({ ...active, baseUrl });
+      const attempt = authenticator.reconnect(account, token).then((baseUrl) => {
+        if (baseUrl !== account.baseUrl) this.upsert({ ...account, baseUrl });
       }).catch(() => undefined).finally(() => {
         isReconnecting = false;
       });
@@ -194,14 +195,34 @@ export const useSessionStore = defineStore('session', {
       else this.connections.push(connection);
     },
 
-    async switchTo(tokenKey: string): Promise<boolean> {
-      const connection = this.connections.find((c) => c.tokenKey === tokenKey);
-      const token = connection ? await readToken(tokenKey) : null;
-      if (!token) return false;
+    /** False when the account has no token, or when the user left meanwhile (`isWanted`): the current one then stays. */
+    async switchTo(tokenKey: string, isWanted: () => boolean = () => true): Promise<boolean> {
+      const account = this.connections.find((c) => c.tokenKey === tokenKey);
+      const token = account ? await readToken(tokenKey) : null;
+      if (!account || !token) return false;
+      // Before the switch: it can take a few seconds away from home.
+      await this.reconnect({ account, token });
+      if (!isWanted()) return false;
       this.activeKey = tokenKey;
       this.token = token;
-      await this.reconnect();
       return true;
+    },
+
+    /** Signs in to a saved Plex Home profile again, its PIN checked by Plex. `expired`: a new code is needed. */
+    async unlock(account: ServerConnection, pin: string): Promise<AuthStep> {
+      const accountToken = account.accountKey ? await readToken(account.accountKey) : null;
+      const authenticator = this.authenticator(account.kind);
+      if (!accountToken || !authenticator.resumeAccount) throw new AuthError('expired', 'No saved Plex account');
+      let step = await authenticator.resumeAccount(accountToken, account.deviceId).catch((error) => {
+        // Plex refuses the whole account, not the PIN.
+        if (error instanceof AuthError && error.reason === 'invalid-credentials') throw new AuthError('expired', error.message);
+        throw error;
+      });
+      // Without the profiles (list unavailable, Home closed), Plex would let anyone in as the account owner.
+      if (step.step !== 'choose-profile') throw new AuthError('expired', 'No Plex profile to check the PIN of');
+      step = await step.choose(account.user.id, pin);
+      if (step.step === 'choose-server') step = await step.choose(account.serverId);
+      return step;
     },
 
     /** The server no longer accepts this saved account (device removed, password changed). False when it cannot tell in time. */

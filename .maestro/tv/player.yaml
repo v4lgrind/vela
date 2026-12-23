@@ -41,10 +41,23 @@ appId: cloud.valgrind.vela
       text: "Playback position"
       focused: true
     timeout: 10000
+# Sur la barre : OK met en pause, droite avance de 10 s.
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: "Play"
+    timeout: 10000
+- copyTextFrom:
+    id: ".*tv_current_time"
+- evalScript: ${output.from = Number(maestro.copiedText.split(":")[1])}
+- pressKey: Remote Dpad Right
+- copyTextFrom:
+    id: ".*tv_current_time"
+- assertTrue: ${(Number(maestro.copiedText.split(":")[1]) + 60 - output.from) % 60 == 10}
+# Le film (90 s) reste en pause : il finirait pendant les étapes suivantes.
 - pressKey: Remote Dpad Down
 - extendedWaitUntil:
     visible:
-      text: "Pause"
+      text: "Play"
       focused: true
     timeout: 10000
 # Panneau audio : focus sur la piste en cours, bas puis OK en choisit une autre.

@@ -109,6 +109,8 @@ class NativePlayerActivity : AppCompatActivity() {
         const val EXTRA_SUBTITLE_TEXT_SIZE = "subtitleTextSize"
         const val EXTRA_NEXT_EPISODE_ID = "nextEpisodeId"
         const val EXTRA_CHAPTERS_JSON = "chaptersJson"
+        const val EXTRA_INTRO_START_MS = "introStartMs"
+        const val EXTRA_INTRO_END_MS = "introEndMs"
         const val EXTRA_CREDITS_START_MS = "creditsStartMs"
         const val EXTRA_DURATION_HINT_MS = "durationHintMs"
         const val EXTRA_SRT_FILE_PATH = "srtFilePath"
@@ -119,6 +121,9 @@ class NativePlayerActivity : AppCompatActivity() {
 
         const val NOTIFICATION_ID = 1001
         const val NOTIFICATION_CHANNEL_ID = "media_playback"
+
+        /** Television: next episode whose countdown was cancelled. Outlives a restart of the player (quality, track). */
+        private var cancelledNextId = ""
     }
 
     private var player: ExoPlayer? = null
@@ -293,7 +298,7 @@ class NativePlayerActivity : AppCompatActivity() {
             }
 
             // Show/hide Next Episode button
-            if (nextEpisodeId.isNotEmpty() && isTv && autoplayNext) {
+            if (nextEpisodeId.isNotEmpty() && isTv) {
                 if (updateTvCountdown(pos)) return
             } else if (nextEpisodeId.isNotEmpty()) {
                 val showNext = if (creditsStartMs >= 0L) {
@@ -509,6 +514,8 @@ class NativePlayerActivity : AppCompatActivity() {
 
         nextEpisodeId = intent.getStringExtra(EXTRA_NEXT_EPISODE_ID) ?: ""
         autoplayNext = intent.getBooleanExtra(EXTRA_AUTOPLAY_NEXT, true)
+        introStartMs = intent.getLongExtra(EXTRA_INTRO_START_MS, -1L)
+        introEndMs = intent.getLongExtra(EXTRA_INTRO_END_MS, -1L)
         creditsStartMs = intent.getLongExtra(EXTRA_CREDITS_START_MS, -1L)
         durationHintMs = intent.getLongExtra(EXTRA_DURATION_HINT_MS, 0L)
         android.util.Log.d("NativePlayer", "nextEpisodeId='$nextEpisodeId' creditsStartMs=$creditsStartMs durationHintMs=$durationHintMs")
@@ -859,15 +866,19 @@ class NativePlayerActivity : AppCompatActivity() {
                             tracksReported = true
                             reportTracks(exo)
                         }
+                        // Every seek comes back here: keep a single loop of each.
+                        handler.removeCallbacks(seekBarUpdateRunnable)
+                        handler.removeCallbacks(progressRunnable)
                         handler.post(seekBarUpdateRunnable)
                         handler.post(progressRunnable)
                     }
                     Player.STATE_ENDED -> {
+                        if (tvSeekTargetMs >= 0) return // an arrow is still down: its release goes back
                         loadingSpinner.visibility = View.GONE
                         handler.removeCallbacks(progressRunnable)
                         handler.removeCallbacks(seekBarUpdateRunnable)
                         val endDur = effectiveDuration()
-                        if (isTv && autoplayNext && nextEpisodeId.isNotEmpty() &&
+                        if (isTv && autoplayNext && nextEpisodeId.isNotEmpty() && tvOpenPanel == null &&
                             tvCountdown.secondsLeft(endDur, endDur) != null) {
                             startNextEpisode(finished = true)
                             return
@@ -884,13 +895,17 @@ class NativePlayerActivity : AppCompatActivity() {
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
-                setPlayPauseIcon(isPlaying)
-                if (isTv && controlsVisible) scheduleHideControls()
+                if (!isTv) setPlayPauseIcon(isPlaying)
             }
 
             // Pause / play reaches the server at once instead of at the next 5 s tick.
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 val p = player ?: return
+                if (isTv) {
+                    if (isFinishing) return // the last position is already sent
+                    setPlayPauseIcon(playWhenReady)
+                    if (controlsVisible) scheduleHideControls()
+                }
                 sendProgressBroadcast(p.currentPosition, effectiveDuration(), !playWhenReady)
             }
 
@@ -1354,6 +1369,7 @@ class NativePlayerActivity : AppCompatActivity() {
             android.util.Log.d("NativePlayer", "showAudioPicker: jellyfin branch, selectedJellyfinAudioIndex=$selectedJellyfinAudioIndex")
             val options = jellyfinAudioTracks.map { (jellyfinIndex, label, _) ->
                 SheetOption(label, jellyfinIndex == selectedJellyfinAudioIndex) {
+                    if (jellyfinIndex == selectedJellyfinAudioIndex) return@SheetOption // would restart the stream
                     selectedJellyfinAudioIndex = jellyfinIndex
                     val broadcastIntent = Intent(ACTION_AUDIO_SWITCH_JELLYFIN)
                     broadcastIntent.putExtra("jellyfinIndex", jellyfinIndex)
@@ -1490,6 +1506,7 @@ class NativePlayerActivity : AppCompatActivity() {
     private fun MutableList<SheetOption>.addBurnInSubtitleOptions() {
         burnInSubtitleTracks.forEach { subtitle ->
             add(SheetOption(subtitle.label, subtitle.index == selectedBurnInSubtitleIndex) {
+                if (subtitle.index == selectedBurnInSubtitleIndex) return@SheetOption // would restart the stream
                 selectedBurnInSubtitleIndex = subtitle.index
                 selectedSubtitleGroupIndex = -1
                 markInUse(btnSubtitle, true)
@@ -1820,7 +1837,7 @@ class NativePlayerActivity : AppCompatActivity() {
 
     private fun scheduleHideControls() {
         handler.removeCallbacks(hideControlsRunnable)
-        if (isTv && player?.playWhenReady != true) return // paused: the controls stay
+        if (isTv && (tvOpenPanel != null || player?.playWhenReady != true)) return // paused: the controls stay
         handler.postDelayed(hideControlsRunnable, controlsHideDelayMs())
     }
 
@@ -2095,11 +2112,14 @@ class NativePlayerActivity : AppCompatActivity() {
     private val tvStateIcon: ImageView by lazy { findViewById(R.id.tv_state_icon) }
     private var tvSeekTargetMs = -1L // -1: no arrow is down
     private var tvArrowHeld = false
+    private var tvOpenPanel: Dialog? = null
     private val hideTvSeekPreview = Runnable { hideTrickplay() }
     private val hideTvStateIcon = Runnable { tvStateIcon.visibility = View.GONE }
 
     private fun setupTvControls() {
         controlsVisible = false // the video starts alone, the remote brings the controls
+        if (cancelledNextId == nextEpisodeId) tvCountdown.cancel()
+        btnPlayPause.setOnClickListener { toggleTvPlayback() }
         findViewById<View>(R.id.btn_next_in_row).apply {
             visibility = if (nextEpisodeId.isNotEmpty()) View.VISIBLE else View.GONE
             setOnClickListener { startNextEpisode(finished = false) }
@@ -2113,21 +2133,22 @@ class NativePlayerActivity : AppCompatActivity() {
     private fun handleTvKey(event: KeyEvent): Boolean {
         val down = event.action == KeyEvent.ACTION_DOWN
         val inButtons = controlsVisible && tvButtons.hasFocus()
+        val dpad = event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
         val forward = event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT || event.keyCode == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD
         when (event.keyCode) {
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
             KeyEvent.KEYCODE_MEDIA_REWIND, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> when {
                 !down -> endTvSeek()
-                inButtons && !KeyEvent.isMediaSessionKey(event.keyCode) -> moveInTvButtons(if (forward) 1 else -1)
+                inButtons && dpad -> moveInTvButtons(if (forward) 1 else -1)
                 else -> tvSeek(forward, event.repeatCount)
             }
-            KeyEvent.KEYCODE_DPAD_UP -> if (down) when {
+            KeyEvent.KEYCODE_DPAD_UP -> if (down && event.repeatCount == 0) when {
                 !controlsVisible -> showTvControls()
                 inButtons -> seekBar.requestFocus()
                 seekBar.isFocused -> tvPrompt()?.requestFocus() ?: hideTvControls()
                 else -> hideTvControls()
             }
-            KeyEvent.KEYCODE_DPAD_DOWN -> if (down) when {
+            KeyEvent.KEYCODE_DPAD_DOWN -> if (down && event.repeatCount == 0) when {
                 !controlsVisible -> showTvControls()
                 seekBar.isFocused -> btnPlayPause.requestFocus()
                 !inButtons -> seekBar.requestFocus()
@@ -2162,10 +2183,11 @@ class NativePlayerActivity : AppCompatActivity() {
     /** Skip intro or next episode, whichever is on screen. */
     private fun tvPrompt(): View? = listOf(btnSkipIntro, btnNextEpisode).firstOrNull { it.isShown }
 
-    /** Back closes the countdown, then the controls; false: leave the player. */
+    /** Back closes the next episode card, then the controls; false: leave the player. */
     private fun closeTvLayer(): Boolean {
-        if (autoplayNext && btnNextEpisode.isShown) {
+        if (btnNextEpisode.isShown) {
             tvCountdown.cancel()
+            cancelledNextId = nextEpisodeId
             btnNextEpisode.visibility = View.GONE
         } else if (controlsVisible) hideTvControls()
         else return false
@@ -2200,7 +2222,7 @@ class NativePlayerActivity : AppCompatActivity() {
 
     private fun endTvSeek() {
         if (tvSeekTargetMs < 0) return
-        if (tvArrowHeld) jumpTo(tvSeekTargetMs)
+        if (tvArrowHeld || player?.playbackState == Player.STATE_ENDED) jumpTo(tvSeekTargetMs)
         tvSeekTargetMs = -1L
         isUserSeeking = false
         handler.postDelayed(hideTvSeekPreview, 900)
@@ -2213,10 +2235,11 @@ class NativePlayerActivity : AppCompatActivity() {
 
     /** True when the next episode has started. */
     private fun updateTvCountdown(positionMs: Long): Boolean {
-        if (isUserSeeking) return false
+        if (isUserSeeking || tvOpenPanel != null) return false
         val left = tvCountdown.secondsLeft(positionMs, effectiveDuration())
         btnNextEpisode.visibility = if (left != null) View.VISIBLE else View.GONE
         if (left == null) return false
+        if (!autoplayNext) return false
         btnNextEpisode.text = getString(R.string.player_next_episode_in, left)
         if (left > 0) return false
         startNextEpisode(finished = true)
@@ -2225,7 +2248,7 @@ class NativePlayerActivity : AppCompatActivity() {
 
     private fun startNextEpisode(finished: Boolean) {
         if (isFinishing) return
-        if (finished) effectiveDuration().let { sendProgressBroadcast(it, it) }
+        if (isTv) effectiveDuration().let { sendProgressBroadcast(if (finished) it else player?.currentPosition ?: 0L, it) }
         sendNextEpisodeBroadcast()
         finish()
     }
@@ -2259,7 +2282,13 @@ class NativePlayerActivity : AppCompatActivity() {
             leaves
         }
         handler.removeCallbacks(hideControlsRunnable)
-        dialog.setOnDismissListener { scheduleHideControls() }
+        // The panel hides the next episode card: the countdown waits, then starts again.
+        tvOpenPanel = dialog
+        dialog.setOnDismissListener {
+            tvOpenPanel = null
+            tvCountdown.restart()
+            scheduleHideControls()
+        }
         dialog.show()
         options?.let { rows -> (0 until rows.childCount).map(rows::getChildAt).firstOrNull { it.isSelected }?.requestFocus() }
     }
@@ -2294,6 +2323,7 @@ class NativePlayerActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         trickplay?.release()
+        tvOpenPanel?.dismiss()
         sendStoppedBroadcast()
         handler.removeCallbacksAndMessages(null)
         audioSwitchPendingGroupIndex = -1

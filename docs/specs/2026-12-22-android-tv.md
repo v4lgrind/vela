@@ -88,7 +88,7 @@ Run with `plan-execution`: TDD and one commit per task. Phones, tablets and desk
    - Shown: focus starts on the seek bar, down reaches Pause, Audio, Subtitles, Quality, Stream info, Next episode. Back or up hides them; they leave alone after 5 s while playing.
    - Check: emulator captures, in English and French.
 3. **Right-hand panels** for audio, subtitles (with their size), quality, stream info. Focus starts on the current choice; Back or left closes.
-4. **Skip intro and next episode.** Each takes OK while the controls are hidden. Next episode counts down 10 s from the credits marker, else over the last 10 s; it stops with a pause, Back cancels. "Play the next episode" setting, TV only, on by default.
+4. **Skip intro and next episode.** Each takes OK while the controls are hidden. Next episode counts down 10 s from the credits marker, else over the last 10 s; it waits during a pause or an open panel, Back cancels. "Play the next episode" setting, TV only, on by default.
    - Left aside: title and picture of the next episode on the card.
 5. **CI journey.** `.maestro/tv/player.yaml`, remote only.
 

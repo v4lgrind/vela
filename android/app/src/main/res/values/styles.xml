@@ -34,6 +34,11 @@
     </style>
 
     <!-- Slide-up window animation for the player bottom sheet -->
+    <style name="BottomSheetAnim">
+        <item name="android:windowEnterAnimation">@anim/sheet_slide_in</item>
+        <item name="android:windowExitAnimation">@anim/sheet_slide_out</item>
+    </style>
+
     <!-- Button of the TV player. -->
     <style name="TvPlayerButton" parent="Widget.AppCompat.Button">
         <item name="android:layout_width">wrap_content</item>
@@ -50,10 +55,5 @@
         <item name="android:textAllCaps">false</item>
         <item name="android:textColor">@color/tv_button_text</item>
         <item name="android:textSize">16sp</item>
-    </style>
-
-    <style name="BottomSheetAnim">
-        <item name="android:windowEnterAnimation">@anim/sheet_slide_in</item>
-        <item name="android:windowExitAnimation">@anim/sheet_slide_out</item>
     </style>
 </resources>

@@ -33,6 +33,8 @@ export interface NativeVideoStartOptions {
     subtitleTextSize?: number;
     nextEpisodeId?: string;
     chaptersJson?: string;
+    introStartMs?: number;
+    introEndMs?: number;
     creditsStartMs?: number;
     durationHintMs?: number;
     srtFilePath?: string;

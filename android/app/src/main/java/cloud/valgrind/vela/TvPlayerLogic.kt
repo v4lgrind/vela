@@ -17,7 +17,8 @@ class NextEpisodeCountdown(private val creditsStartMs: Long) {
     /** Seconds before the next episode, 0 when it must start, null outside the countdown. */
     fun secondsLeft(positionMs: Long, durationMs: Long): Int? {
         if (durationMs <= 0) return null
-        val from = if (creditsStartMs >= 0) creditsStartMs else durationMs - COUNTDOWN_MS
+        // A marker past the end says nothing about this video.
+        val from = if (creditsStartMs in 0 until durationMs) creditsStartMs else durationMs - COUNTDOWN_MS
         if (positionMs < from) {
             startMs = null
             cancelled = false

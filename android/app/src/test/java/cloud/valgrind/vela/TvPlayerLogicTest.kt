@@ -42,6 +42,11 @@ class TvPlayerLogicTest {
     }
 
     @Test
+    fun `credits past the end count as unknown`() {
+        assertEquals(10, NextEpisodeCountdown(creditsStartMs = 300_000).secondsLeft(190_000, 200_000))
+    }
+
+    @Test
     fun `jumping into the credits still leaves 10 seconds`() {
         val next = NextEpisodeCountdown(creditsStartMs = 100_000)
         assertEquals(10, next.secondsLeft(150_000, 200_000))

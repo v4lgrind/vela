@@ -15,9 +15,10 @@ vi.mock('@/store/offline-store', () => ({ useOfflineStore: () => ({ isFullyOnlin
 const media = (id: string, kind: string, extra: object = {}) => ({ id, kind, title: `T ${id}`, genres: [], images: {}, user: { played: false }, ...extra });
 const FOUND = [media('m1', 'movie'), media('m2', 'movie'), media('s1', 'series'), media('e1', 'episode', { seriesTitle: 'Show', seasonNumber: 1, episodeNumber: 2 })];
 const catalog = {
-  search: vi.fn(async (_query: SearchQuery): Promise<object[]> => FOUND),
+  /** Nothing is called « zz ». */
+  search: vi.fn(async ({ term, kinds }: SearchQuery): Promise<object[]> => (term === 'zz' ? [] : FOUND.filter(({ kind }) => (kinds as string[]).includes(kind)))),
   person: vi.fn(async (): Promise<object | null> => media('ann', 'person', { title: 'Ann', overview: 'Born somewhere.' })),
-  filmography: vi.fn(async () => [media('m1', 'movie'), media('s1', 'series')]),
+  filmography: vi.fn(async (): Promise<object[]> => [media('m1', 'movie'), media('s1', 'series')]),
 };
 vi.mock('@/composables/useBackend', () => ({ useBackend: () => ({ value: { capabilities: {}, catalog, userData: {} } }), useImageUrl: () => () => '' }));
 
@@ -42,6 +43,8 @@ async function open(path: string) {
 }
 const input = () => document.querySelector('input')!;
 async function type(text: string) {
+  // As the keyboard of the television does: the word stays « being composed » until its end.
+  input().dispatchEvent(new CompositionEvent('compositionstart'));
   input().value = text;
   input().dispatchEvent(new Event('input'));
   await vi.advanceTimersByTimeAsync(400);
@@ -80,7 +83,8 @@ describe('search on television', () => {
   it('shows one row per kind, without asking for music, and leaves the focus in the field', async () => {
     const router = await open('/search');
     await type('t');
-    expect(catalog.search.mock.lastCall![0]).toMatchObject({ term: 't', kinds: ['movie', 'series', 'episode'] });
+    // One request each: they would otherwise share the limit.
+    expect(catalog.search.mock.calls.map(([{ term, kinds }]) => [term, kinds])).toEqual([['t', ['movie']], ['t', ['series']], ['t', ['episode']]]);
     expect(titles()).toEqual([t('search.tabs.movies'), t('search.tabs.shows'), t('search.tabs.episodes')]);
     expect(document.activeElement).toBe(input());
     expect(router.currentRoute.value.query.q).toBe('t');
@@ -122,9 +126,76 @@ describe('search on television', () => {
     document.body.append(document.createElement('div'));
     await vi.advanceTimersByTimeAsync(500);
     expect(document.activeElement).toBe(document.body);
-    answer(FOUND);
+    answer([]);
     await vi.advanceTimersByTimeAsync(10);
     expect(focusedKey()).toBe('result:s1');
+  });
+
+  /** Left on the series, with its filter on, and back with a server that is slow or fails. */
+  async function comeBack() {
+    const router = await open('/search');
+    await type('t');
+    window.history.replaceState({ position: 1, current: '/search?q=t', forward: '/item/s1' }, '');
+    await press('ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowDown');
+    expect(focusedKey()).toBe('result:s1');
+    const left = router.currentRoute.value.fullPath;
+    await router.push('/item/s1');
+    return () => router.push(left);
+  }
+
+  it('still goes back to the result after giving the field for a while', async () => {
+    const back = await comeBack();
+    let answer: (items: object[]) => void = () => {};
+    catalog.search.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    await back();
+    await vi.advanceTimersByTimeAsync(2500);
+    expect(document.activeElement).toBe(input());
+    answer([]);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(focusedKey()).toBe('result:s1');
+    expect(titles()).toEqual([t('search.tabs.shows')]);
+  });
+
+  it('still goes back to the result after a failure', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const back = await comeBack();
+    catalog.search.mockRejectedValueOnce(new Error('500'));
+    await back();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(document.activeElement).toBe(input());
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(focusedKey()).toBe('result:s1');
+  });
+
+  it('leaves the focus in the field once something else is typed', async () => {
+    const back = await comeBack();
+    catalog.search.mockReturnValueOnce(new Promise(() => {}));
+    await back();
+    await vi.advanceTimersByTimeAsync(2500);
+    await type('ts');
+    expect(titles().length).toBeGreaterThan(0);
+    expect(document.activeElement).toBe(input());
+  });
+
+  it('goes to the results with the search key of the keyboard, without waiting', async () => {
+    const router = await open('/search');
+    const push = vi.spyOn(router, 'push');
+    await type('zz');
+    await press('Enter');
+    expect(document.activeElement).toBe(input());
+    input().value = 't';
+    input().dispatchEvent(new Event('input'));
+    await press('Enter');
+    expect(focusedKey()).toBe('result:m1');
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('opens the actions of a result when OK is held', async () => {
+    await open('/search');
+    await type('t');
+    document.querySelector('[data-focus-key="result:m1"]')!.dispatchEvent(new CustomEvent('tv-hold'));
+    await flushPromises();
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(t('tv.details'));
   });
 
   it('gives the field back when the search takes too long', async () => {
@@ -146,10 +217,21 @@ describe('search on television', () => {
     expect(titles()).toHaveLength(3);
   });
 
+  it('does not say that nothing was found for a text not searched yet', async () => {
+    await open('/search');
+    let late: (items: object[]) => void = () => {};
+    catalog.search.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockReturnValueOnce(new Promise((resolve) => { late = resolve; }));
+    await type('a');
+    input().value = 'ab';
+    input().dispatchEvent(new Event('input'));
+    late([]);
+    await flushPromises();
+    expect(document.body.textContent).toContain(t('search.searching'));
+  });
+
   it('says that nothing was found, or that it failed', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     await open('/search');
-    catalog.search.mockResolvedValueOnce([]);
     await type('zz');
     expect(document.body.textContent).toContain(t('search.noResults', { query: 'zz' }));
     catalog.search.mockRejectedValueOnce(new Error('500'));
@@ -164,6 +246,29 @@ describe('person on television', () => {
     expect(document.querySelector('h1')?.textContent).toBe('Ann');
     expect(titles()).toEqual([t('search.tabs.movies'), t('search.tabs.shows')]);
     expect(focusedKey()).toBe('title:m1');
+  });
+
+  it('shows the titles of a person the server knows nothing about', async () => {
+    catalog.person.mockResolvedValueOnce(null);
+    await open('/person/ann');
+    expect(focusedKey()).toBe('title:m1');
+  });
+
+  it('keeps the focus in the page of a person without titles', async () => {
+    catalog.filmography.mockResolvedValueOnce([]);
+    await open('/person/ann');
+    expect(document.activeElement?.textContent?.trim()).toBe(t('person.empty'));
+  });
+
+  it('comes back to the title it was left on', async () => {
+    const router = await open('/person/ann');
+    window.history.replaceState({ position: 1, current: '/person/ann', forward: '/item/s1' }, '');
+    await press('ArrowDown');
+    expect(focusedKey()).toBe('title:s1');
+    await router.push('/item/s1');
+    await router.push('/person/ann');
+    await flushPromises();
+    expect(focusedKey()).toBe('title:s1');
   });
 
   it('offers to try again when it cannot load', async () => {

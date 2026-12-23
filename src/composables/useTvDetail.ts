@@ -105,7 +105,8 @@ export function useTvDetail(id: string) {
       nextEpisode(media.id).catch(() => nextUp.value),
     ]));
     if (!fresh) return;
-    media.user = fresh[0].user;
+    // Same object, and its own favorite: it can be changing at the same time.
+    Object.assign(media.user, { ...fresh[0].user, favorite: media.user.favorite });
     [, seasons.value, nextUp.value] = fresh;
   }
 

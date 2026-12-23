@@ -526,6 +526,7 @@
     "audio": "Audio : {list}",
     "subtitles": "Sous-titres : {list}",
     "searchPlaceholder": "Rechercher des films et des séries…",
-    "series": "Série"
+    "series": "Série",
+    "holdHint": "Maintenir OK : plus d'options"
   }
 }

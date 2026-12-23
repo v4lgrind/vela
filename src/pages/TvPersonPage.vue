@@ -1,7 +1,8 @@
 <template>
-  <div class="h-dvh scroll-pt-12 overflow-y-auto overflow-x-hidden bg-background pb-12 text-text-primary scrollbar-hide">
-    <template v-if="person">
-      <header class="flex gap-7 pb-7 pl-7 pr-12 pt-11">
+  <!-- Scroll padding, the height of the header: it stays in view on the first row, then the row above does. -->
+  <div class="h-dvh scroll-pt-[300px] overflow-y-auto overflow-x-hidden bg-background pb-12 text-text-primary scrollbar-hide">
+    <template v-if="person || titles.length">
+      <header v-if="person" class="flex gap-7 pb-7 pl-7 pr-12 pt-11">
         <LazyImg :src="imageUrl(person.images.poster, { width: 128, height: 192 })" alt="" kind="person" class="h-48 w-32 shrink-0 rounded-[10px] object-cover object-top" />
         <div class="min-w-0 max-w-[600px]">
           <h1 class="line-clamp-2 text-[38px] font-bold leading-[1.1] text-text-heading">{{ person.title }}</h1>
@@ -9,13 +10,16 @@
           <TvSummary v-if="person.overview" class="mt-1.5" :title="person.title" :text="person.overview" />
         </div>
       </header>
-      <div v-if="rows.length" data-tv-start>
+      <div v-if="rows.length" data-tv-start :class="!person && 'pt-11'">
         <TvRow v-for="row in rows" :key="row.kind" :title="t(row.label)">
           <TvCard v-for="item in row.items" :key="item.id" :item="item" :title="item.title" captioned :data-focus-key="`title:${item.id}`"
             @click="router.push(itemRoute(item))" @tv-hold="hold(item)" />
         </TvRow>
       </div>
-      <p v-else class="pl-7 text-xl text-text-body">{{ t('person.empty') }}</p>
+      <!-- Focusable: without anything to select, the menu would open. -->
+      <div v-else data-tv-row data-tv-start class="px-5">
+        <p tabindex="0" class="m-0 w-max px-2 py-1 text-xl text-text-body">{{ t('person.empty') }}</p>
+      </div>
     </template>
 
     <TvMessage v-else-if="failed" :message="t(isOffline ? 'tv.offline' : 'detail.loadError')" @retry="load" />
@@ -72,7 +76,7 @@ async function load() {
   try {
     const { catalog } = backend.value;
     [person.value, titles.value] = await Promise.all([catalog.person(props.id), catalog.filmography(props.id)]);
-    failed.value = !person.value;
+    failed.value = !person.value && !titles.value.length;
   } catch (e) {
     logger.error('[TV] Person not loaded:', e);
     failed.value = true;

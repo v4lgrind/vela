@@ -40,6 +40,21 @@ describe('useRetryWhileFailed', () => {
     expect(retry).toHaveBeenCalledTimes(2);
   });
 
+  it('lets a slow retry finish, unless the app comes back', async () => {
+    const { failed, retry } = setup();
+    let answer: () => void = () => {};
+    retry.mockImplementation(() => new Promise<void>((resolve) => { answer = resolve; }));
+    failed.value = true;
+    await nextTick();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(retry).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new Event('online'));
+    expect(retry).toHaveBeenCalledTimes(2);
+    answer();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(retry).toHaveBeenCalledTimes(3);
+  });
+
   it('stops when its scope is disposed', async () => {
     const { failed, retry, scope } = setup();
     failed.value = true;

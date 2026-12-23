@@ -25,7 +25,7 @@
         </div>
       </header>
 
-      <section v-if="seasons.length" class="relative mt-7">
+      <section v-if="seasons.length" class="relative mt-7" @focusout="focusedId = null">
         <h2 class="sr-only">{{ t('detail.seasons') }}</h2>
         <!-- The episodes follow the arrows, without OK. -->
         <div data-tv-row class="flex scroll-pl-7 gap-3 overflow-x-auto pl-7 pr-12 scrollbar-hide">
@@ -53,8 +53,15 @@
           <p v-else-if="!episodes.length" class="m-0 h-[152px] text-base text-text-muted">{{ t('detail.noEpisodes') }}</p>
           <TvCard v-for="episode in episodes" :key="episode.id" :item="episode" wide still :title="numbered(episode)"
             :subtitle="remainingTime(episode) || duration(episode)" :data-focus-key="`episode:${episode.id}`"
-            :data-tv-current="episode.id === currentEpisode?.id ? '' : undefined" @click="router.push(resumeRoute(episode))" @tv-hold="hold(episode)" />
+            :data-tv-current="episode.id === currentEpisode?.id ? '' : undefined" @focus="focusedId = episode.id" @click="router.push(resumeRoute(episode))" @tv-hold="hold(episode)" />
         </TvRow>
+        <!-- Its place is kept: the rows below do not move when the focus comes and goes. -->
+        <div class="h-[118px] pl-7 pr-12">
+          <div v-if="focusedEpisode" data-about class="w-[620px]">
+            <p v-if="focusedEpisode.overview" class="mb-1.5 line-clamp-3 text-base leading-[1.42] text-text-body">{{ focusedEpisode.overview }}</p>
+            <p class="text-[15px] font-medium text-text-muted">{{ t('tv.holdHint') }}</p>
+          </div>
+        </div>
       </section>
 
       <div class="relative" :class="!seasons.length && 'mt-9'">
@@ -80,7 +87,7 @@
 
 <script setup lang="ts">
 import { Check, Heart, ListVideo, Play, RotateCcw } from 'lucide-vue-next';
-import { computed, onBeforeUnmount, type Component } from 'vue';
+import { computed, onBeforeUnmount, ref, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
@@ -235,6 +242,10 @@ async function change(what: string, request: () => Promise<void>, message: strin
 }
 
 // ── Seasons ──────────────────────────────────────────────────────────────────
+
+/** The episode the arrows are on: its summary shows below the row. */
+const focusedId = ref<string | null>(null);
+const focusedEpisode = computed(() => episodes.value.find(({ id }) => id === focusedId.value));
 
 const duration = ({ durationMs }: Episode) => (durationMs && durationMs >= 60_000 ? formatDuration(Math.floor(durationMs / 1000)) : '');
 const numbered = ({ episodeNumber, title }: Episode) => (episodeNumber == null ? title : `${episodeNumber}. ${title}`);

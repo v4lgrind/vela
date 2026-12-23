@@ -107,7 +107,7 @@ Mockup: `design-mockups/tv/1-screens.html`, screens Bibliothèque, Fiche film, F
    - Rows: cast, similar titles. No cast-to-TV, download or media info button.
    - Loading, error and offline states each keep something focusable.
    - Check: component tests; emulator captures in English and French.
-4. **Series page.** Three levels: actions, seasons, episodes. Opens on the season of the next episode. The season follows the arrows after 300 ms, without OK, like the other filters.
+4. **Series page.** Three levels: actions, seasons, episodes. Opens on the season of the next episode. The season follows the arrows after 300 ms, without OK, like the other filters. The summary of the episode under the focus shows below the row, with "Hold OK for more options" (held OK leads to its page).
    - Season links (home, search, history) open the series page on that season.
    - Check: component tests; a season left while loading never shows its episodes under another one.
 5. **Search and person page.** One row per type (movies, series, episodes), filters following the arrows. Music is neither shown nor requested. Person page: photo, biography, titles as posters.

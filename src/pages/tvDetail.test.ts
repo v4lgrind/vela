@@ -267,6 +267,34 @@ describe('series on television', () => {
     expect(key('watched').textContent?.trim()).toBe(t('detail.markAllWatchedShort'));
   });
 
+  it('keeps a favorite set while the series is read again', async () => {
+    await open('show');
+    let answer: (item: object) => void = () => {};
+    catalog.item.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    key('watched').click();
+    await flushPromises();
+    key('favorite').click();
+    await flushPromises();
+    answer(media('show', 'series', { user: { played: true, favorite: false } }));
+    await flushPromises();
+    expect(key('favorite').getAttribute('aria-pressed')).toBe('true');
+    expect(key('watched').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('shows the summary of the episode the arrows are on', async () => {
+    catalog.episodes.mockImplementationOnce(async (id: string) => [1, 2].map((n) => episode(Number(id.slice(1)), n, { overview: `Story ${id}-${n}` })));
+    await open('s1');
+    const about = () => document.querySelector('[data-about]')?.textContent;
+    expect(about()).toBeUndefined();
+    await press('ArrowDown', 'ArrowDown');
+    expect(about()).toContain('Story s1-1');
+    expect(about()).toContain(t('tv.holdHint'));
+    await press('ArrowRight');
+    expect(about()).toContain('Story s1-2');
+    await press('ArrowUp');
+    expect(about()).toBeUndefined();
+  });
+
   it('does not start with the specials when all is watched', async () => {
     catalog.seasons.mockResolvedValueOnce([{ ...season(3), seasonNumber: 0 }, season(1)]);
     catalog.nextEpisode.mockResolvedValueOnce(null);

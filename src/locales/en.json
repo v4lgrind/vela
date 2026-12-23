@@ -526,6 +526,7 @@
     "audio": "Audio: {list}",
     "subtitles": "Subtitles: {list}",
     "searchPlaceholder": "Search movies and series…",
-    "series": "Series"
+    "series": "Series",
+    "holdHint": "Hold OK for more options"
   }
 }

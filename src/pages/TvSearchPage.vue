@@ -2,10 +2,11 @@
   <div class="flex h-dvh flex-col bg-background pt-7 text-text-primary">
     <div class="shrink-0 pl-7 pr-12">
       <div data-tv-row>
-        <label data-tv-field class="flex h-[52px] items-center gap-3 rounded-[10px] bg-surface-raised px-5">
+        <label data-tv-field :data-tv-passing="untouched ? '' : undefined" class="flex h-[52px] items-center gap-3 rounded-[10px] bg-surface-raised px-5">
           <Search class="size-5 shrink-0 text-text-muted" :stroke-width="2" aria-hidden="true" />
-          <input v-model="term" type="search" :disabled="!restored" enterkeyhint="search" :aria-label="t('nav.search')" :placeholder="t('tv.searchPlaceholder')"
-            class="min-w-0 flex-1 bg-transparent text-lg font-medium text-text-heading outline-none placeholder:text-text-muted [&::-webkit-search-cancel-button]:hidden" @input="onInput" />
+          <!-- Not `v-model`: it waits for the end of a word, which the keyboard of the television only gives when it closes. -->
+          <input ref="field" :value="term" type="search" :disabled="!restored" enterkeyhint="search" :aria-label="t('nav.search')" :placeholder="t('tv.searchPlaceholder')"
+            class="min-w-0 flex-1 bg-transparent text-lg font-medium text-text-heading outline-none placeholder:text-text-muted [&::-webkit-search-cancel-button]:hidden" @input="onInput" @keydown="untouched = false" @keydown.enter.prevent="submit" />
         </label>
       </div>
       <!-- They follow the arrows, without OK. -->
@@ -33,7 +34,7 @@
 
 <script setup lang="ts">
 import { Search } from 'lucide-vue-next';
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
@@ -58,7 +59,8 @@ const KINDS = [
   { kind: 'episode', label: 'search.tabs.episodes' },
 ] as const;
 type Filter = 'all' | (typeof KINDS)[number]['kind'];
-const SEARCH_LIMIT = 200;
+/** For each kind: together, the episodes could leave no room for the rest. */
+const SEARCH_LIMIT = 60;
 const TYPING_PAUSE = 300;
 
 const { t } = useI18n();
@@ -69,16 +71,20 @@ const offlineStore = useOfflineStore();
 const isOffline = computed(() => !offlineStore.isFullyOnline);
 
 const term = ref(String(route.query.q ?? ''));
+const field = ref<HTMLInputElement | null>(null);
+/** Back from a result, nothing done here yet: the focus only waits in the field until the result is there. */
+const untouched = ref(Boolean(term.value.trim()));
 const results = ref<MediaItem[]>([]);
 const searching = ref(false);
 const failed = ref(false);
-const filter = ref<Filter>('all');
+const filter = ref<Filter>(KINDS.find(({ kind }) => kind === route.query.kind)?.kind ?? 'all');
 
 const rows = computed(() => KINDS.map((row) => ({ ...row, items: results.value.filter(({ kind }) => kind === row.kind) })).filter(({ items }) => items.length));
 const shownRows = computed(() => rows.value.filter(({ kind }) => filter.value === 'all' || filter.value === kind));
+const isCut = (items: MediaItem[]) => items.length >= SEARCH_LIMIT;
 const filters = computed(() => [
-  { kind: 'all' as const, label: 'search.tabs.all', count: results.value.length },
-  ...rows.value.map(({ kind, label, items }) => ({ kind, label, count: items.length })),
+  { kind: 'all' as const, label: 'search.tabs.all', count: `${results.value.length}${rows.value.some(({ items }) => isCut(items)) ? '+' : ''}` },
+  ...rows.value.map(({ kind, label, items }) => ({ kind, label, count: `${items.length}${isCut(items) ? '+' : ''}` })),
 ]);
 const message = computed(() => {
   if (failed.value) return t(isOffline.value ? 'tv.offline' : 'search.failed');
@@ -100,23 +106,49 @@ async function search() {
   }
   searching.value = true;
   // Never rejects: a late failure must not hide newer results.
-  const found = await requests(backend.value.catalog.search({ term: query, limit: SEARCH_LIMIT, kinds: KINDS.map(({ kind }) => kind) })
-    .catch((e) => { logger.error('[TV] Search failed:', e); return null; }));
+  const found = await requests(Promise.all(KINDS.map(({ kind }) => backend.value.catalog.search({ term: query, limit: SEARCH_LIMIT, kinds: [kind] })))
+    .then((lists) => lists.flat(), (e) => { logger.error('[TV] Search failed:', e); return null; }));
   if (found === undefined) return;
   searching.value = false;
   failed.value = found === null;
   results.value = found ?? [];
-  if (!rows.value.some(({ kind }) => kind === filter.value)) filter.value = 'all';
+  if (found && !rows.value.some(({ kind }) => kind === filter.value)) filter.value = 'all';
+  if (untouched.value && found?.length) {
+    untouched.value = false;
+    // `useTvFocusRestore` then finds the result.
+    field.value?.blur();
+  }
 }
+
+/** The text and the filter: Back shows the same results again. */
+function saveQuery() {
+  const q = term.value.trim();
+  void router.replace({ name: 'search', query: { ...(q && { q }), ...(filter.value !== 'all' && { kind: filter.value }) } });
+}
+watch(filter, saveQuery);
 
 let typing: ReturnType<typeof setTimeout> | undefined;
 function onInput() {
+  untouched.value = false;
+  // The keyboard also says so when it closes.
+  if (field.value!.value === term.value) return;
+  term.value = field.value!.value;
   clearTimeout(typing);
+  requests.cancel();
   // « No results » would show for a moment, about what is not searched yet.
   searching.value = true;
   typing = setTimeout(search, TYPING_PAUSE);
-  const q = term.value.trim();
-  void router.replace({ name: 'search', query: q ? { q } : {} });
+  saveQuery();
+}
+/** The search key of the keyboard, OK on the field does not send it: on to the results, which also closes the keyboard. */
+async function submit() {
+  if (searching.value) {
+    clearTimeout(typing);
+    await search();
+    await nextTick();
+  }
+  if (searching.value || document.activeElement !== field.value) return;
+  document.querySelector<HTMLElement>('[data-focus-key^="result:"]')?.focus();
 }
 onBeforeUnmount(() => {
   clearTimeout(typing);

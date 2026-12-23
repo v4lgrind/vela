@@ -17,7 +17,7 @@
                                 class="size-11 rounded-full bg-black/40 backdrop-blur-md text-white flex items-center justify-center active:scale-95 transition cursor-pointer">
                                 <ChevronLeft class="size-5" />
                             </button>
-                            <div class="ml-auto flex gap-2">
+                            <div class="flex gap-2">
                                 <button v-if="isPlayable(item) && castState !== 'NO_DEVICES_AVAILABLE'" @click="castItem"
                                     :aria-label="castState === 'CONNECTED' ? t('detail.casting') : t('detail.castToTv')"
                                     class="size-11 rounded-full backdrop-blur-md flex items-center justify-center active:scale-95 transition cursor-pointer"
@@ -661,7 +661,6 @@ const { toggle: toggleSongFavorite } = useSongFavorite();
 const { showError } = toast;
 
 const loading = ref(true);
-// Television: no downloads, and the remote has its own Back button.
 const overviewExpanded = ref(false);
 const error = ref<string | null>(null);
 const item = ref<MediaItem | null>(null);

@@ -18,7 +18,8 @@ const currentPath = () => (historyState().current ?? '').split('?')[0];
 
 function save(e: FocusEvent) {
   const el = e.target as HTMLElement;
-  const place = isStopgap(el) ? null : placeOf(el);
+  // « Try again » stands in for the page: once it is there, the element it was left on still counts.
+  const place = isStopgap(el) || el.closest('[data-tv-passing]') ? null : placeOf(el);
   if (place) places.set(historyState().position ?? 0, { ...place, path: currentPath() });
 }
 

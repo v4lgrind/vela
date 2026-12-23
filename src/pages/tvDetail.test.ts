@@ -30,7 +30,7 @@ const items: Record<string, () => object> = {
 };
 const catalog = {
   item: vi.fn(async (id: string) => items[id]()),
-  seasons: vi.fn(async () => [season(1), season(2), season(3)]),
+  seasons: vi.fn(async (): Promise<object[]> => [season(1), season(2), season(3)]),
   episodes: vi.fn(async (id: string) => [1, 2, 3].map((n) => episode(Number(id.slice(1)), n))),
   nextEpisode: vi.fn(async (): Promise<object | null> => episode(2, 2)),
   similar: vi.fn(async () => [media('other', 'movie')]),
@@ -113,6 +113,41 @@ describe('movie on television', () => {
     await flushPromises();
     expect(showError).toHaveBeenCalledWith(t('detail.watchedFailed'));
     expect(key('watched').getAttribute('aria-pressed')).toBe('false');
+    expect(focusedKey()).toBe('play');
+  });
+
+  it('does not wait for one change to make another, but never doubles one', async () => {
+    await open('film');
+    backend.userData.setPlayed.mockReturnValueOnce(new Promise(() => {}));
+    key('watched').click();
+    key('watched').click();
+    key('favorite').click();
+    await flushPromises();
+    expect(backend.userData.setPlayed).toHaveBeenCalledTimes(1);
+    expect(backend.userData.setFavorite).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves out what the server or the connection does not allow', async () => {
+    backend.capabilities.favorites = false;
+    await open('film');
+    expect(key('favorite')).toBeNull();
+    expect(key('watched')).not.toBeNull();
+    backend.capabilities.favorites = true;
+    offline.isFullyOnline = false;
+    await flushPromises();
+    expect(key('favorite') ?? key('watched')).toBeNull();
+  });
+
+  it('opens a summary that is cut', async () => {
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(200);
+    items.long = () => media('long', 'movie', { overview: 'A very long story.' });
+    await open('long');
+    expect(focusedKey()).toBe('play');
+    await press('ArrowUp');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe(t('tv.overview'));
+    await ok();
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('A very long story.');
+    vi.restoreAllMocks();
   });
 
   it('offers to try again when it cannot load', async () => {
@@ -192,12 +227,63 @@ describe('series on television', () => {
     expect(key('play').textContent?.trim()).toBe(t('detail.playEpisode', { code: 'S2E3' }));
   });
 
-  it('says so when a season cannot be loaded', async () => {
+  it('offers to try again when a season cannot be loaded, and keeps the focus there', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     await open('s1');
-    catalog.episodes.mockRejectedValueOnce(new Error('500'));
-    key('season:s2').click();
+    let fail: (e: Error) => void = () => {};
+    catalog.episodes.mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+    await press('ArrowDown', 'ArrowRight', 'ArrowDown');
+    await vi.waitFor(() => expect(focusedKey()).toBe('loading'));
+    fail(new Error('500'));
+    await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(t('tv.retry')));
+    expect(document.body.textContent).not.toContain(t('detail.noEpisodes'));
+    await ok();
+    await vi.waitFor(() => expect(focusedKey()).toBe('episode:s2e2'));
+  });
+
+  it('does not load twice at once: the season chosen meanwhile stays', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    catalog.item.mockRejectedValueOnce(new Error('500'));
+    await open('show');
+    catalog.item.mockClear();
+    await ok();
+    window.dispatchEvent(new Event('online'));
     await flushPromises();
-    expect(showError).toHaveBeenCalledWith(t('detail.loadError'));
+    expect(catalog.item).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the state of the series again after a change to one of its episodes', async () => {
+    items.show = () => media('show', 'series', { user: { played: true, favorite: false } });
+    const { wrapper } = await open('show');
+    expect(key('watched').textContent?.trim()).toBe(t('detail.allWatched'));
+    items.show = () => media('show', 'series');
+    await wrapper.get('[data-focus-key="season:s2"]').trigger('tv-hold');
+    await flushPromises();
+    const labels = [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')];
+    expect(labels.map((b) => b.textContent!.trim())).not.toContain(t('tv.details'));
+    labels.find((b) => b.textContent!.trim() === t('common.markWatched'))!.click();
+    await flushPromises();
+    expect(backend.userData.setPlayed).toHaveBeenCalledWith('s2', true);
+    expect(key('watched').textContent?.trim()).toBe(t('detail.markAllWatchedShort'));
+  });
+
+  it('does not start with the specials when all is watched', async () => {
+    catalog.seasons.mockResolvedValueOnce([{ ...season(3), seasonNumber: 0 }, season(1)]);
+    catalog.nextEpisode.mockResolvedValueOnce(null);
+    await open('show');
+    expect(episodes()[0]).toBe('episode:s1e1');
+  });
+
+  it('still comes back to the episode after a failure', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const first = await open('s1');
+    await press('ArrowDown', 'ArrowDown', 'ArrowRight');
+    expect(focusedKey()).toBe('episode:s1e2');
+    first.wrapper.unmount();
+    window.history.replaceState({ ...window.history.state, forward: '/play/s1e2' }, '');
+    catalog.item.mockRejectedValueOnce(new Error('500'));
+    await open('s1');
+    await ok();
+    await vi.waitFor(() => expect(focusedKey()).toBe('episode:s1e2'));
   });
 });

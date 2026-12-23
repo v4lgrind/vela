@@ -522,10 +522,10 @@
     "offline": "No connection. Vela reloads when the network is back.",
     "details": "Details",
     "favorite": "Favorite",
-    "allEpisodes": "All episodes",
     "overview": "Read the full summary",
     "audio": "Audio: {list}",
     "subtitles": "Subtitles: {list}",
-    "searchPlaceholder": "Search movies and series…"
+    "searchPlaceholder": "Search movies and series…",
+    "series": "Series"
   }
 }

@@ -15,9 +15,9 @@
           <TvSummary v-if="item.overview" class="mt-1.5" :title="item.title" :text="item.overview" />
           <p v-if="streams" class="mt-1.5 truncate text-[15px] font-medium text-text-muted">{{ streams }}</p>
         </div>
-        <div data-tv-row data-tv-start class="mt-5 flex w-max gap-3">
+        <div data-tv-row data-tv-start class="mt-5 flex flex-wrap gap-2.5">
           <button v-for="action in actions" :key="action.key" type="button" data-tv-button :data-focus-key="action.key" :aria-pressed="action.on"
-            class="flex h-11 scroll-mt-[500px]! items-center gap-2.5 rounded-[10px] bg-surface-raised px-5 text-base font-semibold"
+            class="flex h-11 scroll-mt-[500px]! items-center gap-2 rounded-[10px] bg-surface-raised px-4 text-base font-semibold"
             :class="action.on ? 'text-accent-purple' : 'text-text-heading'" @click="action.run()">
             <component :is="action.icon" class="size-5 shrink-0" :class="action.filled && 'fill-current'" :stroke-width="1.8" aria-hidden="true" />
             {{ action.label }}
@@ -42,6 +42,14 @@
             class="group/card h-[152px] shrink-0">
             <Skeleton class="h-[104px] w-[184px] rounded-[10px] outline-offset-3 outline-text-heading group-focus/card:outline-4" />
           </button>
+          <!-- Same key as while loading: the focus stays there. -->
+          <div v-else-if="seasonFailed" class="flex h-[152px] flex-col items-start gap-4">
+            <p class="m-0 text-base text-text-body">{{ t('library.loadError') }}</p>
+            <button type="button" data-tv-button data-focus-key="loading" class="h-11 rounded-[10px] bg-surface-raised px-5 text-base font-semibold text-text-heading"
+              @click="seasonTabs.refresh()">
+              {{ t('tv.retry') }}
+            </button>
+          </div>
           <p v-else-if="!episodes.length" class="m-0 h-[152px] text-base text-text-muted">{{ t('detail.noEpisodes') }}</p>
           <TvCard v-for="episode in episodes" :key="episode.id" :item="episode" wide still :title="numbered(episode)"
             :subtitle="remainingTime(episode) || duration(episode)" :data-focus-key="`episode:${episode.id}`"
@@ -115,17 +123,17 @@ const offlineStore = useOfflineStore();
 const { showError } = useToast();
 
 const isOffline = computed(() => !offlineStore.isFullyOnline);
-const { item, seasons, seasonTabs, nextUp, currentEpisode, similar, loading, failed, load, refreshProgress } =
-  useTvDetail(props.id, () => showError(t('detail.loadError')));
+const { item, seasons, seasonTabs, seasonFailed, nextUp, currentEpisode, similar, loading, failed, load, refreshProgress } = useTvDetail(props.id);
 const episodes = seasonTabs.episodes;
 void load();
 useRetryWhileFailed(failed, load);
+useRetryWhileFailed(seasonFailed, seasonTabs.refresh);
 useTvFocusRestore(computed(() => !loading.value));
 
 const { held, hold, setWatched: markWatched, setFavorite } = useTvItemActions();
 async function setWatched(media: MediaItem, played: boolean) {
   await markWatched(media, played);
-  await refreshProgress();
+  void refreshProgress();
 }
 
 // ── Header ───────────────────────────────────────────────────────────────────
@@ -171,6 +179,7 @@ function playActions(media: MediaItem): Action[] {
     const label = t(episode.user.resumePositionMs ? 'detail.resumeEpisode' : 'detail.playEpisode', { code });
     return [{ key: 'play', label, icon: Play, filled: true, run: () => router.push(resumeRoute(episode)) }];
   }
+  if (media.kind !== 'movie' && media.kind !== 'episode') return [];
   const started = fromStartAvailable(media.kind, media.user.resumePositionMs ?? 0);
   return [
     { key: 'play', label: started ? resumeLabel(media) : t('common.play'), icon: Play, filled: true, run: () => router.push(resumeRoute(media)) },
@@ -184,7 +193,7 @@ function favoriteAction(media: MediaItem): Action[] {
   const { favorite } = media.user;
   return [{
     key: 'favorite', label: t('tv.favorite'), icon: Heart, on: favorite, filled: favorite,
-    run: () => change(() => setFavorite(media, !favorite), 'audio.favoriteFailed'),
+    run: () => change('favorite', () => setFavorite(media, !favorite), 'audio.favoriteFailed'),
   }];
 }
 
@@ -195,7 +204,7 @@ function watchedAction(media: MediaItem): Action {
     ? ['detail.allWatched', 'detail.markAllWatchedShort'] : ['library.table.watched', 'detail.markWatchedShort'];
   return {
     key: 'watched', label: t(played ? on : off), icon: Check, on: played,
-    run: () => change(() => setWatched(media, !played), 'detail.watchedFailed'),
+    run: () => change('watched', () => setWatched(media, !played), 'detail.watchedFailed'),
   };
 }
 
@@ -205,24 +214,23 @@ const actions = computed<Action[]>(() => {
   const { seasonId, seriesId } = media.kind === 'episode' ? media : {};
   return [
     ...playActions(media),
-    ...(seriesId ? [{ key: 'series', label: t('tv.allEpisodes'), icon: ListVideo, run: () => openItem(seasonId ?? seriesId) }] : []),
-    ...favoriteAction(media),
-    watchedAction(media),
+    ...(seriesId ? [{ key: 'series', label: t('tv.series'), icon: ListVideo, run: () => openItem(seasonId ?? seriesId) }] : []),
+    ...(isOffline.value ? [] : [...favoriteAction(media), watchedAction(media)]),
   ];
 });
 
-/** One request at a time: OK pressed twice would undo what it has not done yet. */
-let changing = false;
-async function change(request: () => Promise<void>, message: string) {
-  if (changing) return;
-  changing = true;
+/** One request at a time for each: OK pressed twice would undo what it has not done yet. */
+const changing = new Set<string>();
+async function change(what: string, request: () => Promise<void>, message: string) {
+  if (changing.has(what)) return;
+  changing.add(what);
   try {
     await request();
   } catch (e) {
     logger.error('[TV] Action failed:', e);
     showError(t(message));
   } finally {
-    changing = false;
+    changing.delete(what);
   }
 }
 

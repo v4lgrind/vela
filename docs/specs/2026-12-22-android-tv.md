@@ -16,7 +16,7 @@
 | Menu | Left, icons only, opens with labels when focus enters it. The page follows the arrows after 300 ms, without OK; right enters it. One visit of the menu is one step for Back. |
 | Home | A: the top shows the focused title (image, title, facts, summary) after a short pause; rows scroll below. |
 | Filters | Search and log filters apply as soon as the arrows reach them; the grid or list switch after 300 ms, to go past it freely. |
-| OK | Plays directly in Continue watching and Next up, and on any episode; opens the detail page elsewhere. |
+| OK | Plays directly in Continue watching and Next up, on an episode of a series page and on an episode found by the search; opens the detail page elsewhere. |
 | Long OK | Actions: details, play from start, mark watched, favorite. |
 | Player | Same native player, separate TV controls. Hidden controls: left/right skips 10 s, held = fast scrub with preview, OK pauses, up/down shows the controls. Tracks open in a right-hand panel. |
 | End of episode | Next episode after a 10 s countdown. OK starts it now, Back cancels. TV only, can be turned off. |

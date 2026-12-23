@@ -161,11 +161,10 @@
         <MusicContextMenu v-for="item in items" :key="item.id" :target="item.kind === 'album' ? albumTarget(item) : undefined">
         <li class="group select-none">
           <!-- Poster with overlay -->
-          <div data-tv-frame class="relative w-full rounded-xl overflow-hidden bg-surface-raised"
+          <div class="relative w-full rounded-xl overflow-hidden bg-surface-raised"
             :class="isSquare(item) ? 'aspect-square' : 'aspect-[2/3]'">
             <router-link
               :to="itemRoute(item)"
-              v-bind="tvItem(item.id)"
               class="block w-full h-full">
               <LazyImg :src="itemImageUrl(item)" :alt="item.title" :kind="item.kind"
                 class="w-full h-full object-cover block" />

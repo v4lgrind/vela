@@ -1,8 +1,9 @@
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, toRaw, watch } from 'vue';
 
 import type { Episode, MediaItem, Season } from '@/domain';
 import { nextEpisodeOf } from '@/utils/detailMeta';
 import { initialSeasonId } from '@/utils/detailView';
+import { latestOnly } from '@/utils/latestOnly';
 import { logger } from '@/utils/logger';
 
 import { useBackend } from './useBackend';
@@ -11,7 +12,7 @@ import { useSeasonTabs } from './useSeasonTabs';
 const entry = () => (window.history.state ?? {}) as { forward?: string | null; season?: string };
 
 /** Television: a movie, an episode, or a series with its seasons. A season is shown on the page of its series. */
-export function useTvDetail(id: string, onSeasonError: () => void) {
+export function useTvDetail(id: string) {
   const backend = useBackend();
   const item = ref<MediaItem | null>(null);
   const seasons = ref<Season[]>([]);
@@ -19,6 +20,8 @@ export function useTvDetail(id: string, onSeasonError: () => void) {
   const similar = ref<MediaItem[]>([]);
   const loading = ref(true);
   const failed = ref(false);
+  /** Shown in place of the episodes that could not be loaded, until they are there. */
+  const notLoaded: Episode[] = [];
   let left = false;
   onBeforeUnmount(() => { left = true; });
 
@@ -27,15 +30,17 @@ export function useTvDetail(id: string, onSeasonError: () => void) {
       return await backend.value.catalog.episodes(seasonId);
     } catch (e) {
       logger.error('[TV] Episodes not loaded:', e);
-      onSeasonError();
       // A refresh keeps what is shown.
-      return seasonId === seasonTabs.loadedId.value ? seasonTabs.episodes.value : [];
+      return seasonId === seasonTabs.loadedId.value ? seasonTabs.episodes.value : notLoaded;
     }
   });
   // Back from an episode or from the player: the same season again. The page may be gone already.
   watch(seasonTabs.openId, (season) => {
     if (season && !left) window.history.replaceState({ ...window.history.state, season }, '');
   }, { flush: 'sync' });
+
+  /** The season on screen could not be loaded: `seasonTabs.refresh` tries again. */
+  const seasonFailed = computed(() => toRaw(seasonTabs.episodes.value) === notLoaded);
 
   /** The episode to watch in the season on screen. */
   const currentEpisode = computed(() => {
@@ -51,7 +56,9 @@ export function useTvDetail(id: string, onSeasonError: () => void) {
       nextEpisode(seriesId).catch(() => null),
     ]);
     const isKnown = seasons.value.some((season) => season.id === asked);
-    const first = isKnown ? asked : initialSeasonId(seasons.value, nextUp.value);
+    // All watched: not the specials, even when the server puts them first.
+    const regular = seasons.value.filter((season) => season.seasonNumber !== 0);
+    const first = isKnown ? asked : initialSeasonId(nextUp.value || !regular.length ? seasons.value : regular, nextUp.value);
     if (first && !left) await seasonTabs.open(first);
   }
 
@@ -60,7 +67,11 @@ export function useTvDetail(id: string, onSeasonError: () => void) {
     similar.value = await backend.value.catalog.similar(media.id).catch(() => []);
   }
 
+  let busy = false;
   async function load() {
+    // « Try again » and the automatic retry can come while the server is slow to answer.
+    if (busy) return;
+    busy = true;
     const { forward, season } = entry();
     try {
       let media = await backend.value.catalog.item(id);
@@ -76,22 +87,27 @@ export function useTvDetail(id: string, onSeasonError: () => void) {
       logger.error('[TV] Details not loaded:', e);
       failed.value = true;
     } finally {
+      busy = false;
       loading.value = false;
     }
   }
+
+  const progress = latestOnly();
 
   /** Something was marked as watched: the marks and the episode to watch next. */
   async function refreshProgress() {
     const media = item.value;
     if (media?.kind !== 'series') return;
-    const [list, next] = await Promise.all([
+    void seasonTabs.refresh();
+    const fresh = await progress(Promise.all([
+      backend.value.catalog.item(media.id).catch(() => media),
       backend.value.catalog.seasons(media.id).catch(() => seasons.value),
       nextEpisode(media.id).catch(() => nextUp.value),
-      seasonTabs.refresh(),
-    ]);
-    seasons.value = list;
-    nextUp.value = next;
+    ]));
+    if (!fresh) return;
+    media.user = fresh[0].user;
+    [, seasons.value, nextUp.value] = fresh;
   }
 
-  return { item, seasons, seasonTabs, nextUp, currentEpisode, similar, loading, failed, load, refreshProgress };
+  return { item, seasons, seasonTabs, seasonFailed, nextUp, currentEpisode, similar, loading, failed, load, refreshProgress };
 }

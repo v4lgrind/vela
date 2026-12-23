@@ -6,6 +6,7 @@ import { getClientDeviceInfo } from '@/composables/usePlatform';
 import type {
   AuthStep, Authenticator, ClientIdentity, DeviceCodeSession, MediaBackend, ServerConnection, ServerKind,
 } from '@/domain';
+import { findServer } from '@/utils/findServer';
 import { readLegacyPreference, readToken, writeToken } from '@/services/tokenStorage';
 
 import { migrateLegacySession } from './sessionMigration';
@@ -144,6 +145,11 @@ export const useSessionStore = defineStore('session', {
       return authenticatorFor(kind, CLIENT_IDENTITY);
     },
 
+    /** Jellyfin server at an address typed without « http:// » nor port; null when nothing answers. */
+    async findJellyfin(typed: string): Promise<{ address: string; name: string } | null> {
+      const found = await findServer(typed, (url) => this.authenticator('jellyfin').serverName!(url));
+      return found && { address: found.address, name: found.info };
+    },
 
     async signInWithPassword(kind: ServerKind, serverUrl: string, username: string, password: string): Promise<AuthStep> {
       const authenticator = this.authenticator(kind);
@@ -196,6 +202,14 @@ export const useSessionStore = defineStore('session', {
       this.token = token;
       await this.reconnect();
       return true;
+    },
+
+    /** The server no longer accepts this account (device removed, password changed). False when it cannot tell in time. */
+    async isRefused(): Promise<boolean> {
+      const { backend } = this;
+      if (!backend) return true;
+      const answer = backend.catalog.libraries().then(() => false, (error: { status?: number }) => error?.status === 401);
+      return Promise.race([answer, new Promise<boolean>((resolve) => { setTimeout(() => resolve(false), RECONNECT_WAIT_MS); })]);
     },
 
     /** Leaves the account in the saved list (its token too), like the old logout. */

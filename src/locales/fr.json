@@ -527,6 +527,44 @@
     "subtitles": "Sous-titres : {list}",
     "searchPlaceholder": "Rechercher des films et des séries…",
     "series": "Série",
-    "holdHint": "Maintenir OK : plus d'options"
+    "holdHint": "Maintenir OK : plus d'options",
+    "signIn": {
+      "title": "Choisissez votre serveur",
+      "intro": "Vela lit les films et séries de votre serveur Jellyfin ou Plex.",
+      "searching": "Recherche de serveurs Jellyfin sur votre réseau…",
+      "found": "Serveurs Jellyfin sur votre réseau",
+      "noneFound": "Aucun serveur Jellyfin trouvé sur votre réseau",
+      "other": "Autre serveur",
+      "typeAddress": "Jellyfin : saisir l’adresse",
+      "plexHint": "Avec un code sur votre téléphone",
+      "address": "Adresse du serveur",
+      "addressIntro": "Celle que vous ouvrez dans votre navigateur, par exemple 192.168.1.10.",
+      "addressHint": "« http:// » et le port 8096 sont essayés pour vous.",
+      "continue": "Continuer",
+      "notFound": "Aucun serveur Jellyfin ne répond à cette adresse.",
+      "signInTo": "Connexion à {server}",
+      "codeIntro": "Rien à taper avec la télécommande : utilisez votre téléphone ou votre ordinateur.",
+      "jellyfinSteps": {
+        "open": "Ouvrez {app} et connectez-vous.",
+        "menu": "Ouvrez votre profil, puis {menu}.",
+        "code": "Saisissez ce code."
+      },
+      "plexSteps": {
+        "open": "Ouvrez {app}.",
+        "menu": "Connectez-vous à votre compte Plex.",
+        "code": "Saisissez ce code."
+      },
+      "quickConnect": "Connexion rapide",
+      "gettingCode": "Demande d’un code…",
+      "newCode": "Nouveau code",
+      "usePassword": "Utiliser un mot de passe",
+      "passwordIntro": "Celui que vous utilisez pour Jellyfin.",
+      "choosing": "Un instant…",
+      "who": "Qui regarde ?",
+      "add": "Ajouter",
+      "holdToRemove": "Maintenir OK : retirer un compte",
+      "remove": "Retirer {name} ({server}) de cette télé ?",
+      "confirmRemove": "Retirer"
+    }
   }
 }

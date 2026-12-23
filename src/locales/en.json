@@ -527,6 +527,44 @@
     "subtitles": "Subtitles: {list}",
     "searchPlaceholder": "Search movies and series…",
     "series": "Series",
-    "holdHint": "Hold OK for more options"
+    "holdHint": "Hold OK for more options",
+    "signIn": {
+      "title": "Choose your server",
+      "intro": "Vela plays the movies and series of your Jellyfin or Plex server.",
+      "searching": "Looking for Jellyfin servers on your network…",
+      "found": "Jellyfin servers on your network",
+      "noneFound": "No Jellyfin server found on your network",
+      "other": "Another server",
+      "typeAddress": "Jellyfin: type the address",
+      "plexHint": "With a code on your phone",
+      "address": "Server address",
+      "addressIntro": "The one you open in your browser, for example 192.168.1.10.",
+      "addressHint": "“http://” and port 8096 are tried for you.",
+      "continue": "Continue",
+      "notFound": "No Jellyfin server answers at this address.",
+      "signInTo": "Sign in to {server}",
+      "codeIntro": "Nothing to type with the remote: use your phone or computer.",
+      "jellyfinSteps": {
+        "open": "Open {app} and sign in.",
+        "menu": "Open your profile, then {menu}.",
+        "code": "Enter this code."
+      },
+      "plexSteps": {
+        "open": "Open {app}.",
+        "menu": "Sign in to your Plex account.",
+        "code": "Enter this code."
+      },
+      "quickConnect": "Quick Connect",
+      "gettingCode": "Getting a code…",
+      "newCode": "New code",
+      "usePassword": "Use a password",
+      "passwordIntro": "The one you use for Jellyfin.",
+      "choosing": "One moment…",
+      "who": "Who's watching?",
+      "add": "Add",
+      "holdToRemove": "Hold OK to remove an account",
+      "remove": "Remove {name} ({server}) from this TV?",
+      "confirmRemove": "Remove"
+    }
   }
 }

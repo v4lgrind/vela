@@ -61,6 +61,12 @@ export function createJellyfinAuthenticator(identity: ClientIdentity): Authentic
     }
   }
 
+  async function serverName(serverUrl: string): Promise<string> {
+    const info = await publicInfo(serverUrl, 'discovery');
+    if (!info.Id) throw new AuthError('unreachable', `No Jellyfin server at ${serverUrl}`);
+    return info.ServerName || new URL(serverUrl).hostname;
+  }
+
   async function connected(serverUrl: string, deviceId: string, result: AuthenticationResult): Promise<AuthStep> {
     if (!result.AccessToken || !result.User?.Id) throw new AuthError('unknown', 'Server returned no access token');
     const info = await publicInfo(serverUrl, deviceId);
@@ -135,6 +141,7 @@ export function createJellyfinAuthenticator(identity: ClientIdentity): Authentic
     kind: 'jellyfin',
     supportsPassword: true,
     supportsDeviceCode: true,
+    serverName,
     signInWithPassword,
     startDeviceCode,
   };

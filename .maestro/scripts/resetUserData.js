@@ -21,5 +21,7 @@ items.forEach(function (item) {
     body: JSON.stringify({ PlaybackPositionTicks: 0, Played: false, PlayCount: 0 }),
   });
   if (!res.ok) throw new Error('reset ' + item.Name + ': HTTP ' + res.status);
+  // Efface aussi la date de lecture, sinon la série reste dans « À suivre ».
+  http.delete(JF_URL + '/UserPlayedItems/' + item.Id + '?userId=' + JF_USER_ID, { headers: headers });
 });
 console.log('resetUserData: ' + items.length + ' items, ' + (devices.length - 1) + ' app devices removed');

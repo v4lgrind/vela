@@ -300,6 +300,26 @@ describe('useTvFocusRestore', () => {
       document.querySelector('nav')!.remove();
     });
 
+    it.each([['gives the menu entry back', null], ['keeps the menu', 'ArrowDown']])('when the window takes the focus back before the page is there, %s after key %s', async (_name, key) => {
+      wrapper?.unmount();
+      window.history.replaceState({ position: 35, forward: null }, '');
+      document.body.insertAdjacentHTML('beforeend', '<nav data-tv-menu><a href="#" id="menu">m</a></nav>');
+      const late = ref(false);
+      wrapper = mount({
+        template: '<div><button v-if="late" id="play" data-tv-start>p</button></div>',
+        setup: () => { useDpadNavigation(); useTvFocusRestore(ref(true)); return { late }; },
+      }, { attachTo: document.body });
+      // The player closes: Android focuses the window, and the WebView its first element.
+      window.dispatchEvent(new Event('focus'));
+      if (key) window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      document.getElementById('menu')!.focus();
+      late.value = true;
+      await nextTick();
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(id()).toBe(key ? 'menu' : 'play');
+      document.querySelector('nav')!.remove();
+    });
+
     it('goes to what replaces the button that had the focus', async () => {
       const { shown } = await openButtons(23);
       document.getElementById('download')!.focus();

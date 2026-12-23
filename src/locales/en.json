@@ -338,6 +338,8 @@
     "playback": "Playback",
     "playbackHint": "Default quality for all streams. Can be overridden per item in the player.",
     "maxResolution": "Max resolution",
+    "autoplayNextEpisode": "Play the next episode",
+    "autoplayNextEpisodeHint": "At the end of an episode, after a 10-second countdown.",
     "musicQuality": "Music quality",
     "original": "Original",
     "connectivity": "Connectivity",

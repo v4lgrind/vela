@@ -75,10 +75,13 @@ class NativeVideoPlugin : Plugin() {
             putExtra(NativePlayerActivity.EXTRA_SUBTITLE_TEXT_SIZE, subtitleTextSize)
             putExtra(NativePlayerActivity.EXTRA_NEXT_EPISODE_ID, nextEpisodeId)
             putExtra(NativePlayerActivity.EXTRA_CHAPTERS_JSON, chaptersJson)
+            putExtra(NativePlayerActivity.EXTRA_INTRO_START_MS, call.data.optLong("introStartMs", -1L))
+            putExtra(NativePlayerActivity.EXTRA_INTRO_END_MS, call.data.optLong("introEndMs", -1L))
             putExtra(NativePlayerActivity.EXTRA_CREDITS_START_MS, call.data.optLong("creditsStartMs", -1L))
             putExtra(NativePlayerActivity.EXTRA_DURATION_HINT_MS, call.data.optLong("durationHintMs", 0L))
             putExtra(NativePlayerActivity.EXTRA_SRT_FILE_PATH, call.data.optString("srtFilePath", ""))
             putExtra(NativePlayerActivity.EXTRA_TRICKPLAY_JSON, call.data.optString("trickplayJson", ""))
+            putExtra(NativePlayerActivity.EXTRA_AUTOPLAY_NEXT, call.data.optBoolean("autoplayNext", true))
         }
         activity.startActivity(intent)
         call.resolve()

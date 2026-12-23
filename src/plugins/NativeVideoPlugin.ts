@@ -33,11 +33,15 @@ export interface NativeVideoStartOptions {
     subtitleTextSize?: number;
     nextEpisodeId?: string;
     chaptersJson?: string;
+    introStartMs?: number;
+    introEndMs?: number;
     creditsStartMs?: number;
     durationHintMs?: number;
     srtFilePath?: string;
     /** JSON trickplay sheet info for seek-bar thumbnails (see TrickplayThumbnails.kt). */
     trickplayJson?: string;
+    /** Television: start the next episode by itself after a countdown. */
+    autoplayNext?: boolean;
 }
 
 export interface NativeVideoProgressEvent {

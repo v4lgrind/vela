@@ -528,6 +528,7 @@ onMounted(async () => {
         const [{ forceTranscodeAudio, forceTranscodeVideo, stripHevc }, serverChapters] = await Promise.all([
             nativePlayer.detectCodecFallbacks(source?.video[0], preferred),
             session.backend?.capabilities.chapters ? session.backend.playback.chapters(itemId).catch(() => []) : [],
+            fetchIntroTimestamps(), // before the player starts: it receives them with the stream
         ]);
         const chapters = serverChapters.map((chapter) => ({ name: chapter.title || '', startMs: Math.floor(chapter.startMs) }));
         await nativePlayer.initNativePlayer(resumeSeconds, preferredAudioIndex, buildMediaTitle(details), forceTranscodeAudio, forceTranscodeVideo, chapters, stripHevc);
@@ -540,9 +541,8 @@ onMounted(async () => {
         document.addEventListener('fullscreenchange', onFullscreenChange);
         document.addEventListener('webkitfullscreenchange', onFullscreenChange);
         document.addEventListener('keydown', handleKeyDown);
+        fetchIntroTimestamps();
     }
-
-    fetchIntroTimestamps();
 });
 
 onBeforeUnmount(() => {

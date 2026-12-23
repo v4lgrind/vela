@@ -1,6 +1,6 @@
 import { onMounted, onUnmounted } from 'vue';
 
-import { type Direction, clearStopgap, DIRECTIONS, FOCUSABLE, isDialogOpen, isDropdownOpen, onScreenTarget, openedDialogTarget, rememberCard, revealCard, scrollFocused, strayFocusTarget, tvTarget } from '@/utils/tvFocus';
+import { type Direction, asStopgap, clearStopgap, DIRECTIONS, FOCUSABLE, isDialogOpen, isDropdownOpen, isInMenu, onScreenTarget, openedDialogTarget, rememberCard, revealCard, scrollFocused, strayFocusTarget, tvTarget } from '@/utils/tvFocus';
 
 import { usePlatform } from './usePlatform';
 
@@ -95,6 +95,7 @@ export function useDpadNavigation() {
   /** Rows, menu and dialogs of the TV interface. True when the key is dealt with. */
   function handleTvKeydown(e: KeyboardEvent): boolean {
     clearStopgap();
+    windowFocusedAt = -Infinity;
     held = heldKey === e.key;
     heldKey = e.key;
     if (e.key === 'Enter' && (held || pressCard(e.target as HTMLElement))) {
@@ -119,7 +120,18 @@ export function useDpadNavigation() {
     return true;
   }
 
-  const onFocusIn = (e: FocusEvent) => rememberCard(e.target as HTMLElement);
+  /**
+   * Back from the player, the page may have nothing selected yet: the WebView then selects its first element by
+   * itself, which is in the menu. Nobody chose it.
+   */
+  let windowFocusedAt = -Infinity;
+  const onWindowFocus = () => { if (document.activeElement === document.body) windowFocusedAt = performance.now(); };
+
+  function onFocusIn(e: FocusEvent) {
+    const el = e.target as HTMLElement;
+    if (isInMenu(el) && performance.now() - windowFocusedAt < 500) asStopgap(el);
+    rememberCard(el);
+  }
 
   /**
    * Dialogs come and go as children of `<body>`. Most move the focus themselves, hence the wait; drawers do not,
@@ -179,6 +191,7 @@ export function useDpadNavigation() {
     if (!isTv) return;
     window.addEventListener('keyup', onKeyup, { capture: true });
     window.addEventListener('blur', releaseKey);
+    window.addEventListener('focus', onWindowFocus);
     window.addEventListener('wheel', onWheel, { passive: true });
     document.addEventListener('focusin', onFocusIn);
     dialogs.observe(document.body, { childList: true, subtree: true, attributeFilter: ['disabled'] });
@@ -187,6 +200,7 @@ export function useDpadNavigation() {
     window.removeEventListener('keydown', handleKeydown, { capture: true });
     window.removeEventListener('keyup', onKeyup, { capture: true });
     window.removeEventListener('blur', releaseKey);
+    window.removeEventListener('focus', onWindowFocus);
     window.removeEventListener('wheel', onWheel);
     document.removeEventListener('focusin', onFocusIn);
     dialogs.disconnect();

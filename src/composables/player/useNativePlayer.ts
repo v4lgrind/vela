@@ -10,6 +10,7 @@ import { serverSubtitleIndexFor } from '@/utils/subtitleTracks';
 import { exceedsDisplay, isAudioCodecSupported, videoMime } from '@/domain';
 import type { AudioStream, VideoStream } from '@/domain';
 import { canHardwareDecodeVideo, getDeviceCapabilities, toDeviceCapabilities } from '@/utils/codecDetection';
+import { toStreamMarkers } from './streamMarkers';
 import type { PlayerSession } from './usePlayerSession';
 import type { StreamInfo } from './useStreamInfo';
 import type { SkipIntro } from './useSkipIntro';
@@ -504,8 +505,9 @@ export function useNativePlayer(
                 selectedAudioIndex: selectedAudioIndex.value ?? -1,
                 subtitleTextSize: preferencesStore.subtitleSize,
                 nextEpisodeId: resolvedNextEpisodeId,
+                autoplayNext: preferencesStore.autoplayNextEpisode,
                 chaptersJson: chapters?.length ? JSON.stringify(chapters) : undefined,
-                creditsStartMs: skipIntro.creditsStartMs.value,
+                ...toStreamMarkers(skipIntro.introMs.value, skipIntro.creditsStartMs.value, finalResumeOffsetMs),
                 trickplayJson: await buildTrickplayJson(),
             });
 

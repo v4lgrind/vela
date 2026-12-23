@@ -18,6 +18,8 @@ export function useSkipIntro(
     const skipPromptStart = ref<number | null>(null);
     const skipPromptEnd = ref<number | null>(null);
     const creditsStartMs = ref<number>(-1);
+    /** Read by the native player when it starts, and starts again. */
+    const introMs = ref<{ startMs: number; endMs: number } | null>(null);
     const introSkipped = ref(false);
 
     const showSkipIntroButton = computed(() => {
@@ -44,13 +46,7 @@ export function useSkipIntro(
                 introEnd.value = end;
                 skipPromptStart.value = start;
                 skipPromptEnd.value = end + 10;
-                if (isNative) {
-                    // Send timestamps to the native Activity so it can show its own Skip Intro button
-                    NativeVideo.setIntroTimestamps({
-                        introStartMs: Math.floor(intro.startMs),
-                        introEndMs: Math.floor(intro.endMs),
-                    }).catch(() => {});
-                }
+                introMs.value = { startMs: intro.startMs, endMs: intro.endMs };
             }
             const credits = markers.find((m) => m.kind === 'credits');
             if (credits) creditsStartMs.value = Math.floor(credits.startMs);
@@ -75,6 +71,7 @@ export function useSkipIntro(
 
     return {
         creditsStartMs,
+        introMs,
         showSkipIntroButton,
         fetchIntroTimestamps,
         skipIntro,

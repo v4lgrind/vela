@@ -151,11 +151,11 @@ export const useSessionStore = defineStore('session', {
       return found && { address: found.address, name: found.info };
     },
 
+    /** The page settles the step it gets: until then the user can still leave. */
     async signInWithPassword(kind: ServerKind, serverUrl: string, username: string, password: string): Promise<AuthStep> {
       const authenticator = this.authenticator(kind);
       if (!authenticator.signInWithPassword) throw new Error(`${kind} has no password sign-in`);
-      const step = await authenticator.signInWithPassword({ serverUrl, username, password, deviceId: newDeviceId() });
-      return this.settle(step);
+      return authenticator.signInWithPassword({ serverUrl, username, password, deviceId: newDeviceId() });
     },
 
     /** Plex lists every client id as a device: reuse this install's id. */
@@ -204,11 +204,13 @@ export const useSessionStore = defineStore('session', {
       return true;
     },
 
-    /** The server no longer accepts this account (device removed, password changed). False when it cannot tell in time. */
-    async isRefused(): Promise<boolean> {
-      const { backend } = this;
-      if (!backend) return true;
-      const answer = backend.catalog.libraries().then(() => false, (error: { status?: number }) => error?.status === 401);
+    /** The server no longer accepts this saved account (device removed, password changed). False when it cannot tell in time. */
+    async isRefused(tokenKey: string): Promise<boolean> {
+      const connection = this.connections.find((c) => c.tokenKey === tokenKey);
+      const token = connection ? await readToken(tokenKey) : null;
+      if (!connection || !token) return true;
+      const answer = createBackend(connection, token, CLIENT_IDENTITY).catalog.libraries()
+        .then(() => false, (error: { status?: number }) => error?.status === 401);
       return Promise.race([answer, new Promise<boolean>((resolve) => { setTimeout(() => resolve(false), RECONNECT_WAIT_MS); })]);
     },
 

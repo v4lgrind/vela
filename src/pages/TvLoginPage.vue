@@ -7,11 +7,11 @@
   <!-- The profiles are on their way. -->
   <TvLoginLayout v-else-if="query.switch === 'profile'" :title="t('tv.signIn.choosing')" />
   <TvAccounts v-else-if="step !== 'servers' && session.connections.length" :error="error" @add="go({ step: 'servers' })" @signed-in="goHome" @refused="signInAgain" />
-  <TvServers v-else @jellyfin="toCode" @address="go({ step: 'address' })" @plex="go({ step: 'plex' })" />
+  <TvServers v-else v-bind="discovery.found" @vue:mounted="discovery.start" @vue:before-unmount="discovery.stop" @jellyfin="toCode" @address="go({ step: 'address' })" @plex="go({ step: 'plex' })" />
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter, type LocationQuery } from 'vue-router';
 
@@ -22,9 +22,11 @@ import TvLoginLayout from '@/components/tv/login/TvLoginLayout.vue';
 import TvPassword from '@/components/tv/login/TvPassword.vue';
 import TvServerAddress from '@/components/tv/login/TvServerAddress.vue';
 import TvServers from '@/components/tv/login/TvServers.vue';
+import { useServerDiscovery } from '@/composables/useServerDiscovery';
 import type { AuthStep, ServerConnection } from '@/domain';
 import { useSessionStore } from '@/store/session-store';
 import { authMessage } from '@/utils/authMessage';
+import { signInAgainQuery } from '@/utils/tvSignIn';
 
 /**
  * Sign-in with the remote. Each step is an entry of the history (`?step=`), so that Back returns to the previous one,
@@ -49,8 +51,9 @@ const server = computed(() => {
   const { server: address, name } = query.value;
   return address ? { server: String(address), name: String(name ?? address) } : null;
 });
-/** Kept while the next steps are open. */
+/** Both kept while the next steps are open: Back finds them as they were. */
 const typedAddress = ref('');
+const discovery = useServerDiscovery();
 /** Plex choices waiting for an answer: too rich for the address, which only holds their rank. */
 const choices = ref<Exclude<AuthStep, { step: 'connected' }>[]>([]);
 const choice = computed(() => choices.value[Number(query.value.rank)]);
@@ -63,7 +66,12 @@ function go(next: Record<string, string>, replace = false) {
 }
 const toCode = ({ address, name }: { address: string; name: string }) => go({ step: 'code', server: address, name });
 
+let isOpen = true;
+onBeforeUnmount(() => { isOpen = false; });
+
 async function enter(next: AuthStep, replace = false) {
+  // Plex can answer once the user has given up and gone back.
+  if (!isOpen) return;
   const settled = await session.settle(next);
   if (settled.step === 'connected') return goHome();
   choices.value.push(settled);
@@ -72,9 +80,7 @@ async function enter(next: AuthStep, replace = false) {
 /** The code has been used: Back must not return to it. */
 const enterFromCode = (next: AuthStep) => enter(next, true);
 
-function signInAgain(account: ServerConnection) {
-  return account.kind === 'plex' ? go({ step: 'plex' }) : toCode({ address: account.baseUrl, name: account.serverName });
-}
+const signInAgain = (account: ServerConnection) => go(signInAgainQuery(account));
 
 async function switchProfile() {
   try {
@@ -83,7 +89,8 @@ async function switchProfile() {
   } catch (e) {
     error.value = authMessage(t, e);
   }
-  return router.replace({ name: 'login', query: { switch: 'server' } });
+  if (isOpen) await router.replace({ name: 'login', query: { switch: 'server' } });
 }
-onMounted(() => { if (query.value.switch === 'profile' && !step.value) void switchProfile(); });
+// Also when the page is opened again on a choice it no longer has.
+onMounted(() => { if (query.value.switch === 'profile' && !choice.value) void switchProfile(); });
 </script>

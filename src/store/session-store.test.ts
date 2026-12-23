@@ -56,6 +56,24 @@ describe('session store', () => {
     expect(writeToken).toHaveBeenCalledWith('jellyfin:srv-1:u1', 'tok');
   });
 
+  it.each([[401, true], [500, false], ['network', false], ['silent', false]])('tells an account its server refuses from one it cannot check (%s)', async (answer, refused) => {
+    vi.useFakeTimers();
+    const fetch = vi.fn(() => {
+      if (answer === 'silent') return new Promise(() => {});
+      return answer === 'network' ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve(new Response('{}', { status: answer as number }));
+    });
+    vi.stubGlobal('fetch', fetch);
+    const session = useSessionStore();
+    await session.settle({ step: 'connected', connection: connection(), token: 'tok' });
+    const outcome = session.isRefused('jellyfin:srv-1:u1');
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(await outcome).toBe(refused);
+    expect(fetch).toHaveBeenCalled();
+    expect(await session.isRefused('unknown')).toBe(true);
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
   it('replaces a migrated entry when the same account signs in again', async () => {
     const session = useSessionStore();
     session.connections = [connection({ serverId: 'url:https://jf.home', tokenKey: 'jellyfin:url:https://jf.home:u1' })];

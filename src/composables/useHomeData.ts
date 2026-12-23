@@ -32,6 +32,8 @@ export function useHomeData() {
   const latestLoading = ref(false);
   const refreshing = ref(false);
   const error = ref<string | null>(null);
+  /** The server no longer accepts this account: trying again is useless. */
+  const isRefused = ref(false);
 
   function restoreCachedHome(): boolean {
     const snapshot = homeStore.snapshot;
@@ -89,7 +91,8 @@ export function useHomeData() {
       loading.value = false;
       await loadLatest(libs);
       cacheCurrentHome();
-    } catch {
+    } catch (e) {
+      isRefused.value = (e as { status?: number })?.status === 401;
       if (!hasCachedContent) error.value = t('home.loadError');
     } finally {
       loading.value = false;
@@ -137,7 +140,7 @@ export function useHomeData() {
   });
 
   return {
-    libraries, resumeItems, nextUpItems, latestByLibrary, loading, latestLoading, refreshing, error, isOffline,
+    libraries, resumeItems, nextUpItems, latestByLibrary, loading, latestLoading, refreshing, error, isRefused, isOffline,
     loadMedia, markingPlayed, markPlayed, setFavorite,
   };
 }

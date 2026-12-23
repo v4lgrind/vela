@@ -59,6 +59,7 @@ import { useDesktopShell } from "@/composables/useDesktopShell";
 import { contentStyle, TV_MENU } from "@/utils/shellLayout";
 import { menuMoved } from "@/composables/useTvMenuFollow";
 import { tvBack } from "@/utils/tvBack";
+import { isSignInRoot } from "@/utils/tvSignIn";
 import { isPopupOpen } from "@/utils/tvFocus";
 import { App as CapacitorApp } from "@capacitor/app";
 import { StatusBar, Style } from "@capacitor/status-bar";
@@ -76,12 +77,9 @@ useDpadNavigation();
 const { isNative, isDesktop, isTv } = usePlatform();
 const isAuthenticated = computed(() => session.isAuthenticated);
 
-/** First sign-in page: nothing behind it, unless Settings opened it. */
-const isSignInRoot = () => route.name === "login" && !route.query.step && !["server", "profile"].includes(String(route.query.switch));
-
 function onTvBack(canGoBack: boolean, exit: () => void) {
   tvBack({
-    isHome: route.name === "libraries" || isSignInRoot(),
+    isHome: route.name === "libraries" || isSignInRoot(route),
     canGoBack,
     menuMoved: menuMoved(),
     back: () => router.back(),

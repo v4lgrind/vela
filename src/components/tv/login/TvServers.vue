@@ -22,14 +22,14 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import TvLine from '@/components/tv/TvLine.vue';
-import { useServerDiscovery } from '@/composables/useServerDiscovery';
 import { useTvFocusRestore } from '@/composables/useTvFocusRestore';
+import type { FoundServer } from '@/plugins/ServerDiscoveryPlugin';
 
 import TvLoginLayout from './TvLoginLayout.vue';
 
+const props = defineProps<{ servers: FoundServer[]; /** They have had the time to answer. */ searched: boolean }>();
 const emit = defineEmits<{ jellyfin: [server: { address: string; name: string }]; address: []; plex: [] }>();
 const { t } = useI18n();
-const { servers, searched } = useServerDiscovery();
 // The first server found is the one to start on: wait for it.
-useTvFocusRestore(computed(() => servers.value.length > 0 || searched.value));
+useTvFocusRestore(computed(() => props.servers.length > 0 || props.searched));
 </script>

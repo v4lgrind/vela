@@ -1,5 +1,10 @@
-/** Time left to a better address once one has answered. */
+/**
+ * Time left to a better address once one has answered. Longer for a public name: on the internet, a slow https
+ * must not lose to http, which sends the password in clear.
+ */
 const BETTER_ADDRESS_MS = 1000;
+const BETTER_PUBLIC_ADDRESS_MS = 5000;
+const isLocal = (host: string) => /^[\d.]+$|^\[/.test(host) || !host.includes('.') || /\.(local|lan|home|internal)$/.test(host);
 
 /** The addresses to try for what was typed, best first: with a remote nobody types « http:// » nor the port. */
 export function serverCandidates(typed: string): string[] {
@@ -32,7 +37,8 @@ export async function findServer<T>(typed: string, probe: (url: string) => Promi
   });
   if (!answers.size) return null;
   if (!answers.has(candidates[0])) {
-    await Promise.race([attempts[0].catch(() => undefined), new Promise((resolve) => { setTimeout(resolve, BETTER_ADDRESS_MS); })]);
+    const patience = isLocal(new URL(candidates[0]).hostname) ? BETTER_ADDRESS_MS : BETTER_PUBLIC_ADDRESS_MS;
+    await Promise.race([attempts[0].catch(() => undefined), new Promise((resolve) => { setTimeout(resolve, patience); })]);
   }
   const address = candidates.find((url) => answers.has(url))!;
   return { address, info: answers.get(address)! };

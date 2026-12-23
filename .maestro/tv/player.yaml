@@ -1,7 +1,7 @@
 # Lecteur TV, à la télécommande : saut, contrôles, panneau des pistes, Retour, épisode suivant.
 appId: cloud.valgrind.vela
 ---
-- runFlow: ../_subflows/login.yaml
+- runFlow: ../_subflows/tv-login.yaml
 - extendedWaitUntil:
     visible:
       text: "Filler.*"

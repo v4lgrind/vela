@@ -6,8 +6,8 @@
       <TvAvatar v-for="profile in step.profiles" :key="profile.id" :name="profile.name" :image="profile.avatarUrl" :locked="profile.needsPin"
         :data-focus-key="`profile:${profile.id}`" @click="pickProfile(profile)" />
     </div>
-    <p role="status" class="min-h-6 text-[17px]" :class="error && !pinFor ? 'text-error' : 'text-text-muted'">{{ status }}</p>
-    <Dialog :open="pinFor !== null" @update:open="(open) => { if (!open) pinFor = null; }">
+    <p role="status" class="min-h-6 text-[17px]" :class="error && !isAskingPin ? 'text-error' : 'text-text-muted'">{{ status }}</p>
+    <Dialog v-model:open="isAskingPin">
       <DialogContent :aria-describedby="undefined" class="top-[30%] w-[420px] gap-4 rounded-2xl border-border-default bg-surface p-6 shadow-none sm:rounded-2xl [&>button]:hidden">
         <DialogTitle class="text-[22px] font-semibold text-text-heading">{{ t('login.pinFor', { name: pinFor?.name }) }}</DialogTitle>
         <TvField v-model="pin" name="pin" :aria-label="t('login.pinFor', { name: pinFor?.name })" type="password" inputmode="numeric" :maxlength="4" @done="submitPin" />
@@ -47,24 +47,34 @@ useTvFocusRestore(ref(true));
 
 const busy = ref(false);
 const error = ref<string | null>(null);
+/** Still there while its dialog closes. */
 const pinFor = ref<AuthProfile | null>(null);
+const isAskingPin = ref(false);
 const pin = ref('');
 const status = computed(() => (busy.value ? t('login.connecting') : error.value));
-let isOpen = true;
-onBeforeUnmount(() => { isOpen = false; });
+/** Changes when the page or the PIN is left: an answer that comes after that is ignored. */
+let attempt = 0;
+function abandon() {
+  attempt += 1;
+  busy.value = false;
+}
+onBeforeUnmount(abandon);
+watch(isAskingPin, (asking) => { if (!asking) abandon(); });
 
 async function run(choose: () => Promise<AuthStep>) {
   if (busy.value) return;
   busy.value = true;
   error.value = null;
+  const current = attempt;
   try {
     const next = await choose();
-    if (isOpen) emit('step', next);
+    if (current === attempt) emit('step', next);
   } catch (e) {
-    error.value = authMessage(t, e, { 'invalid-credentials': pinFor.value ? 'login.wrongPin' : 'login.profileRefused' });
+    if (current !== attempt) return;
+    error.value = authMessage(t, e, { 'invalid-credentials': isAskingPin.value ? 'login.wrongPin' : 'login.profileRefused' });
     pin.value = '';
   } finally {
-    busy.value = false;
+    if (current === attempt) busy.value = false;
   }
 }
 
@@ -79,10 +89,11 @@ function pickProfile(profile: AuthProfile) {
   pin.value = '';
   error.value = null;
   pinFor.value = profile;
+  isAskingPin.value = true;
 }
 
 function submitPin() {
-  if (pinFor.value && pin.value.length === 4) chooseProfile(pinFor.value, pin.value);
+  if (isAskingPin.value && pinFor.value && pin.value.length === 4) chooseProfile(pinFor.value, pin.value);
 }
 // No key to press after the last digit.
 watch(pin, submitPin);

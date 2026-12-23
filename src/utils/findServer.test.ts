@@ -34,7 +34,7 @@ describe('findServer', () => {
   });
 
   it('prefers https when it answers a little later', async () => {
-    expect(await find('jf.example', { 'http://jf.example': 50, 'https://jf.example': 600 }, 1100)).toBe('https://jf.example');
+    expect(await find('jf.example', { 'http://jf.example': 50, 'https://jf.example': 4000 }, 5100)).toBe('https://jf.example');
   });
 
   it('finds nothing when nobody answers, or when it is not an address', async () => {

@@ -23,7 +23,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
@@ -37,8 +37,10 @@ import { useHomeData } from '@/composables/useHomeData';
 import { useTvFocusRestore } from '@/composables/useTvFocusRestore';
 import type { MediaItem } from '@/domain';
 import { useHomeStore } from '@/store/home-store';
+import { useSessionStore } from '@/store/session-store';
 import { episodeLabel, remainingTime, resumeRoute, resumeTitle } from '@/utils/homeCards';
 import { itemRoute } from '@/utils/libraryView';
+import { signInAgainQuery } from '@/utils/tvSignIn';
 
 type Row = { key: string; title: string; items: MediaItem[]; wide: boolean };
 
@@ -48,7 +50,8 @@ const PREVIEW_DELAY_MS = 220;
 const { t } = useI18n();
 const router = useRouter();
 const homeStore = useHomeStore();
-const { libraries, resumeItems, nextUpItems, latestByLibrary, loading, latestLoading, error, isOffline, loadMedia, markPlayed, setFavorite } = useHomeData();
+const session = useSessionStore();
+const { libraries, resumeItems, nextUpItems, latestByLibrary, loading, latestLoading, error, isRefused, isOffline, loadMedia, markPlayed, setFavorite } = useHomeData();
 
 const rows = computed<Row[]>(() => [
   { key: 'resume', title: t('home.continueWatching'), items: resumeItems.value, wide: true },
@@ -79,6 +82,13 @@ function open(row: Row, item: MediaItem) {
 }
 
 useTvFocusRestore(computed(() => hasCards.value || !isLoading.value));
+
+watch(isRefused, (refused) => {
+  const account = session.active;
+  if (!refused || !account) return;
+  session.signOut();
+  void router.replace({ name: 'login', query: signInAgainQuery(account) });
+});
 
 // No refresh button on television: fresh data loads behind the saved home at each opening, when the app
 // comes back to the screen (it stays open for days), and after a change (the next episode to watch).

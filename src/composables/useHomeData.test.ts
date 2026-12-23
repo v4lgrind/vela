@@ -99,6 +99,14 @@ describe('useHomeData', () => {
     expect(other.user).toEqual({ resumePositionMs: 60_000 });
   });
 
+  it('tells a refused account from a server that is down', async () => {
+    refresh.mockRejectedValue(new Error('down'));
+    expect((await open()).isRefused.value).toBe(false);
+    wrapper.unmount();
+    refresh.mockRejectedValue(Object.assign(new Error('no'), { status: 401 }));
+    expect((await open()).isRefused.value).toBe(true);
+  });
+
   it('reports a failed load only when there is nothing to show', async () => {
     refresh.mockRejectedValue(new Error('down'));
     const home = await open();

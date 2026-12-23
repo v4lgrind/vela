@@ -1,9 +1,8 @@
 # Accueil TV, à la télécommande : focus, rangées, menu, fiche, Retour et bibliothèque.
-# La connexion se fait encore au toucher (écran TV au lot 4).
 # Serveur neuf : ni « Reprendre » ni « À suivre », l'accueil commence par les films ajoutés.
 appId: cloud.valgrind.vela
 ---
-- runFlow: ../_subflows/login.yaml
+- runFlow: ../_subflows/tv-login.yaml
 # Le focus arrive tout seul sur la première carte.
 - extendedWaitUntil:
     visible:

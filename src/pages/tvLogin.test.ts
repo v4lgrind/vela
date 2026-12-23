@@ -202,6 +202,79 @@ describe('sign-in on television', () => {
   });
 });
 
+describe('leaving a step', () => {
+  /** Where the browser's history is: the memory one of these tests does not say. */
+  const at = (position: number, forward: string | null = null) => window.history.replaceState({ position, forward }, '');
+
+  it('finds the same server again after Back, at once', async () => {
+    discovery.found = [HOME, { id: 'cabin', name: 'Cabin', address: 'http://192.168.0.31:8096' }];
+    giveCodes();
+    const router = await open();
+    await wait(150);
+    await press('ArrowDown');
+    expect(focused()).toContain('Cabin');
+    at(2);
+    await press('Enter');
+    discovery.found = [];
+    at(1, '/login?step=code');
+    router.back();
+    await wait(20);
+    expect(focused()).toContain('Cabin');
+  });
+
+  it('does not sign in with a password sent before Back', async () => {
+    let answer = (_: AuthStep) => {};
+    vi.spyOn(useSessionStore(), 'signInWithPassword').mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    const router = await open(`/login?step=password&server=${HOME.address}&name=Home`);
+    await type('vela');
+    await press('Enter');
+    await press('Enter');
+    await router.push('/login?step=address');
+    answer(connected());
+    await wait(10);
+    expect(useSessionStore().connections).toEqual([]);
+    expect(router.currentRoute.value.query.step).toBe('address');
+  });
+
+  it('ignores the answer to a PIN whose window was closed', async () => {
+    let answer = (_: AuthStep) => {};
+    const choose = vi.fn(() => new Promise<AuthStep>((resolve) => { answer = resolve; }));
+    vi.spyOn(useSessionStore(), 'switchProfile').mockResolvedValue({
+      step: 'choose-profile', profiles: [{ id: 'u1', name: 'Sam', isAdmin: true, needsPin: true }], choose,
+    });
+    const router = await open('/login?switch=profile');
+    expect(focused()).toContain('Sam');
+    await press('Enter');
+    await wait(50);
+    await type('1234');
+    expect(choose).toHaveBeenCalledWith('u1', '1234');
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await wait(300);
+    answer(connected());
+    await wait(10);
+    expect(useSessionStore().connections).toEqual([]);
+    expect(router.currentRoute.value.query.step).toBe('choose');
+  });
+
+  it('stays where the user went when the Plex profiles come too late', async () => {
+    let answer = (_: AuthStep) => {};
+    vi.spyOn(useSessionStore(), 'switchProfile').mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    const router = await open('/login?switch=profile');
+    await router.push('/libraries');
+    answer({ step: 'choose-profile', profiles: [], choose: vi.fn() });
+    await wait(10);
+    expect(router.currentRoute.value.name).toBe('libraries');
+  });
+
+  it('goes to the accounts when the Plex profiles cannot be read', async () => {
+    useSessionStore().$patch({ connections: [account('a')], activeKey: 'a', token: 'tok' });
+    vi.spyOn(useSessionStore(), 'switchProfile').mockRejectedValue(new AuthError('unreachable', 'no'));
+    await open('/login?switch=profile');
+    expect(text()).toContain(t('login.unreachable'));
+    expect(focused()).toContain('User a');
+  });
+});
+
 describe('« Who’s watching? »', () => {
   const setUp = (...accounts: ServerConnection[]) => useSessionStore().$patch({ connections: accounts, activeKey: accounts[1]?.tokenKey ?? null, token: 'tok' });
 
@@ -223,7 +296,21 @@ describe('« Who’s watching? »', () => {
     await press('Enter');
     expect(router.currentRoute.value.query).toMatchObject({ step: 'code', server: HOME.address, name: 'Home' });
     expect(start).toHaveBeenCalledWith('jellyfin', HOME.address);
-    expect(useSessionStore().isAuthenticated).toBe(false);
+    // The account in use still works.
+    expect(useSessionStore()).toMatchObject({ isAuthenticated: true, activeKey: 'b' });
+  });
+
+  it.each([true, false])('changes nothing when Back is pressed during the check (refused: %s)', async (refused) => {
+    setUp(account('a'), account('b'));
+    let answer = (_: boolean) => {};
+    vi.spyOn(useSessionStore(), 'isRefused').mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    const router = await open('/login?switch=server');
+    await press('ArrowLeft', 'Enter');
+    await router.push('/libraries');
+    answer(refused);
+    await wait(10);
+    expect(useSessionStore()).toMatchObject({ isAuthenticated: true, activeKey: 'b' });
+    expect(router.currentRoute.value.name).toBe('libraries');
   });
 
   it('removes an account held with OK, once confirmed', async () => {

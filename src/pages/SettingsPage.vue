@@ -80,7 +80,7 @@
         </div>
       </section>
 
-      <!-- Playback -->
+      <!-- Playback; no music on television yet -->
       <section class="mb-7">
         <p class="settings-label">{{ t('settings.playback') }}</p>
         <p class="settings-sub">{{ t('settings.playbackHint') }}</p>
@@ -93,7 +93,7 @@
             </select>
             <ChevronRight class="size-[17px] text-text-muted shrink-0" />
           </label>
-          <label class="settings-row">
+          <label v-if="!isTv" class="settings-row">
             <Music class="size-[19px] text-text-muted shrink-0" :stroke-width="1.8" />
             <span class="flex-1 text-body text-text-heading">{{ t('settings.musicQuality') }}</span>
             <select v-model.number="preferencesStore.musicMaxBitrate" class="settings-select">
@@ -101,7 +101,7 @@
             </select>
             <ChevronRight class="size-[17px] text-text-muted shrink-0" />
           </label>
-          <label class="flex min-h-12 items-center gap-3 px-4 py-3.5">
+          <label v-if="!isTv" class="flex min-h-12 items-center gap-3 px-4 py-3.5">
             <AudioLines class="size-[19px] text-text-muted shrink-0" :stroke-width="1.8" />
             <div class="flex-1">
               <div class="text-body text-text-heading">{{ t('settings.loudnessLeveling') }}</div>

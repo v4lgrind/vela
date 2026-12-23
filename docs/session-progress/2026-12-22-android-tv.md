@@ -1,6 +1,6 @@
 # Android TV interface: lot 1
 
-Branch `v4lgrind/android-tv`, PR 71 open, not merged. Decisions, plan and measurements: `docs/specs/2026-12-22-android-tv.md`.
+Branch `v4lgrind/android-tv`, PR 71, merged on 2026-12-23. Decisions, plan and measurements: `docs/specs/2026-12-22-android-tv.md`.
 
 **Found**
 - A held OK arrives as repeated `keydown` events with `repeat=false`, on the TV emulator (WebView 143, 960 x 540 CSS px).
@@ -20,6 +20,8 @@ Branch `v4lgrind/android-tv`, PR 71 open, not merged. Decisions, plan and measur
 - The selection is never lost: button disabled during a request, content replaced, dialog, cancelled install, slow page
   (`useTvFocusRestore.ts` watches the page and finds the element again).
 - Selected media: white ring apart from the picture, picture grown by 4 % (`data-tv-frame`, `data-tv-line` in `main.css`).
+- The grid and list buttons follow the arrows without OK (`ViewSwitch.vue`), at the television's size too.
+- Hidden on TV: back arrow of the pages, Cancel in search, everything about downloads and offline mode, the two music settings.
 
 **Checked**
 - Unit tests, type check, Playwright, Maestro `tv` shard on the TV emulator (82 s), home in English and French.
@@ -28,5 +30,5 @@ Branch `v4lgrind/android-tv`, PR 71 open, not merged. Decisions, plan and measur
 - Known limit: three libraries stay in memory; past that, Back to a long list only finds a card of its first page.
 
 **Next**
-1. User tries lot 1 (`npm run dev`, `/?tv=1`), then merge of PR 71 when they ask for it.
-2. Lot 2: the player with the remote.
+1. Lot 2: the player with the remote. Plan to approve before coding.
+2. The nightly built from `main` has the TV home, but its player has no remote controls until lot 2.

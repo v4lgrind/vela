@@ -3,7 +3,7 @@
       <PageHeader :title="t('settings.title')" class="mb-5" />
 
       <!-- Account -->
-      <section class="mb-7">
+      <section data-tv-start class="mb-7">
         <p class="settings-label">{{ t('settings.account') }}</p>
         <div class="settings-card divide-y divide-border-default">
           <div class="flex items-center gap-3 px-4 py-3.5">
@@ -80,7 +80,7 @@
         </div>
       </section>
 
-      <!-- Playback -->
+      <!-- Playback; no music on television yet -->
       <section class="mb-7">
         <p class="settings-label">{{ t('settings.playback') }}</p>
         <p class="settings-sub">{{ t('settings.playbackHint') }}</p>
@@ -93,7 +93,7 @@
             </select>
             <ChevronRight class="size-[17px] text-text-muted shrink-0" />
           </label>
-          <label class="settings-row">
+          <label v-if="!isTv" class="settings-row">
             <Music class="size-[19px] text-text-muted shrink-0" :stroke-width="1.8" />
             <span class="flex-1 text-body text-text-heading">{{ t('settings.musicQuality') }}</span>
             <select v-model.number="preferencesStore.musicMaxBitrate" class="settings-select">
@@ -101,7 +101,7 @@
             </select>
             <ChevronRight class="size-[17px] text-text-muted shrink-0" />
           </label>
-          <label class="flex min-h-12 items-center gap-3 px-4 py-3.5">
+          <label v-if="!isTv" class="flex min-h-12 items-center gap-3 px-4 py-3.5">
             <AudioLines class="size-[19px] text-text-muted shrink-0" :stroke-width="1.8" />
             <div class="flex-1">
               <div class="text-body text-text-heading">{{ t('settings.loudnessLeveling') }}</div>
@@ -112,8 +112,8 @@
         </div>
       </section>
 
-      <!-- Connectivity -->
-      <section class="mb-7">
+      <!-- Connectivity: offline mode plays downloads, there are none on television -->
+      <section v-if="!isTv" class="mb-7">
         <p class="settings-label">{{ t('settings.connectivity') }}</p>
         <div class="settings-card">
           <label class="flex min-h-12 items-center gap-3 px-4 py-3.5">
@@ -149,18 +149,22 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { AppPage, ListRow, PageHeader } from '@/components/layout';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ChevronRight, LogOut, Server, Palette, MonitorPlay, Music, Users, AudioLines } from 'lucide-vue-next';
+import { usePlatform } from '@/composables/usePlatform';
+import { useTvFocusRestore } from '@/composables/useTvFocusRestore';
 import { usePreferencesStore } from '@/store/preferences-store';
 import { useAppUpdateStore } from '@/store/app-update-store';
 import AppUpdateSettings from '@/components/update/AppUpdateSettings.vue';
 import { useSessionStore } from '@/store/session-store';
 
+const { isTv } = usePlatform();
+useTvFocusRestore(ref(true));
 const { t } = useI18n();
 const router = useRouter();
 const session = useSessionStore();

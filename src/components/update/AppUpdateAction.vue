@@ -36,7 +36,7 @@ const label = computed(() => {
       </div>
       <div class="flex items-center justify-between text-caption text-text-muted">
         <span>{{ t('update.downloading', { percent }) }}</span>
-        <Button variant="link" size="sm" class="h-auto p-0 text-text-muted" @click="store.cancel()">
+        <Button variant="link" size="sm" class="-mr-2 h-auto px-2 py-1 text-text-muted" @click="store.cancel()">
           {{ t('update.cancel') }}
         </Button>
       </div>

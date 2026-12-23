@@ -30,6 +30,7 @@ playwright/.cache/
 
 # Gradle
 .gradle/
+android/.kotlin/
 
 # Capacitor
 android/app/build/

@@ -13,12 +13,14 @@
   </div>
   <!-- Desktop (>= 1280px): sidebar, full-width player bar and queue/lyrics panel replace the nav and mini player. -->
   <!-- They stay mounted behind the full-screen player (inert), so the page keeps its width and scroll. -->
-  <template v-if="desktop">
+  <!-- Television: side menu only, no music yet. -->
+  <TvSidebar v-if="isTv && tvMenuVisible" />
+  <template v-else-if="desktop && !isTv">
     <DesktopSidebar v-if="desktopShell.sidebarVisible.value" :style="{ '--player-bar': desktopShell.playerBarSpace.value }" :inert="behindPlayer" />
     <DesktopSidePanel v-if="desktopShell.panelOpen.value" :style="{ '--player-bar': desktopShell.playerBarSpace.value }" :inert="behindPlayer" />
     <DesktopPlayerBar v-if="desktopShell.playerVisible.value" :inert="behindPlayer" />
   </template>
-  <template v-else>
+  <template v-else-if="!isTv">
     <MiniAudioPlayer
       v-if="isAuthenticated && audioStore.isMiniPlayerVisible && !audioStore.isExpanded"
     />
@@ -26,7 +28,7 @@
   </template>
   <!-- Slides up from / down to the mini player; the sheet's own transition-transform times it. -->
   <Transition enter-from-class="translate-y-full" leave-to-class="translate-y-full">
-    <ExpandedAudioPlayer v-if="isAuthenticated && audioStore.isExpanded" />
+    <ExpandedAudioPlayer v-if="isAuthenticated && audioStore.isExpanded && !isTv" />
   </Transition>
   <AppUpdatePrompt v-if="isNative || isDesktop" />
   <AppToast />
@@ -41,6 +43,7 @@ import AppNav from "@/components/AppNav.vue";
 import DesktopPlayerBar from "@/components/desktop/DesktopPlayerBar.vue";
 import DesktopSidebar from "@/components/desktop/DesktopSidebar.vue";
 import DesktopSidePanel from "@/components/desktop/DesktopSidePanel.vue";
+import TvSidebar from "@/components/tv/TvSidebar.vue";
 import AppToast from "@/components/ui/toast/AppToast.vue";
 import AppUpdatePrompt from "@/components/update/AppUpdatePrompt.vue";
 import { useSessionStore } from "@/store/session-store";
@@ -53,7 +56,10 @@ import { usePlatform } from "@/composables/usePlatform";
 import { useBottomNavVisible } from "@/composables/useBottomNav";
 import { useWideLayout } from "@/composables/useWideLayout";
 import { useDesktopShell } from "@/composables/useDesktopShell";
-import { contentStyle } from "@/utils/shellLayout";
+import { contentStyle, TV_MENU } from "@/utils/shellLayout";
+import { menuMoved } from "@/composables/useTvMenuFollow";
+import { tvBack } from "@/utils/tvBack";
+import { isPopupOpen } from "@/utils/tvFocus";
 import { App as CapacitorApp } from "@capacitor/app";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import { NativeVideo } from "@/plugins/NativeVideoPlugin";
@@ -67,8 +73,19 @@ const audioStore = useAudioPlayerStore();
 const offlineStore = useOfflineStore();
 const preferencesStore = usePreferencesStore();
 useDpadNavigation();
-const { isNative, isDesktop } = usePlatform();
+const { isNative, isDesktop, isTv } = usePlatform();
 const isAuthenticated = computed(() => session.isAuthenticated);
+
+function onTvBack(canGoBack: boolean, exit: () => void) {
+  tvBack({
+    isHome: route.name === "libraries" || !isAuthenticated.value,
+    canGoBack,
+    menuMoved: menuMoved(),
+    back: () => router.back(),
+    goHome: () => router.replace({ name: "libraries" }),
+    exit,
+  });
+}
 
 // The audio queue belongs to the account it was started from: signing out,
 // removing it or switching accounts stops it (its tracks cannot load anymore).
@@ -89,8 +106,11 @@ async function updateStatusBar(isDark: boolean) {
   await StatusBar.setStyle({ style: isDark ? Style.Dark : Style.Light });
 }
 
-function applyTheme(scheme: 'dark' | 'light' | 'system') {
+function applyTheme(preference: 'dark' | 'light' | 'system') {
+  // A bright screen has no place in a dark living room.
+  const scheme = isTv ? 'dark' : preference;
   const html = document.documentElement;
+  html.toggleAttribute('data-tv', isTv);
   if (scheme === 'light') {
     html.classList.add('light');
     updateStatusBar(false);
@@ -178,12 +198,22 @@ onMounted(async () => {
 
   if (isNative) {
     await CapacitorApp.addListener("backButton", ({ canGoBack }) => {
-      if (route.path === "/" || !canGoBack) {
+      if (isTv) {
+        onTvBack(canGoBack, () => CapacitorApp.exitApp());
+      } else if (route.path === "/" || !canGoBack) {
         CapacitorApp.exitApp();
       } else {
         router.back();
       }
     });
+  }
+
+  // Dev browser (?tv=1): Escape stands for the remote's Back. Dialogs and text fields already use it.
+  if (isTv && !isNative) {
+    window.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !e.isTrusted || isPopupOpen() || (e.target as HTMLElement).matches("input")) return;
+      onTvBack(Boolean(window.history.state?.back), () => {});
+    }, { capture: true });
   }
 
   if (isNative || isDesktop) {
@@ -205,7 +235,10 @@ const desktop = desktopShell.desktop;
 // Behind the full-screen music player: out of reach of taps, focus and TalkBack.
 const behindPlayer = computed(() => (isAuthenticated.value && audioStore.isExpanded) || undefined);
 
+const tvMenuVisible = computed(() => isAuthenticated.value && route.name !== "login" && route.name !== "Player");
+
 const shellStyle = computed<Record<string, string>>(() => {
+  if (isTv) return tvMenuVisible.value ? { marginLeft: `${TV_MENU}px` } : {};
   if (desktop.value) return desktopShell.style.value;
   return contentStyle({
     navVisible: showBottomNav.value,

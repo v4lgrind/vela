@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { ChevronLeft } from 'lucide-vue-next';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
 import { Button } from '@/components/ui/button';
+import { usePlatform } from '@/composables/usePlatform';
 import { cn } from '@/lib/utils';
 
 // onBack overrides the router back (pages with in-component sub-views).
@@ -14,6 +16,9 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const router = useRouter();
+// The remote has its own Back button.
+const { isTv } = usePlatform();
+const showBack = computed(() => props.back && !isTv);
 
 // Deep links (Android Auto, notifications) open a page with nothing behind it: land on Home.
 function goBack() {
@@ -26,7 +31,7 @@ function goBack() {
 <template>
   <header :class="cn('flex gap-3', props.compact ? 'items-center py-1' : 'items-start py-2')">
     <Button
-      v-if="props.back"
+      v-if="showBack"
       variant="ghost"
       size="icon"
       :aria-label="t('common.back')"
@@ -34,7 +39,7 @@ function goBack() {
       @click="goBack">
       <ChevronLeft class="size-5" />
     </Button>
-    <div :class="cn('min-w-0 flex-1', props.back && !props.compact && 'pt-1')">
+    <div :class="cn('min-w-0 flex-1', showBack && !props.compact && 'pt-1')">
       <h1
         :class="cn(
           'line-clamp-2 text-page font-bold text-text-heading lg:text-page-wide',

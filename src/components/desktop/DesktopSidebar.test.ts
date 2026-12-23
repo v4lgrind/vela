@@ -69,6 +69,11 @@ describe('DesktopSidebar', () => {
     expect(current[0].text()).toContain('Films');
   });
 
+  it('highlights nothing inside a collection, which opens as a library grid too', async () => {
+    const { wrapper } = await mountAt('/libraryItem/Saga/collection1');
+    expect(wrapper.findAll('[aria-current="page"]')).toHaveLength(0);
+  });
+
   it('highlights the section on a section page', async () => {
     const { wrapper } = await mountAt('/settings');
     const current = wrapper.findAll('[aria-current="page"]');

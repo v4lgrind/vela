@@ -5,11 +5,11 @@
       :key="toast.id"
       :open="true"
       :duration="Infinity"
-      class="flex items-start gap-3 rounded-xl border px-4 py-3 shadow-lg backdrop-blur-sm
+      class="flex items-start gap-3 rounded-xl border px-4 py-3
              data-[state=open]:animate-in data-[state=closed]:animate-out
              data-[state=closed]:fade-out-80 data-[state=open]:fade-in-0
              data-[state=open]:slide-in-from-bottom-2"
-      :class="toastClass(toast.type)"
+      :class="[toastClass(toast.type), !isTv && 'shadow-lg backdrop-blur-sm']"
       @update:open="(v) => { if (!v) dismiss(toast.id); }"
     >
       <component :is="toastIcon(toast.type)" class="size-4 mt-0.5 shrink-0" />
@@ -39,9 +39,11 @@ import {
   ToastViewport,
 } from 'reka-ui';
 import { X, CheckCircle, AlertCircle, AlertTriangle, Info } from 'lucide-vue-next';
+import { usePlatform } from '@/composables/usePlatform';
 import { useToast, type ToastType } from '@/composables/useToast';
 
 const { toasts, dismiss } = useToast();
+const { isTv } = usePlatform();
 
 function toastClass(type: ToastType) {
   return {

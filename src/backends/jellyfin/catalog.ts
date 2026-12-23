@@ -151,7 +151,7 @@ export function createJellyfinCatalog(client: JellyfinClient): CatalogPort {
       userId, limit, fields: ['Overview', 'UserData', 'SeriesInfo', 'ParentId'], includeItemTypes: ['Movie', 'Episode'], ...HOME_IMAGES,
     })),
     upNext: async (limit) => mapItems<Episode>(await client.get('/Shows/NextUp', {
-      userId, limit, fields: ['PrimaryImageAspectRatio', 'SeriesInfo', 'ParentId', 'UserData'], ...HOME_IMAGES,
+      userId, limit, fields: ['Overview', 'PrimaryImageAspectRatio', 'SeriesInfo', 'ParentId', 'UserData'], ...HOME_IMAGES,
     })),
     nextEpisode: async (seriesId) => mapItems<Episode>(await client.get('/Shows/NextUp', { userId, seriesId, limit: 1 }))[0] ?? null,
     latest: async (libraryId, limit) => mapItems(await client.get<BaseItemDto[]>('/Items/Latest', {

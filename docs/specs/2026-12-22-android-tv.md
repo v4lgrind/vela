@@ -1,0 +1,84 @@
+# Vela for Android TV: decisions and lot 1 plan
+
+> Status: scope and lot 1 plan approved by the user on 2026-12-22. Lot 1 is coded on `v4lgrind/android-tv`, not merged.
+> Mockup: `design-mockups/tv/1-screens.html` (arrow keys, Enter, Escape). Home **A** is the chosen one; B and C are kept for reference.
+
+**Goal:** browse and play movies and series from the sofa, using only a remote.
+
+## User decisions
+
+| Topic | Decision |
+|---|---|
+| UI technology | Vue in the existing WebView, with screens made for TV. Same APK, TV interface picked on a television. |
+| Target device | Chromecast with Google TV 4K (2 GB). The user owns no Android TV device: tests run on the homelab emulator. |
+| V1 scope | Movies and series. Music comes later; no downloads or offline mode on TV. |
+| Status | Official target, labelled **beta** until someone has tried it on a real box. |
+| Menu | Left, icons only, opens with labels when focus enters it. The page follows the arrows after 300 ms, without OK; right enters it. One visit of the menu is one step for Back. |
+| Home | A: the top shows the focused title (image, title, facts, summary) after a short pause; rows scroll below. |
+| Filters | Search and log filters apply as soon as the arrows reach them; the grid or list switch after 300 ms, to go past it freely. |
+| OK | Plays directly in Continue watching and Next up; opens the detail page elsewhere. |
+| Long OK | Actions: details, play from start, mark watched, favorite. |
+| Player | Same native player, separate TV controls. Hidden controls: left/right skips 10 s, held = fast scrub with preview, OK pauses, up/down shows the controls. Tracks open in a right-hand panel. |
+| End of episode | Next episode after a 10 s countdown. OK starts it now, Back cancels. TV only, can be turned off. |
+| Sign-in | Jellyfin servers found on the local network, typed address as fallback, then Quick Connect. Plex: existing link code. |
+| Launch | "Who's watching?" only with two or more saved accounts. |
+| Search | System keyboard. |
+| Settings | Accounts, app language, audio and subtitle languages, subtitle size, max resolution, next episode, update, logs. Dark theme only. |
+| Tests | Unit tests for focus moves, plus one short remote-only journey on a TV emulator in CI. |
+
+**After V1:** music, Google TV home "Continue watching" row, setup from the phone.
+
+## Lots (one PR each, tested by the user after each)
+
+1. Focus, menu, home.
+2. TV player.
+3. Libraries, detail pages, search. Hide tracks in search: nothing on TV can stop them. Detail pages opened from a library need their menu entry marked as current.
+4. Sign-in, accounts, settings, README / PRODUCT.md / DESIGN.md.
+
+Until lot 4, screens not redesigned yet keep the tablet layout, with today's nearest-element focus.
+
+## TV rules
+
+- Size: 960 x 540 CSS px at density 2 on a 1080p TV. Keep content 48 px from the sides and 27 px from the top and bottom.
+- Text: 14 px minimum. Focus: 3 px Star Blue outline, 3 px offset, scale 1.05 on cards, white fill on buttons.
+- Weight: no `backdrop-blur`, no blurred images, no shadows. Animate only transform and opacity. Request images at their displayed size.
+- Remote: every action is reachable with arrows, OK and Back. Focus is never lost, and returns to the same card after Back.
+- Copy in English and French through i18n.
+
+# Lot 1 plan: focus, menu, home
+
+Run with `plan-execution`: TDD and one commit per task. Phones, tablets and desktop must not change.
+
+1. **Check the platform on the TV emulator. Done 2026-12-22** (API 36, 4 GB, Vela 1.8.5 and a small key-logging app).
+   - WebView 143, 960 x 540 CSS px, density 2. Vela starts; the system keyboard opens with a microphone key.
+   - OK arrives as `Enter`. While held, it sends more `keydown` events, **always with `repeat=false`**: a held key is a second `keydown` with no `keyup` in between.
+   - A button is clicked on the first `keydown`: cards must cancel it and act on `keyup`.
+   - Play/Pause arrives as `MediaPlayPause`. Back sends no key event to the page: keep using Capacitor's `backButton`.
+2. **Detect a television and show up properly in its launcher.**
+   - Small Capacitor plugin (`UiModeManager`), read in `main.ts` before mount; `usePlatform().isTv`; `?tv=1` in the dev browser only.
+   - Manifest: `android:banner`, touchscreen not required.
+   - Check: unit test for `isTv`; Vela and its banner in the emulator launcher.
+3. **Move focus by rows.** Extend `useDpadNavigation.ts`; its current behaviour stays the fallback on pages without rows.
+   - Rows remember their position; left from the first card opens the menu; an open dialog keeps the focus; focus is restored after Back.
+   - Scroll jumps instead of animating while a key is held. Track held keys ourselves, `event.repeat` is unreliable (task 1).
+   - Check: unit tests for each rule.
+4. **Share the home data.** Move loading, cache and "mark watched" from `MediaList.vue` to `useHomeData.ts`, unchanged. Ask Jellyfin for `Overview` in `upNext`, missing today.
+   - Check: existing tests, new composable tests, same home on a phone-sized browser.
+5. **TV shell and menu.** `TvSidebar.vue`: Search, Home, one entry per video library, Settings. In `App.vue`: TV shell, dark theme forced, music players and music libraries hidden.
+   - Back: closes the dialog, else goes to the previous page, else opens the menu, else quits.
+   - Check: component tests; Back order on the emulator.
+6. **TV home.** `TvHomePage.vue` on the existing route: preview, Continue watching, Next up, recently added per video library. The preview changes 220 ms after the last move.
+   - Loading, empty and error states each keep something focusable.
+   - Check: component tests; emulator captures in English and French compared with the mockup.
+7. **Long-press actions.** Existing dialog component. The menu opens on the second `keydown`; the short press runs on `keyup`, never both.
+   - Hide Favorite when the server has no favorites.
+   - Check: unit test short vs held; each action on the emulator.
+8. **Measure, then add the CI journey.**
+   - Hold right, then down, on a full home with the CPU slowed 4x. Proposed stop rule: more than 5% of frames above 50 ms after fixes means we discuss native UI before lot 2.
+   - **Measured 2026-12-22**, TV emulator, 21 cards, empty image cache, held right: 1.3 to 1.4% of frames above 50 ms with the CPU slowed 4x, 3.9 to 4.0% at full speed; held down: 0%. Within the rule. Other runs went from 0 to 7.7% at either speed, and blocking the images changes little: the peaks come mostly from the emulator. A real box remains to be tried.
+   - Add a TV job to `android-e2e.yml`: open the app, move, open a title, Back, focus on the same card. Playback joins it in lot 2.
+
+## Risks
+
+- **Speed is not proven.** The emulator, even slowed down, does not reproduce a Chromecast. HDR, 4K and surround cannot be checked either.
+- **Main ships nightly builds.** Between lots, TVs get the new home with tablet-style inner pages.

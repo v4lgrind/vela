@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 
+import { downloadService } from '@/services/downloadService';
 import { syncService } from '@/services/syncService';
 
 import { useOfflineStore } from './offline-store';
@@ -26,7 +27,9 @@ vi.mock('@/services/offlineDatabase', async (importActual) => ({
 }));
 vi.mock('@/services/offlineDetection', () => ({ offlineDetection: { isFullyOnline: true, isOnline: { value: true } } }));
 vi.mock('@/services/syncService', () => ({ syncService: { syncWatchProgress: vi.fn(async () => ({ synced: 0, failed: 0, kept: 0 })) } }));
-vi.mock('@/services/downloadService', () => ({ downloadService: { cacheArtworkById: vi.fn(), cacheArtworkForMetadata: vi.fn() } }));
+vi.mock('@/services/downloadService', () => ({ artworkResolverFor: vi.fn(), downloadService: { cacheArtwork: vi.fn(), cacheArtworkById: vi.fn(), cacheArtworkForMetadata: vi.fn() } }));
+const platform = vi.hoisted(() => ({ isTv: false }));
+vi.mock('@/composables/usePlatform', () => ({ usePlatform: () => platform }));
 const libraryOf = vi.fn();
 const session = {
   backend: { catalog: { libraryOf, items: vi.fn(async () => []) } },
@@ -78,5 +81,16 @@ describe('offline store background work', () => {
     const store = useOfflineStore();
     await store.init();
     await vi.waitFor(() => expect(syncService.syncWatchProgress).toHaveBeenCalled());
+  });
+});
+
+describe('library artwork', () => {
+  it('is not stored on a television, which has no offline mode', async () => {
+    await useOfflineStore().cacheLibraryArtwork();
+    expect(downloadService.cacheArtwork).toHaveBeenCalledOnce();
+    platform.isTv = true;
+    await useOfflineStore().cacheLibraryArtwork();
+    expect(downloadService.cacheArtwork).toHaveBeenCalledOnce();
+    platform.isTv = false;
   });
 });

@@ -117,6 +117,14 @@ describe('Jellyfin backend: catalog', () => {
     responses['/Items/z/Ancestors'] = { body: [{ Id: 'album', Type: 'MusicAlbum' }] };
     expect(await backend().catalog.libraryOf('z')).toBeUndefined();
   });
+
+  it('asks for the summary in every home row (the TV home shows it)', async () => {
+    const { catalog } = backend();
+    await Promise.all([catalog.resumeItems(12), catalog.upNext(20), catalog.latest('lib1', 10)]);
+    expect(requests.map((r) => [r.path, r.params.getAll('fields').includes('Overview')])).toEqual([
+      ['/UserItems/Resume', true], ['/Shows/NextUp', true], ['/Items/Latest', true],
+    ]);
+  });
 });
 
 describe('Jellyfin backend: user data, music, images', () => {

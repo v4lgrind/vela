@@ -49,7 +49,7 @@ describe('ItemDetailsPage episodes on desktop', () => {
     expect(block).toContain('v-if="desktop && item.kind === \'series\' && seasons.length"');
     expect(block).toMatch(/<Toggle v-for="season in seasons"[^>]*:model-value="season.id === seasonTabs.openId.value"/);
     // The download link names and queues the season on screen, not the tab still loading.
-    expect(block).toMatch(/<button v-if="shownSeason && seasonLeftToDownload"[^>]*@click="openBulkDialog\('season'\)"/);
+    expect(block).toMatch(/<button v-if="shownSeason && seasonLeftToDownload && !isTv"[^>]*@click="openBulkDialog\('season'\)"/);
     // Loading, then an empty season says so instead of an empty grid.
     expect(block).toMatch(/v-if="seasonTabs.loading.value"[\s\S]*v-else-if="!tabEpisodes.length"[\s\S]*t\('detail.noEpisodes'\)[\s\S]*<EpisodeGrid v-else :episodes="tabEpisodes"/);
   });
@@ -136,7 +136,7 @@ describe('ItemDetailsPage series tabs offline and after changes', () => {
   });
 
   it('offers « Télécharger la saison » only online and while something is left to download', () => {
-    expect(src).toMatch(/<button v-if="shownSeason && seasonLeftToDownload" /);
+    expect(src).toMatch(/<button v-if="shownSeason && seasonLeftToDownload && !isTv" /);
     expect(src).toMatch(/const seasonLeftToDownload = computed\(\(\) => offlineStore\.isFullyOnline\s*&& tabEpisodes\.value\.some\(\(ep\) => !offlineStore\.isItemDownloaded\(ep\.id\)\)\)/);
   });
 

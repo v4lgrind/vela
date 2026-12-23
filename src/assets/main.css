@@ -275,6 +275,82 @@ a:focus-visible {
   border-radius: 8px;
 }
 
+/* Television: what has the focus must be obvious from the sofa. */
+/* The ring goes inside, screen edges and lists would cut it. The margin shows the title below. */
+/* `:focus`, not `:focus-visible`: the browser drops that one after a click. */
+:where(html[data-tv]) :is([tabindex="0"], button, a):focus {
+  outline: 4px solid var(--color-text-heading);
+  outline-offset: -4px;
+  border-radius: 8px;
+  scroll-margin-block: 56px;
+}
+html[data-tv] .rounded-full:focus {
+  border-radius: 9999px;
+}
+html[data-tv] :is(select:focus, [data-tv-field]:focus-within) {
+  outline: 3px solid var(--color-text-heading);
+  scroll-margin-block: 56px;
+}
+/* Posters: apart from the picture, or it is lost on a picture of its colour. It grows upwards, the title stays readable. */
+/* `data-tv-frame` is the picture, when the element with the focus is inside it or holds the title too. */
+html[data-tv] :is([data-tv-frame], [data-tv-item]) {
+  transition: transform 150ms;
+}
+html[data-tv] [data-tv-frame] {
+  transform-origin: bottom;
+}
+html[data-tv] :is([data-tv-item]:focus, [data-tv-item]:focus [data-tv-frame], [data-tv-frame]:has(> [data-tv-item]:focus)) {
+  outline: 4px solid var(--color-text-heading);
+  outline-offset: 3px;
+  transform: scale(1.04);
+  z-index: 1;
+}
+html[data-tv] [data-tv-item]:focus {
+  border-radius: 12px;
+  /* The blue ring some cards have for the keyboard. */
+  box-shadow: none;
+}
+html[data-tv] :is([data-tv-item]:has([data-tv-frame]), [data-tv-frame] > [data-tv-item]):focus {
+  outline: none;
+  transform: none;
+}
+/* Rows as wide as the page have no room around them. */
+html[data-tv] [data-tv-item][data-tv-line]:focus {
+  outline-offset: -4px;
+  background: var(--color-surface-raised);
+  transform: none;
+}
+/* Room for the ring in the rows that scroll sideways. */
+html[data-tv] [data-rail-scroll] {
+  margin-block: -20px;
+  padding-block: 20px;
+  scroll-snap-type: none;
+}
+@media (min-width: 1280px) {
+  html[data-tv] [data-rail-scroll] {
+    margin-inline: -20px;
+    padding-inline: 20px;
+    scroll-padding-inline: 20px;
+  }
+}
+/* The arrows go up through the list, not to a bar that stays over it. */
+html[data-tv] .sticky {
+  position: static;
+  /* In a flex column it would still be painted over the ring of the first posters. */
+  z-index: auto;
+}
+[data-tv-menu] a:focus,
+[data-tv-button]:focus,
+html[data-tv] [role^="menuitem"][data-highlighted] {
+  outline: none;
+  border-radius: 10px;
+  background: var(--color-text-heading);
+  color: var(--color-background);
+}
+[data-tv-card]:focus {
+  outline: none;
+}
+
 /* Scrollbar hide utility */
 @utility scrollbar-hide {
   scrollbar-width: none;

@@ -513,5 +513,11 @@
       "insecure_url": "The download link isn't secure, so the update was blocked.",
       "install_failed": "The update couldn't be installed. Download it from the releases page instead."
     }
+  },
+  "tv": {
+    "retry": "Try again",
+    "emptyHome": "Nothing to watch yet. Add movies or series to your server.",
+    "offline": "No connection. Vela reloads when the network is back.",
+    "details": "Details"
   }
 }

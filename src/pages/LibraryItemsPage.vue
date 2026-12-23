@@ -27,7 +27,7 @@
 
     <!-- Phones and tablets: quick toggle, active filters summary, view mode, sort & filter sheet -->
     <section v-else-if="!showCharts" class="mb-4 flex items-center gap-2">
-      <Toggle variant="outline" class="shrink-0 gap-1.5" :model-value="localMode" :disabled="isOffline"
+      <Toggle v-if="!isTv" variant="outline" class="shrink-0 gap-1.5" :model-value="localMode" :disabled="isOffline"
         @update:model-value="toggleDownloaded">
         <WifiOff v-if="isOffline" /><DownloadIcon v-else /> {{ t('library.downloaded') }}
       </Toggle>
@@ -45,7 +45,7 @@
       </button>
       <div v-else class="flex-1" />
 
-      <Button v-if="!showSongList" variant="ghost" size="icon" class="shrink-0 rounded-full" :aria-label="t('library.toggleView')" @click="toggleViewMode">
+      <Button v-if="!showSongList && !isTv" variant="ghost" size="icon" class="shrink-0 rounded-full" :aria-label="t('library.toggleView')" @click="toggleViewMode">
         <List v-if="viewMode === 'grid'" class="size-5" />
         <LayoutGrid v-else class="size-5" />
       </Button>
@@ -57,8 +57,10 @@
           {{ activeFilterCount }}
         </span>
       </Button>
+      <!-- Last: nothing to reach beyond it, the arrows would change the view on the way. -->
+      <ViewSwitch v-if="!showSongList && isTv" :view-mode="viewMode" @view="setViewMode" />
     </section>
-    <p v-if="isOffline" class="-mt-2 mb-3 text-caption text-text-muted">{{ t('library.offlineLocked') }}</p>
+    <p v-if="isOffline" class="-mt-2 mb-3 text-caption text-text-muted">{{ t(isTv ? 'tv.offline' : 'library.offlineLocked') }}</p>
 
     <Drawer v-model:open="sheetOpen" :should-scale-background="false">
       <DrawerContent class="max-h-[85dvh] border-border-default bg-surface md:mx-auto md:max-w-xl">
@@ -115,7 +117,7 @@
       </DrawerContent>
     </Drawer>
 
-    <section v-if="!showCharts" class="flex-1 relative">
+    <section v-if="!showCharts" data-tv-start class="flex-1 relative">
       <!-- Songs: a sortable table on desktop; on phones a tap plays this page from that song -->
       <SongTable v-if="showSongList && desktop" :songs="songs" :current-id="audioStore.currentTrack?.id"
         :sort-by="sortBy" :sort-order="sortOrder" :can-favorite="canFavorite"
@@ -149,10 +151,11 @@
         <MusicContextMenu v-for="item in items" :key="item.id" :target="item.kind === 'album' ? albumTarget(item) : undefined">
         <li class="group select-none">
           <!-- Poster with overlay -->
-          <div class="relative w-full rounded-xl overflow-hidden bg-surface-raised"
+          <div data-tv-frame class="relative w-full rounded-xl overflow-hidden bg-surface-raised"
             :class="isSquare(item) ? 'aspect-square' : 'aspect-[2/3]'">
             <router-link
               :to="itemRoute(item)"
+              v-bind="tvItem(item.id)"
               class="block w-full h-full">
               <LazyImg :src="itemImageUrl(item)" :alt="item.title" :kind="item.kind"
                 class="w-full h-full object-cover block" />
@@ -210,6 +213,7 @@
         <li class="select-none">
           <router-link
             :to="itemRoute(item)"
+            v-bind="tvItem(item.id)" data-tv-line
             class="flex items-center gap-3 py-2.5 px-1 border-b border-border-default hover:bg-surface-hover transition-colors active:opacity-80">
             <!-- Thumbnail -->
             <div class="w-[72px] shrink-0 rounded-md overflow-hidden bg-black/60"
@@ -260,7 +264,7 @@
       </ul>
 
       <p v-if="error && !items.length" class="py-12 text-center text-body text-error">{{ error }}</p>
-      <p v-if="!loading && !error && !items.length" class="py-12 text-center text-body text-text-muted">{{ t('library.empty') }}</p>
+      <p v-if="!loading && !error && !items.length && !(isTv && isOffline)" class="py-12 text-center text-body text-text-muted">{{ t('library.empty') }}</p>
 
       <!-- A-Z Quick Jump Sidebar -->
       <AlphaIndex v-if="showIndex" :letters="alphabet" :active="nameStartsWith" @select="jumpToLetter" />
@@ -304,8 +308,11 @@ import AlphaIndex from '@/components/AlphaIndex.vue';
 import LibraryTable from '@/components/library/LibraryTable.vue';
 import LibraryToolbar from '@/components/library/LibraryToolbar.vue';
 import SongTable from '@/components/library/SongTable.vue';
+import ViewSwitch from '@/components/library/ViewSwitch.vue';
 import { useDesktopLayout } from '@/composables/useDesktopLayout';
 import { useSongFavorite } from '@/composables/useSongFavorite';
+import { usePlatform } from '@/composables/usePlatform';
+import { useTvFocusRestore, useTvItem } from '@/composables/useTvFocusRestore';
 import { formatDuration } from '@/i18n/format';
 import { Play, Check, Download as DownloadIcon, Loader2, SlidersHorizontal, LayoutGrid, List, Shuffle, EyeOff, Heart, Star, WifiOff } from 'lucide-vue-next';
 import { useOfflineStore } from '@/store/offline-store';
@@ -390,6 +397,8 @@ const isMusicLibrary = computed(() => currentLibrary.value.kind === 'music');
 // "Téléchargés": list only downloaded media, built from the device (forced on offline).
 const metadataCache = useMetadataCacheStore();
 const { artworkUrl, preload } = useOfflineArtwork();
+// Nothing is downloaded on television.
+const { isTv } = usePlatform();
 const downloadedOnly = ref(false);
 const isOffline = computed(() => !offlineStore.isFullyOnline);
 const localMode = computed(() => downloadedOnly.value || isOffline.value);
@@ -539,7 +548,7 @@ function restoreLibraryState() {
       if (Array.isArray(state.selectedGenres)) selectedGenres.value = state.selectedGenres.filter((g) => typeof g === 'string');
       if (typeof state.nameStartsWith === 'string') nameStartsWith.value = state.nameStartsWith;
       if (MUSIC_TABS.some((t) => t.value === state.musicTab)) musicTab.value = state.musicTab!;
-      downloadedOnly.value = state.downloadedOnly === true;
+      downloadedOnly.value = state.downloadedOnly === true && !isTv;
     }
   } catch (e) {
     logger.warn('Failed to restore library state', e);
@@ -784,6 +793,9 @@ async function toggleWatched(item: MediaItem) {
     watchingId.value = null;
   }
 }
+
+const tvItem = useTvItem();
+useTvFocusRestore(computed(() => !loading.value));
 
 // Kept alive by App.vue: going back from something opened here keeps the list
 // as it was; arriving from anywhere else (or after a failed load) reloads it.

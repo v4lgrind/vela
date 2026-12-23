@@ -1,11 +1,14 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { i18n } from '@/i18n';
 
 import { sortOptions } from '@/utils/libraryView';
 
 import LibraryToolbar from './LibraryToolbar.vue';
+
+const platform = vi.hoisted(() => ({ isTv: false }));
+vi.mock('@/composables/usePlatform', async (original) => ({ ...await original<object>(), usePlatform: () => platform }));
 
 const { t } = i18n.global;
 
@@ -19,7 +22,7 @@ function mountToolbar(over: Partial<typeof base> | Record<string, unknown> = {})
   toolbar = mount(LibraryToolbar, { props: { ...base, ...over }, global: { plugins: [i18n] }, attachTo: document.body });
   return toolbar;
 }
-afterEach(() => { toolbar?.unmount(); toolbar = null; });
+afterEach(() => { toolbar?.unmount(); toolbar = null; platform.isTv = false; vi.useRealTimers(); });
 
 const button = (bar: ReturnType<typeof mount>, text: string) => bar.findAll('button').find((b) => b.text().includes(text));
 
@@ -98,6 +101,31 @@ describe('LibraryToolbar', () => {
     expect(bar.get(`[aria-label="${t('library.view.grid')}"]`).attributes('aria-pressed')).toBe('true');
     await bar.get(`[aria-label="${t('library.view.list')}"]`).trigger('click');
     expect(bar.emitted('view')).toEqual([['list']]);
+  });
+
+  it('television: no Téléchargés, nothing is downloaded there', () => {
+    platform.isTv = true;
+    const bar = mountToolbar();
+    expect(button(bar, t('library.downloaded'))).toBeUndefined();
+    expect(button(bar, t('library.unwatched'))).toBeDefined();
+  });
+
+  it.each([[true, [['list']]], [false, undefined]])('view switch follows the arrows, without OK (television: %s)', async (isTv, emitted) => {
+    platform.isTv = isTv;
+    vi.useFakeTimers();
+    const bar = mountToolbar();
+    const view = (name: string) => bar.get(`[aria-label="${t(`library.view.${name}`)}"]`).element as HTMLElement;
+    view('grid').focus();
+    vi.advanceTimersByTime(1000);
+    // Going past it on the way to the sort changes nothing.
+    view('list').focus();
+    vi.advanceTimersByTime(100);
+    view('grid').focus();
+    vi.advanceTimersByTime(1000);
+    expect(bar.emitted('view')).toBeUndefined();
+    view('list').focus();
+    vi.advanceTimersByTime(1000);
+    expect(bar.emitted('view')).toEqual(emitted);
   });
 
   it('songs tab: no sort menu, order toggle nor view switch', () => {

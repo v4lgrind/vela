@@ -55,23 +55,22 @@
 </template>
 
 <script setup lang="ts">
-import { Clapperboard, Download, Film, Folder, Home, LibraryBig, Music, PanelLeft, Search, Settings, Tv } from 'lucide-vue-next';
+import { Download, Home, LibraryBig, PanelLeft, Search, Settings } from 'lucide-vue-next';
 import { computed, onMounted, onUnmounted, ref, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
 import { useDesktopLayout } from '@/composables/useDesktopLayout';
+import { useNavLibraries } from '@/composables/useNavLibraries';
 import { useNavSection, type NavSection } from '@/composables/useNavSection';
-import type { LibraryKind } from '@/domain';
-import { useLibrariesStore } from '@/store/libraries-store';
 import { SIDEBAR_ICONS, SIDEBAR_WIDE } from '@/utils/shellLayout';
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const section = useNavSection();
 const { sidebarWide, toggleSidebar } = useDesktopLayout();
-const librariesStore = useLibrariesStore();
+const libraries = useNavLibraries();
 const logoUrl = `${import.meta.env.BASE_URL}favicon.svg`;
 const isMac = /Mac/i.test(navigator.userAgent);
 
@@ -81,16 +80,10 @@ const SECTIONS: { section: NavSection; route: string; label: string; icon: Compo
   { section: 'downloads', route: 'offline', label: 'nav.downloads', icon: Download },
   { section: 'settings', route: 'settings', label: 'nav.settings', icon: Settings },
 ];
-const KIND_ICONS: Record<LibraryKind, Component> = { movies: Film, shows: Tv, music: Music, mixed: Clapperboard, other: Folder };
 
 /** Inside a library grid, the library is the active entry, not the "Library" section. */
-const openLibraryId = computed(() => (route.name === 'libraryItem' ? String(route.params.id) : null));
-const items = computed(() => SECTIONS.map((s) => ({ ...s, active: !openLibraryId.value && section.value === s.section })));
-// Alphabetical, in the app language (accents and case ignored): the server's order is arbitrary.
-const byTitle = computed(() => new Intl.Collator(locale.value, { sensitivity: 'base', numeric: true }));
-const libraries = computed(() => [...librariesStore.libraries]
-  .sort((a, b) => byTitle.value.compare(a.title, b.title))
-  .map((lib) => ({ id: lib.id, title: lib.title, icon: KIND_ICONS[lib.kind] ?? Folder, active: openLibraryId.value === lib.id })));
+const inLibrary = computed(() => route.name === 'libraryItem');
+const items = computed(() => SECTIONS.map((s) => ({ ...s, active: !inLibrary.value && section.value === s.section })));
 
 function linkClass(active: boolean): string[] {
   return [

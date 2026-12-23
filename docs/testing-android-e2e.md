@@ -6,7 +6,7 @@ Jellyfin de test. En CI ils bloquent la publication : nightly
 
 - Scénarios : `.maestro/` (un fichier par scénario, sous-scénarios dans `_subflows/`)
 - Scripts : `scripts/e2e/` (médias, Jellyfin, lanceur)
-- CI : `.github/workflows/android-e2e.yml` (3 émulateurs en parallèle)
+- CI : `.github/workflows/android-e2e.yml` (3 téléphones et un téléviseur émulés en parallèle)
 - Conception : `docs/superpowers/specs/2026-11-30-android-e2e-emulator-design.md`
 
 ## Lancer en local
@@ -59,6 +59,7 @@ l'appareil en ligne, en en-US (langue de l'app comprise) et avec l'accès au ser
 | 1 | connexion, navigation, réglages, paroles | ~18 min |
 | 2 | lecteur vidéo natif, langue de l'app | ~19 min |
 | 3 | musique, téléchargement, hors ligne, serveur injoignable, pochettes sans réponse | ~20 min |
+| tv | interface Android TV à la télécommande, sur un émulateur TV (image `android-tv`, API 36) | ~2 min |
 
 ## Tests des scripts
 

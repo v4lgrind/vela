@@ -1,0 +1,119 @@
+# Accueil TV, à la télécommande : focus, rangées, menu, fiche, Retour et bibliothèque.
+# La connexion se fait encore au toucher (écran TV au lot 4).
+# Serveur neuf : ni « Reprendre » ni « À suivre », l'accueil commence par les films ajoutés.
+appId: cloud.valgrind.vela
+---
+- runFlow: ../_subflows/login.yaml
+# Le focus arrive tout seul sur la première carte.
+- extendedWaitUntil:
+    visible:
+      text: "Filler.*"
+      focused: true
+    timeout: 20000
+- pressKey: Remote Dpad Right
+- pressKey: Remote Dpad Right
+- copyTextFrom:
+    text: ".+"
+    focused: true
+- evalScript: ${output.card = maestro.copiedText}
+# OK ouvre la fiche, Retour ramène à la même carte.
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible: "Play"
+    timeout: 20000
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: "${output.card}"
+      focused: true
+    timeout: 20000
+# Rangée suivante, menu depuis sa première carte, puis de nouveau la carte.
+- pressKey: Remote Dpad Down
+- extendedWaitUntil:
+    visible:
+      text: "E2E Show.*"
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Left
+- extendedWaitUntil:
+    visible:
+      text: "Home"
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible:
+      text: "E2E Show.*"
+      focused: true
+    timeout: 10000
+# Dans le menu, la page suit les flèches, sans OK. Droite y entre : le focus est sur la première affiche.
+- pressKey: Remote Dpad Left
+- pressKey: Remote Dpad Down
+- extendedWaitUntil:
+    visible: "Sort and filter"
+    timeout: 20000
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible:
+      text: "Alpha Test.*"
+      focused: true
+    timeout: 20000
+# Fiche : le focus est sur la lecture. Retour ramène à l'affiche.
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: "Play"
+      focused: true
+    timeout: 20000
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: "Alpha Test.*"
+      focused: true
+    timeout: 10000
+# La liste défile ligne par ligne, et remonte par le même chemin sans sauter en haut de la page.
+- pressKey: Remote Dpad Down
+- copyTextFrom:
+    text: ".+"
+    focused: true
+- evalScript: ${output.second = maestro.copiedText}
+- assertTrue: ${!output.second.startsWith("Alpha Test")}
+- repeat:
+    times: 3
+    commands:
+      - pressKey: Remote Dpad Down
+- repeat:
+    times: 3
+    commands:
+      - pressKey: Remote Dpad Up
+- extendedWaitUntil:
+    visible:
+      text: "${output.second}"
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Up
+- extendedWaitUntil:
+    visible:
+      text: "Alpha Test.*"
+      focused: true
+    timeout: 10000
+# Tri : le panneau prend le focus, OK choisit.
+- pressKey: Remote Dpad Up
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible:
+      text: "Sort and filter"
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: "Name"
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Right
+- pressKey: Remote Dpad Center
+- pressKey: Back
+- extendedWaitUntil:
+    visible: "Release date.*"
+    timeout: 10000

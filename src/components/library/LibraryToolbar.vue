@@ -1,7 +1,7 @@
 <template>
   <!-- Desktop library toolbar: filters on the left, sort and view on the right. Phones use the chips and the sheet. -->
   <div class="sticky top-[var(--sat,env(safe-area-inset-top,0px))] z-10 -mx-1 mb-4 flex items-center gap-2 bg-background px-1 py-3">
-    <Toggle variant="outline" :model-value="downloaded || offline" :disabled="offline" @update:model-value="emit('toggleDownloaded')">
+    <Toggle v-if="!isTv" variant="outline" :model-value="downloaded || offline" :disabled="offline" @update:model-value="emit('toggleDownloaded')">
       <WifiOff v-if="offline" :stroke-width="1.8" /><DownloadIcon v-else :stroke-width="1.8" /> {{ t('library.downloaded') }}
     </Toggle>
     <Toggle v-if="music" variant="outline" :model-value="favorites" @update:model-value="emit('toggleFavorites')">
@@ -59,21 +59,14 @@
         <ArrowUpNarrowWide v-if="sortOrder === 'asc'" :stroke-width="1.8" aria-hidden="true" />
         <ArrowDownWideNarrow v-else :stroke-width="1.8" aria-hidden="true" />
       </button>
-      <div role="group" :aria-label="t('library.view.label')" class="flex rounded-full border border-border-default bg-surface-hover p-0.5">
-        <button v-for="view in VIEWS" :key="view.value" type="button" :aria-label="t(view.label)" :title="t(view.label)"
-          :aria-pressed="viewMode === view.value"
-          class="grid size-10 place-items-center rounded-full text-text-muted transition-colors hover:text-text-heading aria-pressed:bg-accent-purple aria-pressed:text-accent-ink"
-          @click="emit('view', view.value)">
-          <component :is="view.icon" class="size-4" :stroke-width="1.8" aria-hidden="true" />
-        </button>
-      </div>
+      <ViewSwitch :view-mode="viewMode" @view="emit('view', $event)" />
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
 import {
-  ArrowDownWideNarrow, ArrowUpNarrowWide, Check, ChevronDown, Download as DownloadIcon, EyeOff, Heart, LayoutGrid, List, Tag, WifiOff,
+  ArrowDownWideNarrow, ArrowUpNarrowWide, Check, ChevronDown, Download as DownloadIcon, EyeOff, Heart, Tag, WifiOff,
 } from 'lucide-vue-next';
 import {
   DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItemIndicator, DropdownMenuPortal, DropdownMenuRadioGroup,
@@ -85,9 +78,12 @@ import { useI18n } from 'vue-i18n';
 import { MENU_CONTENT_CLASS, MENU_ITEM_CLASS, menuCollisionPadding } from '@/components/music/musicActionView';
 import { Button } from '@/components/ui/button';
 import { Toggle, toggleVariants } from '@/components/ui/toggle';
+import { usePlatform } from '@/composables/usePlatform';
 import type { SortField } from '@/domain';
 import { cn } from '@/lib/utils';
 import { genresLabel, SORT_OPTIONS, sortLabel } from '@/utils/libraryView';
+
+import ViewSwitch from './ViewSwitch.vue';
 
 const props = defineProps<{
   music: boolean; songs: boolean; offline: boolean;
@@ -103,15 +99,13 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+// Nothing is downloaded on television.
+const { isTv } = usePlatform();
 
 // cn() merges the base and outline radii, as the Toggle component does.
 const chip = cn(toggleVariants({ variant: 'outline' }));
-// The highlight must read in the day theme too (white/10 does not).
-const ITEM = cn(MENU_ITEM_CLASS, 'data-highlighted:bg-surface-hover');
-const VIEWS = [
-  { value: 'grid' as const, label: 'library.view.grid', icon: LayoutGrid },
-  { value: 'list' as const, label: 'library.view.list', icon: List },
-];
+// The highlight must read in both themes: white/10 does not by day, surface-hover does not by night.
+const ITEM = cn(MENU_ITEM_CLASS, 'data-highlighted:bg-text-heading/10');
 
 const label = computed(() => genresLabel(props.selectedGenres));
 const filtered = computed(() => (props.downloaded && !props.offline) || props.unplayed || props.favorites || props.selectedGenres.length > 0);

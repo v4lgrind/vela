@@ -30,6 +30,9 @@ export function miniPlayerStyle({ navVisible, wide }: Omit<Shell, 'miniVisible'>
   return wide ? { left: RAIL, bottom: SAB } : { bottom: `calc(78px + ${SAB})` };
 }
 
+/** Television: the closed side menu. */
+export const TV_MENU = 72;
+
 // Desktop shell (>= 1280px): sidebar, full-width player bar, queue/lyrics panel.
 export const SIDEBAR_WIDE = 240;
 export const SIDEBAR_ICONS = 72;

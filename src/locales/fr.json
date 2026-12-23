@@ -513,5 +513,11 @@
       "insecure_url": "Le lien de téléchargement n’est pas sécurisé : la mise à jour a été bloquée.",
       "install_failed": "La mise à jour n’a pas pu s’installer. Téléchargez-la depuis la page des versions."
     }
+  },
+  "tv": {
+    "retry": "Réessayer",
+    "emptyHome": "Rien à regarder pour l'instant. Ajoutez des films ou des séries sur votre serveur.",
+    "offline": "Pas de connexion. Vela se rechargera au retour du réseau.",
+    "details": "Voir la fiche"
   }
 }

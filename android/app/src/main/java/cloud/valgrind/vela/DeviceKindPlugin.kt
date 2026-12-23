@@ -10,16 +10,19 @@ import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 
+fun Context.isTelevision(): Boolean {
+    val uiMode = getSystemService(Context.UI_MODE_SERVICE) as UiModeManager
+    // Some boxes report a normal UI mode but still ship the TV launcher.
+    return uiMode.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
+        packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+}
+
 /** Tells the page whether it runs on a television, to pick the remote-friendly interface. */
 @CapacitorPlugin(name = "DeviceKind")
 class DeviceKindPlugin : Plugin() {
 
     @PluginMethod
     fun isTelevision(call: PluginCall) {
-        val uiMode = context.getSystemService(Context.UI_MODE_SERVICE) as UiModeManager
-        // Some boxes report a normal UI mode but still ship the TV launcher.
-        val television = uiMode.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
-            context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
-        call.resolve(JSObject().put("value", television))
+        call.resolve(JSObject().put("value", context.isTelevision()))
     }
 }

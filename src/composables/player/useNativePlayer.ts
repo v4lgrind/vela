@@ -504,6 +504,7 @@ export function useNativePlayer(
                 selectedAudioIndex: selectedAudioIndex.value ?? -1,
                 subtitleTextSize: preferencesStore.subtitleSize,
                 nextEpisodeId: resolvedNextEpisodeId,
+                autoplayNext: preferencesStore.autoplayNextEpisode,
                 chaptersJson: chapters?.length ? JSON.stringify(chapters) : undefined,
                 creditsStartMs: skipIntro.creditsStartMs.value,
                 trickplayJson: await buildTrickplayJson(),

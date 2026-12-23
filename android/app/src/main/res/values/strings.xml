@@ -16,6 +16,9 @@
     <string name="player_fullscreen">Toggle fullscreen</string>
     <string name="player_skip_intro">Skip intro</string>
     <string name="player_next_episode">Next episode</string>
+    <string name="player_next_episode_in">Next episode in %1$d s</string>
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
     <string name="player_size">Size</string>
     <string name="player_off">Off</string>
     <string name="player_video">Video</string>

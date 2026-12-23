@@ -14,7 +14,7 @@ enableAutoUnmount(afterEach);
 beforeEach(() => setActivePinia(createPinia()));
 
 describe('SettingsPage', () => {
-  it.each([[true, false], [false, true]])('has no music option on television (television: %s)', async (isTv, shown) => {
+  it.each([[true, false], [false, true]])('has no music option on television, but the next episode one (television: %s)', async (isTv, shown) => {
     platform.isTv = isTv;
     const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: SettingsPage }, { path: '/login', name: 'login', component: SettingsPage }] });
     await router.push('/');
@@ -22,5 +22,6 @@ describe('SettingsPage', () => {
     expect(text).toContain(i18n.global.t('settings.maxResolution'));
     expect(text.includes(i18n.global.t('settings.musicQuality'))).toBe(shown);
     expect(text.includes(i18n.global.t('settings.loudnessLeveling'))).toBe(shown);
+    expect(text.includes(i18n.global.t('settings.autoplayNextEpisode'))).toBe(isTv);
   });
 });

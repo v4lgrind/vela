@@ -1,0 +1,127 @@
+# Lecteur TV, à la télécommande : saut, contrôles, panneau des pistes, Retour, épisode suivant.
+appId: cloud.valgrind.vela
+---
+- runFlow: ../_subflows/login.yaml
+- extendedWaitUntil:
+    visible:
+      text: "Filler.*"
+      focused: true
+    timeout: 20000
+# Films, deuxième affiche.
+- pressKey: Remote Dpad Left
+- pressKey: Remote Dpad Down
+- extendedWaitUntil:
+    visible: "Sort and filter"
+    timeout: 20000
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible:
+      text: "Alpha Test.*"
+      focused: true
+    timeout: 20000
+- pressKey: Remote Dpad Right
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: "Play"
+      focused: true
+    timeout: 20000
+- pressKey: Remote Dpad Center
+- runFlow:
+    file: ../_subflows/assert-playing.yaml
+    env:
+      EXPECT_ITEM: "E2E Movie"
+# Contrôles masqués : droite saute sans les afficher.
+- pressKey: Remote Dpad Right
+- assertNotVisible: "Stream info"
+# Haut les affiche, focus sur la barre ; bas va aux boutons.
+- pressKey: Remote Dpad Up
+- extendedWaitUntil:
+    visible:
+      text: "Playback position"
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Down
+- extendedWaitUntil:
+    visible:
+      text: "Pause"
+      focused: true
+    timeout: 10000
+# Panneau audio : focus sur la piste en cours, bas puis OK en choisit une autre.
+- pressKey: Remote Dpad Right
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: "fr \\(.*"
+      selected: true
+    timeout: 10000
+- pressKey: Remote Dpad Down
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: "Audio"
+      focused: true
+    timeout: 10000
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: "en \\(.*"
+      selected: true
+    timeout: 10000
+# Retour ferme le panneau, puis les contrôles, puis le lecteur.
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: "Audio"
+      focused: true
+    timeout: 10000
+- pressKey: Back
+- extendedWaitUntil:
+    notVisible: "Stream info"
+    timeout: 10000
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: "Resume.*"
+      focused: true
+    timeout: 20000
+# Série : le compte à rebours arrive seul en fin d'épisode, OK lance la suite.
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      text: "E2E Movie.*"
+      focused: true
+    timeout: 20000
+- pressKey: Remote Dpad Left
+- pressKey: Remote Dpad Left
+- pressKey: Remote Dpad Down
+- extendedWaitUntil:
+    visible: "E2E Show.*"
+    timeout: 20000
+- pressKey: Remote Dpad Right
+- extendedWaitUntil:
+    visible:
+      text: "E2E Show.*"
+      focused: true
+    timeout: 20000
+- pressKey: Remote Dpad Center
+- extendedWaitUntil:
+    visible:
+      text: "Play S1E1"
+      focused: true
+    timeout: 20000
+- pressKey: Remote Dpad Center
+- runFlow:
+    file: ../_subflows/assert-playing.yaml
+    env:
+      EXPECT_ITEM: "E2E Pilot"
+- extendedWaitUntil:
+    visible:
+      text: "Next episode in.*"
+      focused: true
+    timeout: 60000
+- pressKey: Remote Dpad Center
+- runFlow:
+    file: ../_subflows/assert-playing.yaml
+    env:
+      EXPECT_ITEM: "E2E Second Episode"

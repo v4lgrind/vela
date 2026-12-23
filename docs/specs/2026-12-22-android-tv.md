@@ -78,6 +78,20 @@ Run with `plan-execution`: TDD and one commit per task. Phones, tablets and desk
    - **Measured 2026-12-22**, TV emulator, 21 cards, empty image cache, held right: 1.3 to 1.4% of frames above 50 ms with the CPU slowed 4x, 3.9 to 4.0% at full speed; held down: 0%. Within the rule. Other runs went from 0 to 7.7% at either speed, and blocking the images changes little: the peaks come mostly from the emulator. A real box remains to be tried.
    - Add a TV job to `android-e2e.yml`: open the app, move, open a title, Back, focus on the same card. Playback joins it in lot 2.
 
+# Lot 2 plan: TV player
+
+`NativePlayerActivity` stays the only player. On a television it loads its own layout and reads the remote; phones and tablets do not change.
+
+1. **Logic, no Android view.** `TvPlayerLogic.kt`: step of a held arrow, next episode countdown. Check: JUnit.
+2. **Remote and TV controls.**
+   - Hidden controls: left/right skips 10 s at once; held, the target moves faster and faster with its thumbnail, and playback jumps on release. OK pauses. Up/down shows the controls. Back leaves.
+   - Shown: focus starts on the seek bar, down reaches Pause, Audio, Subtitles, Quality, Stream info, Next episode. Back or up hides them; they leave alone after 5 s while playing.
+   - Check: emulator captures, in English and French.
+3. **Right-hand panels** for audio, subtitles (with their size), quality, stream info. Focus starts on the current choice; Back or left closes.
+4. **Skip intro and next episode.** Each takes OK while the controls are hidden. Next episode counts down 10 s from the credits marker, else over the last 10 s; it stops with a pause, Back cancels. "Play the next episode" setting, TV only, on by default.
+   - Left aside: title and picture of the next episode on the card.
+5. **CI journey.** `.maestro/tv/player.yaml`, remote only.
+
 ## Risks
 
 - **Speed is not proven.** The emulator, even slowed down, does not reproduce a Chromecast. HDR, 4K and surround cannot be checked either.

@@ -12,6 +12,9 @@
     <string name="player_fullscreen">Plein écran</string>
     <string name="player_skip_intro">Passer l\'intro</string>
     <string name="player_next_episode">Épisode suivant</string>
+    <string name="player_next_episode_in">Épisode suivant dans %1$d s</string>
+    <string name="player_play">Lecture</string>
+    <string name="player_pause">Pause</string>
     <string name="player_size">Taille</string>
     <string name="player_off">Désactivés</string>
     <string name="player_video">Vidéo</string>

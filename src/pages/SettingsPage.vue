@@ -93,6 +93,14 @@
             </select>
             <ChevronRight class="size-[17px] text-text-muted shrink-0" />
           </label>
+          <label v-if="isTv" class="flex min-h-12 items-center gap-3 px-4 py-3.5">
+            <SkipForward class="size-[19px] text-text-muted shrink-0" :stroke-width="1.8" />
+            <div class="flex-1">
+              <div class="text-body text-text-heading">{{ t('settings.autoplayNextEpisode') }}</div>
+              <p class="text-caption text-text-muted mt-0.5">{{ t('settings.autoplayNextEpisodeHint') }}</p>
+            </div>
+            <Switch v-model="preferencesStore.autoplayNextEpisode" />
+          </label>
           <label v-if="!isTv" class="settings-row">
             <Music class="size-[19px] text-text-muted shrink-0" :stroke-width="1.8" />
             <span class="flex-1 text-body text-text-heading">{{ t('settings.musicQuality') }}</span>
@@ -155,7 +163,7 @@ import { useRouter } from 'vue-router';
 import { AppPage, ListRow, PageHeader } from '@/components/layout';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { ChevronRight, LogOut, Server, Palette, MonitorPlay, Music, Users, AudioLines } from 'lucide-vue-next';
+import { ChevronRight, LogOut, Server, Palette, MonitorPlay, Music, Users, AudioLines, SkipForward } from 'lucide-vue-next';
 import { usePlatform } from '@/composables/usePlatform';
 import { useTvFocusRestore } from '@/composables/useTvFocusRestore';
 import { usePreferencesStore } from '@/store/preferences-store';

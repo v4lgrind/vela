@@ -338,6 +338,8 @@
     "playback": "Lecture",
     "playbackHint": "Qualité par défaut de tous les flux. Modifiable par élément dans le lecteur.",
     "maxResolution": "Résolution max.",
+    "autoplayNextEpisode": "Lancer l'épisode suivant",
+    "autoplayNextEpisodeHint": "À la fin d'un épisode, après un compte à rebours de 10 secondes.",
     "musicQuality": "Qualité musique",
     "original": "Originale",
     "connectivity": "Connexion",

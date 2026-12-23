@@ -79,6 +79,7 @@ class NativeVideoPlugin : Plugin() {
             putExtra(NativePlayerActivity.EXTRA_DURATION_HINT_MS, call.data.optLong("durationHintMs", 0L))
             putExtra(NativePlayerActivity.EXTRA_SRT_FILE_PATH, call.data.optString("srtFilePath", ""))
             putExtra(NativePlayerActivity.EXTRA_TRICKPLAY_JSON, call.data.optString("trickplayJson", ""))
+            putExtra(NativePlayerActivity.EXTRA_AUTOPLAY_NEXT, call.data.optBoolean("autoplayNext", true))
         }
         activity.startActivity(intent)
         call.resolve()

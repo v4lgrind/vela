@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Television version of activity_native_player.xml: same ids, driven with the remote. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000">
+
+    <androidx.media3.ui.PlayerView
+        android:id="@+id/player_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:focusable="false"
+        app:use_controller="false"
+        app:surface_type="surface_view"
+        app:resize_mode="fit" />
+
+    <ProgressBar
+        android:id="@+id/loading_spinner"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_gravity="center"
+        android:indeterminateTint="#2f9bff" />
+
+    <!-- Invisible, not gone: the seek preview needs the position of the bar before the first display. -->
+    <FrameLayout
+        android:id="@+id/controls_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="invisible">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="140dp"
+            android:background="@drawable/bg_controls_scrim" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="260dp"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_controls_scrim_bottom" />
+
+        <FrameLayout
+            android:id="@+id/controls_inset"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <!-- Touch only: the remote has its own Back, and a television is always full screen. -->
+            <ImageButton
+                android:id="@+id/btn_back"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:contentDescription="@string/player_back"
+                android:visibility="gone" />
+
+            <ImageButton
+                android:id="@+id/btn_fullscreen"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:contentDescription="@string/player_fullscreen"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tv_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="48dp"
+                android:layout_marginTop="32dp"
+                android:ellipsize="end"
+                app:fontFamily="@font/outfit_bold"
+                android:maxLines="1"
+                android:textColor="#FFFFFF"
+                android:textSize="26sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom"
+                android:layout_marginHorizontal="48dp"
+                android:layout_marginBottom="32dp"
+                android:orientation="vertical">
+
+                <!-- The bar pads itself by half a thumb: pulled out so that the line starts at 48 dp. -->
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="32dp"
+                    android:layout_marginHorizontal="-14dp">
+
+                    <SeekBar
+                        android:id="@+id/seek_bar"
+                        android:layout_width="match_parent"
+                        android:layout_height="32dp"
+                        android:contentDescription="@string/player_position"
+                        android:defaultFocusHighlightEnabled="false"
+                        android:paddingHorizontal="14dp"
+                        android:progressDrawable="@drawable/seekbar_progress"
+                        android:splitTrack="false"
+                        android:thumb="@drawable/seekbar_thumb_tv"
+                        android:thumbOffset="14dp" />
+
+                    <FrameLayout
+                        android:id="@+id/chapter_markers"
+                        android:layout_width="match_parent"
+                        android:layout_height="32dp" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="16dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tv_current_time"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        app:fontFamily="@font/outfit_medium"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="#FFFFFF"
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:id="@+id/tv_total_time"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        app:fontFamily="@font/outfit_medium"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="#CCFFFFFF"
+                        android:textSize="16sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/tv_buttons"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btn_play_pause"
+                        style="@style/TvPlayerButton"
+                        android:text="@string/player_pause"
+                        android:drawableStart="@drawable/ic_pause"
+                        android:drawablePadding="10dp"
+                        android:drawableTint="@color/tv_button_text"
+                        android:visibility="visible" />
+                    <Button
+                        android:id="@+id/btn_audio"
+                        style="@style/TvPlayerButton"
+                        android:text="@string/player_audio"
+                        android:visibility="gone" />
+                    <Button
+                        android:id="@+id/btn_subtitle"
+                        style="@style/TvPlayerButton"
+                        android:text="@string/player_subtitles"
+                        android:visibility="gone" />
+                    <Button
+                        android:id="@+id/btn_quality"
+                        style="@style/TvPlayerButton"
+                        android:text="@string/player_quality"
+                        android:visibility="gone" />
+                    <Button
+                        android:id="@+id/btn_info"
+                        style="@style/TvPlayerButton"
+                        android:text="@string/player_stream_info"
+                        android:visibility="gone" />
+                    <Button
+                        android:id="@+id/btn_next_in_row"
+                        style="@style/TvPlayerButton"
+                        android:text="@string/player_next_episode"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </LinearLayout>
+        </FrameLayout>
+    </FrameLayout>
+
+    <!-- Double-tap feedback of the touch player, unused here. -->
+    <LinearLayout
+        android:id="@+id/seek_feedback_back"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/seek_feedback_fwd"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/tv_scrub_overlay"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone" />
+
+    <!-- Play or pause, shown for a moment when the controls are hidden. -->
+    <ImageView
+        android:id="@+id/tv_state_icon"
+        android:layout_width="84dp"
+        android:layout_height="84dp"
+        android:layout_gravity="center"
+        android:background="@drawable/bg_center_play"
+        android:importantForAccessibility="no"
+        android:padding="22dp"
+        android:tint="#FFFFFF"
+        android:visibility="gone" />
+
+    <!-- Above the controls, so that both can be on screen. -->
+    <Button
+        android:id="@+id/btn_skip_intro"
+        style="@style/TvPlayerButton"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="48dp"
+        android:layout_marginBottom="184dp"
+        android:text="@string/player_skip_intro"
+        android:visibility="gone" />
+
+    <Button
+        android:id="@+id/btn_next_episode"
+        style="@style/TvPlayerButton"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="48dp"
+        android:layout_marginBottom="184dp"
+        android:text="@string/player_next_episode"
+        android:visibility="gone" />
+
+    <!-- Time, and thumbnail when the server has them, above the seek bar while skipping. -->
+    <LinearLayout
+        android:id="@+id/trickplay_preview"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_player_panel"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="4dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/trickplay_image"
+            android:layout_width="200dp"
+            android:layout_height="wrap_content"
+            android:adjustViewBounds="true"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" />
+
+        <TextView
+            android:id="@+id/trickplay_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:fontFamily="@font/outfit_semibold"
+            android:fontFeatureSettings="tnum"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="4dp"
+            android:textColor="#FFFFFF"
+            android:textSize="20sp" />
+    </LinearLayout>
+</FrameLayout>

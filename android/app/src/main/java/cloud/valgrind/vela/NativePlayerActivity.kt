@@ -16,6 +16,8 @@ import android.os.Handler
 import android.os.Looper
 import android.util.TypedValue
 import android.view.GestureDetector
+import android.view.Gravity
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.ViewConfiguration
@@ -26,6 +28,7 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import androidx.core.view.GestureDetectorCompat
 import android.widget.Button
 import android.widget.ImageButton
@@ -110,6 +113,7 @@ class NativePlayerActivity : AppCompatActivity() {
         const val EXTRA_DURATION_HINT_MS = "durationHintMs"
         const val EXTRA_SRT_FILE_PATH = "srtFilePath"
         const val EXTRA_TRICKPLAY_JSON = "trickplayJson"
+        const val EXTRA_AUTOPLAY_NEXT = "autoplayNext"
         const val ACTION_NEXT_EPISODE = "cloud.valgrind.vela.PLAYER_NEXT_EPISODE"
         const val ACTION_SUBTITLE_SIZE_CHANGED = "cloud.valgrind.vela.SUBTITLE_SIZE_CHANGED"
 
@@ -124,12 +128,12 @@ class NativePlayerActivity : AppCompatActivity() {
     private lateinit var controlsOverlay: View
     private lateinit var controlsInset: View
     private lateinit var btnBack: ImageButton
-    private lateinit var btnPlayPause: ImageButton
-    private lateinit var btnAudio: ImageButton
-    private lateinit var btnSubtitle: ImageButton
+    private lateinit var btnPlayPause: View
+    private lateinit var btnAudio: View
+    private lateinit var btnSubtitle: View
     private lateinit var btnFullscreen: ImageButton
-    private lateinit var btnQuality: ImageButton
-    private lateinit var btnInfo: ImageButton
+    private lateinit var btnQuality: View
+    private lateinit var btnInfo: View
     private lateinit var btnSkipIntro: Button
     private lateinit var btnNextEpisode: Button
     private lateinit var loadingSpinner: View
@@ -232,6 +236,7 @@ class NativePlayerActivity : AppCompatActivity() {
                 controlsOverlay.visibility = View.GONE
             }.start()
             controlsVisible = false
+            if (isTv) tvPrompt()?.requestFocus()
         }
     }
 
@@ -288,7 +293,9 @@ class NativePlayerActivity : AppCompatActivity() {
             }
 
             // Show/hide Next Episode button
-            if (nextEpisodeId.isNotEmpty()) {
+            if (nextEpisodeId.isNotEmpty() && isTv && autoplayNext) {
+                if (updateTvCountdown(pos)) return
+            } else if (nextEpisodeId.isNotEmpty()) {
                 val showNext = if (creditsStartMs >= 0L) {
                     // Use credits marker: show from credits start until end
                     dur > 1L && pos >= creditsStartMs
@@ -298,6 +305,8 @@ class NativePlayerActivity : AppCompatActivity() {
                 }
                 btnNextEpisode.visibility = if (showNext) View.VISIBLE else View.GONE
             }
+
+            if (isTv && !controlsVisible) tvPrompt()?.let { if (!it.isFocused) it.requestFocus() }
 
             // Add chapter markers once we know the duration
             if (!chapterMarkersAdded && chapters.isNotEmpty() && dur > 1L) {
@@ -395,7 +404,7 @@ class NativePlayerActivity : AppCompatActivity() {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER
         }
 
-        setContentView(R.layout.activity_native_player)
+        setContentView(if (isTv) R.layout.activity_native_player_tv else R.layout.activity_native_player)
 
         playerView = findViewById(R.id.player_view)
         playerView.visibility = View.INVISIBLE  // Hide until playback is ready
@@ -481,7 +490,7 @@ class NativePlayerActivity : AppCompatActivity() {
         selectedBurnInSubtitleIndex = intent.getIntExtra(EXTRA_SELECTED_BURN_IN_SUBTITLE_INDEX, -1)
         if (burnInSubtitleTracks.isNotEmpty()) btnSubtitle.visibility = View.VISIBLE
         if (selectedBurnInSubtitleIndex >= 0) {
-            btnSubtitle.setBackgroundResource(R.drawable.bg_player_button_selected)
+            markInUse(btnSubtitle, true)
         }
 
         // Quality presets & stream info
@@ -499,6 +508,7 @@ class NativePlayerActivity : AppCompatActivity() {
         if (jellyfinAudioTracks.size > 1) btnAudio.visibility = View.VISIBLE
 
         nextEpisodeId = intent.getStringExtra(EXTRA_NEXT_EPISODE_ID) ?: ""
+        autoplayNext = intent.getBooleanExtra(EXTRA_AUTOPLAY_NEXT, true)
         creditsStartMs = intent.getLongExtra(EXTRA_CREDITS_START_MS, -1L)
         durationHintMs = intent.getLongExtra(EXTRA_DURATION_HINT_MS, 0L)
         android.util.Log.d("NativePlayer", "nextEpisodeId='$nextEpisodeId' creditsStartMs=$creditsStartMs durationHintMs=$durationHintMs")
@@ -549,6 +559,7 @@ class NativePlayerActivity : AppCompatActivity() {
         // Back gesture / button
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (isTv && closeTvLayer()) return
                 sendStoppedBroadcast()
                 finish()
             }
@@ -565,10 +576,10 @@ class NativePlayerActivity : AppCompatActivity() {
             val p = player ?: return@setOnClickListener
             if (p.isPlaying) {
                 p.pause()
-                btnPlayPause.setImageResource(R.drawable.ic_play)
+                setPlayPauseIcon(false)
             } else {
                 p.play()
-                btnPlayPause.setImageResource(R.drawable.ic_pause)
+                setPlayPauseIcon(true)
             }
             scheduleHideControls()
         }
@@ -680,9 +691,11 @@ class NativePlayerActivity : AppCompatActivity() {
         }
 
         btnNextEpisode.setOnClickListener {
-            sendNextEpisodeBroadcast()
-            finish()
+            // On television the card only shows during the credits: the episode counts as watched.
+            startNextEpisode(finished = isTv)
         }
+
+        if (isTv) setupTvControls()
     }
 
     @Suppress("DEPRECATION")
@@ -854,19 +867,25 @@ class NativePlayerActivity : AppCompatActivity() {
                         handler.removeCallbacks(progressRunnable)
                         handler.removeCallbacks(seekBarUpdateRunnable)
                         val endDur = effectiveDuration()
+                        if (isTv && autoplayNext && nextEpisodeId.isNotEmpty() &&
+                            tvCountdown.secondsLeft(endDur, endDur) != null) {
+                            startNextEpisode(finished = true)
+                            return
+                        }
                         sendProgressBroadcast(endDur, endDur)
                         sendEndedBroadcast()
                     }
                     Player.STATE_BUFFERING -> {
                         loadingSpinner.visibility = View.VISIBLE
-                        btnPlayPause.visibility = View.INVISIBLE
+                        if (!isTv) btnPlayPause.visibility = View.INVISIBLE
                     }
                     Player.STATE_IDLE -> { /* idle */ }
                 }
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
-                btnPlayPause.setImageResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
+                setPlayPauseIcon(isPlaying)
+                if (isTv && controlsVisible) scheduleHideControls()
             }
 
             // Pause / play reaches the server at once instead of at the next 5 s tick.
@@ -1163,9 +1182,7 @@ class NativePlayerActivity : AppCompatActivity() {
 
         // Show selected state on button when a non-default track is active
         val isDefault = audioTrackGroups.firstOrNull()?.first == groupIndex
-        btnAudio.setBackgroundResource(
-            if (isDefault) R.drawable.bg_player_button else R.drawable.bg_player_button_selected
-        )
+        markInUse(btnAudio, !isDefault)
     }
 
     private fun selectSubtitleTrack(groupIndex: Int) {
@@ -1182,7 +1199,7 @@ class NativePlayerActivity : AppCompatActivity() {
             broadcastIntent.putExtra("label", "")
             broadcastIntent.setPackage(packageName)
             sendBroadcast(broadcastIntent)
-            btnSubtitle.setBackgroundResource(R.drawable.bg_player_button)
+            markInUse(btnSubtitle, false)
         } else {
             val group = subtitleTrackGroups.firstOrNull { it.first == groupIndex } ?: return
             p.trackSelectionParameters = p.trackSelectionParameters
@@ -1201,7 +1218,7 @@ class NativePlayerActivity : AppCompatActivity() {
             broadcastIntent.putExtra("label", label)
             broadcastIntent.setPackage(packageName)
             sendBroadcast(broadcastIntent)
-            btnSubtitle.setBackgroundResource(R.drawable.bg_player_button_selected)
+            markInUse(btnSubtitle, true)
         }
     }
 
@@ -1232,7 +1249,7 @@ class NativePlayerActivity : AppCompatActivity() {
         val dialog = Dialog(this)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         val view = layoutInflater.inflate(R.layout.bottom_sheet_options, null)
-        dialog.setContentView(view)
+        dialog.setContentView(if (isTv) tvPanel(view, R.id.sheet_close) else view)
 
         view.findViewById<TextView>(R.id.sheet_title).text = titleText
         view.findViewById<ImageButton>(R.id.sheet_close).setOnClickListener { dialog.dismiss() }
@@ -1245,7 +1262,13 @@ class NativePlayerActivity : AppCompatActivity() {
                 if (opt.selected) View.VISIBLE else View.INVISIBLE
             // Exposes the choice to accessibility services (TalkBack: "selected").
             row.isSelected = opt.selected
-            if (opt.selected) row.setBackgroundResource(R.drawable.bg_sheet_row_selected)
+            if (isTv) {
+                row.setBackgroundResource(R.drawable.bg_tv_row)
+                row.findViewById<TextView>(R.id.sheet_option_label).apply {
+                    textSize = 17f
+                    setTextColor(getColorStateList(R.color.tv_button_text))
+                }
+            } else if (opt.selected) row.setBackgroundResource(R.drawable.bg_sheet_row_selected)
             row.setOnClickListener {
                 opt.onSelect()
                 dialog.dismiss()
@@ -1265,7 +1288,7 @@ class NativePlayerActivity : AppCompatActivity() {
             setGravity(android.view.Gravity.BOTTOM)
             setWindowAnimations(R.style.BottomSheetAnim)
         }
-        dialog.show()
+        if (isTv) showTvPanel(dialog) else dialog.show()
     }
 
     /** Inline subtitle-size stepper used as the subtitle sheet footer (mirrors the web). */
@@ -1291,7 +1314,8 @@ class NativePlayerActivity : AppCompatActivity() {
             gravity = android.view.Gravity.CENTER
             val size = (36 * d).toInt()
             layoutParams = LinearLayout.LayoutParams(size, size).apply { marginStart = (8 * d).toInt() }
-            setBackgroundResource(R.drawable.bg_player_button)
+            setBackgroundResource(if (isTv) R.drawable.bg_tv_button else R.drawable.bg_player_button)
+            if (isTv) setTextColor(getColorStateList(R.color.tv_button_text))
             setOnClickListener {
                 val next = (currentSubtitleScale + delta).coerceIn(0.5f, 2.0f)
                 currentSubtitleScale = Math.round(next * 4) / 4f
@@ -1384,12 +1408,12 @@ class NativePlayerActivity : AppCompatActivity() {
                 SheetOption(getString(R.string.player_off), !srtEnabled) {
                     srtEnabled = false
                     tvSrtSubtitle?.visibility = View.GONE
-                    btnSubtitle.setBackgroundResource(R.drawable.bg_player_button)
+                    markInUse(btnSubtitle, false)
                     sendSubtitleSelectedBroadcast(-1, "Off")
                 },
                 SheetOption(getString(R.string.player_subtitles), srtEnabled) {
                     srtEnabled = true
-                    btnSubtitle.setBackgroundResource(R.drawable.bg_player_button_selected)
+                    markInUse(btnSubtitle, true)
                     sendSubtitleSelectedBroadcast(0, "Subtitles")
                 }
             )
@@ -1460,7 +1484,7 @@ class NativePlayerActivity : AppCompatActivity() {
         }
         sendSubtitleSelectedBroadcast(index, label)
         selectedSubtitleGroupIndex = index
-        btnSubtitle.setBackgroundResource(R.drawable.bg_player_button_selected)
+        markInUse(btnSubtitle, true)
     }
 
     private fun MutableList<SheetOption>.addBurnInSubtitleOptions() {
@@ -1468,7 +1492,7 @@ class NativePlayerActivity : AppCompatActivity() {
             add(SheetOption(subtitle.label, subtitle.index == selectedBurnInSubtitleIndex) {
                 selectedBurnInSubtitleIndex = subtitle.index
                 selectedSubtitleGroupIndex = -1
-                btnSubtitle.setBackgroundResource(R.drawable.bg_player_button_selected)
+                markInUse(btnSubtitle, true)
                 sendSubtitleSelectedBroadcast(-1, subtitle.label, subtitle.index)
             })
         }
@@ -1525,7 +1549,7 @@ class NativePlayerActivity : AppCompatActivity() {
             val dialog = Dialog(this)
             dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
             val view = layoutInflater.inflate(R.layout.view_stream_info, null)
-            dialog.setContentView(view)
+            dialog.setContentView(if (isTv) tvPanel(view, R.id.info_close) else view)
             view.findViewById<ImageButton>(R.id.info_close).setOnClickListener { dialog.dismiss() }
 
             val badgeRow = view.findViewById<LinearLayout>(R.id.info_badge_row)
@@ -1586,7 +1610,7 @@ class NativePlayerActivity : AppCompatActivity() {
                 setGravity(android.view.Gravity.BOTTOM)
                 setWindowAnimations(R.style.BottomSheetAnim)
             }
-            dialog.show()
+            if (isTv) showTvPanel(dialog) else dialog.show()
         } catch (e: Exception) {
             android.util.Log.e("NativePlayer", "showStreamInfoDialog error", e)
         }
@@ -1632,13 +1656,13 @@ class NativePlayerActivity : AppCompatActivity() {
         row.addView(TextView(this).apply {
             text = label
             setTextColor(0x80FFFFFF.toInt())
-            textSize = 13f
+            textSize = if (isTv) 16f else 13f
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
         row.addView(TextView(this).apply {
             text = value
             setTextColor(Color.WHITE)
-            textSize = 13f
+            textSize = if (isTv) 16f else 13f
             gravity = android.view.Gravity.END
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
@@ -1747,15 +1771,17 @@ class NativePlayerActivity : AppCompatActivity() {
      * [anchorX] (seek bar), or above the screen centre (long-press scrub).
      */
     private fun showTrickplay(positionMs: Long, anchor: View? = null, anchorX: Float = 0f) {
-        val thumbs = trickplay ?: return
+        val thumbs = trickplay
+        if (thumbs == null && !isTv) return // on television the time alone is worth showing
         trickplayTime.text = formatTime(positionMs)
         // The long-press scrub already shows the time in large type below.
         trickplayTime.visibility = if (anchor != null) View.VISIBLE else View.GONE
-        if (trickplayImage.drawable == null) {
+        trickplayImage.visibility = if (thumbs != null) View.VISIBLE else View.GONE
+        if (thumbs != null && trickplayImage.drawable == null) {
             // Reserve the image's space before the first sheet arrives.
             trickplayImage.minimumHeight = (trickplayImage.layoutParams.width * thumbs.aspectRatio).toInt()
         }
-        thumbs.load(positionMs) { trickplayImage.setImageBitmap(it) }
+        thumbs?.load(positionMs) { trickplayImage.setImageBitmap(it) }
         trickplayPreview.visibility = View.VISIBLE
         trickplayPreview.post {
             val root = trickplayPreview.parent as View
@@ -1794,15 +1820,16 @@ class NativePlayerActivity : AppCompatActivity() {
 
     private fun scheduleHideControls() {
         handler.removeCallbacks(hideControlsRunnable)
+        if (isTv && player?.playWhenReady != true) return // paused: the controls stay
         handler.postDelayed(hideControlsRunnable, controlsHideDelayMs())
     }
 
     /**
-     * 3 s by default, longer when the user set Android's accessibility
+     * 3 s by default (5 s on television), longer when the user set Android's accessibility
      * "Time to take action" (also used by the E2E suite to keep controls reachable).
      */
     private fun controlsHideDelayMs(): Long {
-        val default = 3000
+        val default = if (isTv) 5000 else 3000
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return default.toLong()
         val am = getSystemService(AccessibilityManager::class.java) ?: return default.toLong()
         return am.getRecommendedTimeoutMillis(
@@ -2055,6 +2082,201 @@ class NativePlayerActivity : AppCompatActivity() {
         intent.putExtra("message", message)
         intent.setPackage(packageName)
         sendBroadcast(intent)
+    }
+
+    // ── Television ─────────────────────────────────────────────────────────────
+    // The remote is read here, before Android moves the focus: hidden controls have no
+    // focus to move, and the rows of the controls are simpler to walk than to search.
+
+    private val isTv by lazy { isTelevision() }
+    private var autoplayNext = true
+    private val tvCountdown by lazy { NextEpisodeCountdown(creditsStartMs) }
+    private val tvButtons: LinearLayout by lazy { findViewById(R.id.tv_buttons) }
+    private val tvStateIcon: ImageView by lazy { findViewById(R.id.tv_state_icon) }
+    private var tvSeekTargetMs = -1L // -1: no arrow is down
+    private var tvArrowHeld = false
+    private val hideTvSeekPreview = Runnable { hideTrickplay() }
+    private val hideTvStateIcon = Runnable { tvStateIcon.visibility = View.GONE }
+
+    private fun setupTvControls() {
+        controlsVisible = false // the video starts alone, the remote brings the controls
+        findViewById<View>(R.id.btn_next_in_row).apply {
+            visibility = if (nextEpisodeId.isNotEmpty()) View.VISIBLE else View.GONE
+            setOnClickListener { startNextEpisode(finished = false) }
+        }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        (isTv && handleTvKey(event)) || super.dispatchKeyEvent(event)
+
+    /** True when the key is used here. Back goes through the back dispatcher. */
+    private fun handleTvKey(event: KeyEvent): Boolean {
+        val down = event.action == KeyEvent.ACTION_DOWN
+        val inButtons = controlsVisible && tvButtons.hasFocus()
+        val forward = event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT || event.keyCode == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD
+        when (event.keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
+            KeyEvent.KEYCODE_MEDIA_REWIND, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> when {
+                !down -> endTvSeek()
+                inButtons && !KeyEvent.isMediaSessionKey(event.keyCode) -> moveInTvButtons(if (forward) 1 else -1)
+                else -> tvSeek(forward, event.repeatCount)
+            }
+            KeyEvent.KEYCODE_DPAD_UP -> if (down) when {
+                !controlsVisible -> showTvControls()
+                inButtons -> seekBar.requestFocus()
+                seekBar.isFocused -> tvPrompt()?.requestFocus() ?: hideTvControls()
+                else -> hideTvControls()
+            }
+            KeyEvent.KEYCODE_DPAD_DOWN -> if (down) when {
+                !controlsVisible -> showTvControls()
+                seekBar.isFocused -> btnPlayPause.requestFocus()
+                !inButtons -> seekBar.requestFocus()
+            }
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                if (inButtons || tvPrompt()?.isFocused == true) return false // a normal click
+                if (down && event.repeatCount == 0) toggleTvPlayback()
+            }
+            else -> return false
+        }
+        if (controlsVisible) scheduleHideControls()
+        return true
+    }
+
+    private fun moveInTvButtons(step: Int) {
+        val buttons = (0 until tvButtons.childCount).map(tvButtons::getChildAt).filter { it.isShown }
+        buttons.getOrNull(buttons.indexOfFirst { it.isFocused } + step)?.requestFocus()
+    }
+
+    private fun showTvControls() {
+        controlsOverlay.visibility = View.VISIBLE
+        controlsOverlay.animate().alpha(1f).setDuration(150).start()
+        controlsVisible = true
+        seekBar.requestFocus()
+    }
+
+    private fun hideTvControls() {
+        handler.removeCallbacks(hideControlsRunnable)
+        hideControlsRunnable.run()
+    }
+
+    /** Skip intro or next episode, whichever is on screen. */
+    private fun tvPrompt(): View? = listOf(btnSkipIntro, btnNextEpisode).firstOrNull { it.isShown }
+
+    /** Back closes the countdown, then the controls; false: leave the player. */
+    private fun closeTvLayer(): Boolean {
+        if (autoplayNext && btnNextEpisode.isShown) {
+            tvCountdown.cancel()
+            btnNextEpisode.visibility = View.GONE
+        } else if (controlsVisible) hideTvControls()
+        else return false
+        return true
+    }
+
+    private fun toggleTvPlayback() {
+        val p = player ?: return
+        p.playWhenReady = !p.playWhenReady
+        if (controlsVisible) return
+        tvStateIcon.setImageResource(if (p.playWhenReady) R.drawable.ic_play else R.drawable.ic_pause)
+        tvStateIcon.visibility = View.VISIBLE
+        handler.removeCallbacks(hideTvStateIcon)
+        handler.postDelayed(hideTvStateIcon, 800)
+    }
+
+    /** 10 s at once; held, the target runs ahead and playback joins it when the arrow is released. */
+    private fun tvSeek(forward: Boolean, repeat: Int) {
+        val dur = effectiveDuration()
+        val p = player ?: return
+        if (dur <= 0L) return
+        val from = if (tvSeekTargetMs >= 0) tvSeekTargetMs else p.currentPosition
+        val step = if (repeat == 0) 10_000L else heldSeekStepMs(repeat, dur)
+        // Never past the last 5 seconds: holding the arrow must not end the video.
+        tvSeekTargetMs = (from + if (forward) step else -step).coerceIn(0L, maxOf(from, dur - 5_000L))
+        tvArrowHeld = repeat > 0
+        if (!tvArrowHeld) jumpTo(tvSeekTargetMs)
+        isUserSeeking = true
+        handler.removeCallbacks(hideTvSeekPreview)
+        showSeekPreview(seekBar, (tvSeekTargetMs.toDouble() / dur * seekBar.max).toInt())
+    }
+
+    private fun endTvSeek() {
+        if (tvSeekTargetMs < 0) return
+        if (tvArrowHeld) jumpTo(tvSeekTargetMs)
+        tvSeekTargetMs = -1L
+        isUserSeeking = false
+        handler.postDelayed(hideTvSeekPreview, 900)
+    }
+
+    private fun jumpTo(positionMs: Long) {
+        safeSeekTo(positionMs)
+        tvCountdown.restart()
+    }
+
+    /** True when the next episode has started. */
+    private fun updateTvCountdown(positionMs: Long): Boolean {
+        if (isUserSeeking) return false
+        val left = tvCountdown.secondsLeft(positionMs, effectiveDuration())
+        btnNextEpisode.visibility = if (left != null) View.VISIBLE else View.GONE
+        if (left == null) return false
+        btnNextEpisode.text = getString(R.string.player_next_episode_in, left)
+        if (left > 0) return false
+        startNextEpisode(finished = true)
+        return true
+    }
+
+    private fun startNextEpisode(finished: Boolean) {
+        if (isFinishing) return
+        if (finished) effectiveDuration().let { sendProgressBroadcast(it, it) }
+        sendNextEpisodeBroadcast()
+        finish()
+    }
+
+    /** A sheet of the touch player as the content of a right-hand panel. */
+    private fun tvPanel(sheet: View, closeButton: Int): View {
+        sheet.background = null
+        sheet.findViewById<View>(R.id.sheet_handle).visibility = View.GONE
+        sheet.findViewById<View>(closeButton).visibility = View.GONE
+        val d = resources.displayMetrics.density
+        return ScrollView(this).apply {
+            setBackgroundColor(0xF2111318.toInt())
+            setPadding((12 * d).toInt(), (32 * d).toInt(), (28 * d).toInt(), (27 * d).toInt())
+            clipToPadding = false
+            addView(sheet)
+        }
+    }
+
+    private fun showTvPanel(dialog: Dialog) {
+        dialog.window?.apply {
+            setLayout((360 * resources.displayMetrics.density).toInt(), ViewGroup.LayoutParams.MATCH_PARENT)
+            setGravity(Gravity.END)
+            setWindowAnimations(0)
+            clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        }
+        val options = dialog.findViewById<ViewGroup>(R.id.sheet_options_container)
+        // Left closes, except between the - and + of the subtitle size.
+        dialog.setOnKeyListener { _, key, event ->
+            val leaves = key == KeyEvent.KEYCODE_DPAD_LEFT && (options == null || options.hasFocus())
+            if (leaves && event.action == KeyEvent.ACTION_DOWN) dialog.dismiss()
+            leaves
+        }
+        handler.removeCallbacks(hideControlsRunnable)
+        dialog.setOnDismissListener { scheduleHideControls() }
+        dialog.show()
+        options?.let { rows -> (0 until rows.childCount).map(rows::getChildAt).firstOrNull { it.isSelected }?.requestFocus() }
+    }
+
+    /** The touch player tints the button of a track in use; on television the panel shows it. */
+    private fun markInUse(button: View, inUse: Boolean) {
+        if (isTv) return
+        button.setBackgroundResource(if (inUse) R.drawable.bg_player_button_selected else R.drawable.bg_player_button)
+    }
+
+    private fun setPlayPauseIcon(playing: Boolean) {
+        val icon = if (playing) R.drawable.ic_pause else R.drawable.ic_play
+        val button = btnPlayPause
+        if (button is Button) {
+            button.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
+            button.setText(if (playing) R.string.player_pause else R.string.player_play)
+        } else (button as ImageButton).setImageResource(icon)
     }
 
     // ── Lifecycle ──────────────────────────────────────────────────────────────

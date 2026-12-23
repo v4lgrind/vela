@@ -27,7 +27,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter, type RouteLocationRaw } from 'vue-router';
 
 import { useNavLibraries } from '@/composables/useNavLibraries';
-import { useNavSection, type NavSection } from '@/composables/useNavSection';
+import { navLibrary, useNavSection, type NavSection } from '@/composables/useNavSection';
 import { useTvMenuFollow } from '@/composables/useTvMenuFollow';
 import { useSessionStore } from '@/store/session-store';
 
@@ -50,7 +50,7 @@ const entries = computed<Entry[]>(() => [
   sectionEntry('home', 'libraries', Home),
   // No music on television yet.
   ...libraries.value.filter((lib) => lib.kind !== 'music').map((lib) => ({
-    key: lib.id, label: lib.title, icon: lib.icon, active: lib.active,
+    key: lib.id, label: lib.title, icon: lib.icon, active: navLibrary.value === lib.id,
     to: { name: 'libraryItem', params: { name: lib.title, id: lib.id } },
   })),
   sectionEntry('settings', 'settings', Settings),

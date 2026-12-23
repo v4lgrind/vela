@@ -23,6 +23,7 @@ async function mountAt(path: string) {
     routes: [
       ...['libraries', 'libraryList', 'search', 'settings'].map((name) => ({ path: `/${name}`, name, component: Blank })),
       { path: '/libraryItem/:name/:id', name: 'libraryItem', component: Blank },
+      { path: '/item/:id', name: 'ItemDetails', component: Blank },
     ],
   });
   router.push(path);
@@ -48,6 +49,17 @@ describe('TvSidebar', () => {
     expect(home.findAll('[aria-current="page"]').map((a) => a.text())).toEqual([i18n.global.t('nav.home')]);
     const films = await mountAt('/libraryItem/Films/l1');
     expect(films.findAll('[aria-current="page"]').map((a) => a.text())).toEqual(['Films']);
+  });
+
+  it('keeps the library current on the pages opened from it', async () => {
+    const wrapper = await mountAt('/libraryItem/Films/l1');
+    await wrapper.vm.$router.push('/item/sintel');
+    await flushPromises();
+    expect(wrapper.findAll('[aria-current="page"]').map((a) => a.text())).toEqual(['Films']);
+    await wrapper.vm.$router.push('/libraries');
+    await wrapper.vm.$router.push('/item/sintel');
+    await flushPromises();
+    expect(wrapper.findAll('[aria-current="page"]').map((a) => a.text())).toEqual([i18n.global.t('nav.home')]);
   });
 
   it('closes once an entry is chosen, back on the card in use when there is one', async () => {

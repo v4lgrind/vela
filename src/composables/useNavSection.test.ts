@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { resolveNavSection } from './useNavSection';
+import { resolveNavLibrary, resolveNavSection } from './useNavSection';
 
 describe('resolveNavSection', () => {
   it('maps tab routes to their own section', () => {
@@ -27,5 +27,27 @@ describe('resolveNavSection', () => {
 
   it('ignores a stored section on tab routes', () => {
     expect(resolveNavSection('settings', 'library', 'library')).toBe('settings');
+  });
+});
+
+describe('resolveNavLibrary', () => {
+  it('is the library whose list is open', () => {
+    expect(resolveNavLibrary('libraryItem', 'l1', 'library', null)).toBe('l1');
+    expect(resolveNavLibrary('libraryItem', 'l1', 'library', 'l3', 'l3')).toBe('l1');
+  });
+
+  it('stays the same on the pages opened from it', () => {
+    expect(resolveNavLibrary('ItemDetails', 'movie', 'library', 'l1')).toBe('l1');
+    expect(resolveNavLibrary('PersonDetail', 'actor', 'library', 'l1')).toBe('l1');
+  });
+
+  it('is the one stored on the history entry when going back to it', () => {
+    expect(resolveNavLibrary('ItemDetails', 'movie', 'library', 'l3', 'l1')).toBe('l1');
+  });
+
+  it('is none for a page of another section', () => {
+    expect(resolveNavLibrary('ItemDetails', 'movie', 'home', 'l1')).toBeNull();
+    expect(resolveNavLibrary('search', undefined, 'search', 'l1', 'l1')).toBeNull();
+    expect(resolveNavLibrary('libraryList', undefined, 'library', 'l1')).toBeNull();
   });
 });

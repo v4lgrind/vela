@@ -3,7 +3,8 @@
  * - `data-tv-row`: cards or buttons side by side; up and down go to the next row;
  * - `data-tv-menu`: the side menu, on the left of every row;
  * - an open dialog keeps the focus;
- * - `data-tv-start`: on a page without rows, the content the focus starts on;
+ * - `data-tv-start`: the content the focus starts on; without it, the first row;
+ * - `data-tv-current`: the card a row is entered by the first time, instead of its first one;
  * - `data-tv-item`: a focusable block, whose inner buttons are skipped.
  * On a page with rows, everything the remote must reach goes in a row, the menu or a dialog.
  * Elsewhere the layout decides (`nearest`): left and right stay on the line, up and down go line by line.
@@ -47,7 +48,8 @@ function cardOf(row: Element | null | undefined): HTMLElement | null {
   const items = itemsOf(row);
   const last = lastCard.get(row);
   if (last && items.includes(last.el)) return last.el;
-  return items[Math.min(Math.max(last?.index ?? 0, 0), items.length - 1)] ?? null;
+  const current = items.find((el) => el.matches('[data-tv-current]'));
+  return current ?? items[Math.min(Math.max(last?.index ?? 0, 0), items.length - 1)] ?? null;
 }
 
 /** Keep track of the focus, however it got there. */
@@ -62,9 +64,10 @@ export function rememberCard(el: HTMLElement): void {
   lastRow = row;
 }
 
-/** The card to focus on this page when nothing has the focus: the last one used, else the first. */
+/** The card to focus on this page when nothing has the focus: the last one used, else the one to start on. */
 export function currentCard(): HTMLElement | null {
-  return cardOf(lastRow) ?? cardOf(rows()[0]);
+  const all = rows();
+  return cardOf(lastRow) ?? cardOf(all.find((row) => row.matches('[data-tv-start]')) ?? all[0]);
 }
 
 /** Dropdowns and selects move their own focus. */

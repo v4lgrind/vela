@@ -36,6 +36,8 @@ const props = defineProps<{
   subtitle?: string;
   /** 16:9 with its title below, instead of a poster. */
   wide?: boolean;
+  /** Its own picture rather than the backdrop: the episodes of a series all share that one. */
+  still?: boolean;
   /** Title below the poster. */
   captioned?: boolean;
 }>();
@@ -45,7 +47,8 @@ const imageUrl = useImageUrl();
 // Rendered sizes in CSS px (useImageUrl scales them to the screen density).
 const image = computed(() => {
   const { backdrop, thumb, poster } = props.item.images;
-  return props.wide ? imageUrl(backdrop ?? thumb ?? poster, { width: 184, height: 104 }) : imageUrl(poster, { width: 104, height: 156 });
+  const wide = props.still ? thumb ?? backdrop : backdrop ?? thumb;
+  return props.wide ? imageUrl(wide ?? poster, { width: 184, height: 104 }) : imageUrl(poster, { width: 104, height: 156 });
 });
 const percent = computed(() => playedPercent(props.item));
 </script>

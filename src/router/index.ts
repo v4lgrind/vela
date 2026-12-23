@@ -44,7 +44,7 @@ const routes = [
   {
     path: "/item/:id",
     name: "ItemDetails",
-    component: () => import("@/pages/ItemDetailsPage.vue"),
+    component: () => (usePlatform().isTv ? import("@/pages/TvDetailPage.vue") : import("@/pages/ItemDetailsPage.vue")),
     meta: { requiresAuth: true },
     props: true,
   },

@@ -350,6 +350,10 @@ html[data-tv] [role^="menuitem"][data-highlighted] {
 [data-tv-card]:focus {
   outline: none;
 }
+/* The page's scroll padding is enough: some WebViews ignore this margin in a row that scrolls, others add it. */
+html[data-tv] [data-tv-row] [data-tv-card]:focus {
+  scroll-margin-block: 0;
+}
 
 /* Scrollbar hide utility */
 @utility scrollbar-hide {

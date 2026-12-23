@@ -1,4 +1,4 @@
-import type { Episode, MediaItem, VideoRange, VideoStream } from '@/domain';
+import type { Episode, MediaItem, MediaVersion, VideoRange, VideoStream } from '@/domain';
 import { formatDuration } from '@/i18n/format';
 
 type Translate = (key: string, plural: number) => string;
@@ -54,4 +54,38 @@ export function nextEpisodeOf(episodes: Episode[]): Episode | null {
   const sorted = [...episodes].sort((a, b) => (a.episodeNumber ?? 0) - (b.episodeNumber ?? 0));
   const inProgress = sorted.find((ep) => !ep.user.played && (ep.user.resumePositionMs ?? 0) > 0);
   return inProgress ?? sorted.find((ep) => !ep.user.played) ?? sorted[0] ?? null;
+}
+
+const LANGUAGE_LIMIT = 3;
+/** Codes that name no language. */
+const NO_LANGUAGE = new Set(['und', 'zxx', 'mis', 'mul', 'root']);
+const SURROUND: Partial<Record<number, string>> = { 6: '5.1', 8: '7.1' };
+
+function languageName(code: string | undefined, locale: string): string | null {
+  if (!code || NO_LANGUAGE.has(code)) return null;
+  try {
+    const name = new Intl.DisplayNames(locale, { type: 'language' }).of(code) ?? code;
+    return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
+  } catch {
+    return code;
+  }
+}
+
+function shortList(names: (string | null)[]): string {
+  const known = [...new Set(names.filter((name) => name !== null))];
+  const more = known.length - LANGUAGE_LIMIT;
+  return known.slice(0, LANGUAGE_LIMIT).join(', ') + (more > 0 ? ` +${more}` : '');
+}
+
+/** "4K", "HDR10", then the languages of the audio and of the subtitles (empty when unknown). */
+export function streamFacts(version: MediaVersion | undefined, locale: string): { video: string[]; audio: string; subtitles: string } {
+  const video = version?.video[0];
+  return {
+    video: [resolutionLabel(video), hdrLabel(video)].filter((label) => label !== null),
+    audio: shortList((version?.audio ?? []).map(({ language, channels }) => {
+      const name = languageName(language, locale);
+      return name && [name, SURROUND[channels ?? 0]].filter(Boolean).join(' ');
+    })),
+    subtitles: shortList((version?.subtitles ?? []).map(({ language }) => languageName(language, locale))),
+  };
 }

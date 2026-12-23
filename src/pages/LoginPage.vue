@@ -7,7 +7,7 @@
         <CardHeader>
           <CardTitle class="text-center text-3xl font-bold">Vela</CardTitle>
         </CardHeader>
-        <CardContent data-tv-start>
+        <CardContent>
           <AuthStepPicker :step="pendingStep" @next="enter" @cancel="pendingStep = null" />
         </CardContent>
       </Card>
@@ -17,7 +17,7 @@
         <CardHeader>
           <CardTitle class="text-center text-2xl font-bold">Vela</CardTitle>
         </CardHeader>
-        <CardContent data-tv-start class="flex flex-col gap-3">
+        <CardContent class="flex flex-col gap-3">
           <p class="text-xs text-text-muted text-center mb-1">{{ t('login.selectAccount') }}</p>
           <div
             v-for="s in session.connections"
@@ -64,7 +64,7 @@
             <CardTitle class="text-center text-3xl font-bold flex-1">Vela</CardTitle>
           </div>
         </CardHeader>
-        <CardContent data-tv-start class="flex flex-col gap-4">
+        <CardContent class="flex flex-col gap-4">
           <Tabs v-model="serverKind" class="w-full">
             <TabsList class="grid w-full grid-cols-2" :aria-label="t('login.serverType')">
               <TabsTrigger value="jellyfin">{{ t('login.kind.jellyfin') }}</TabsTrigger>
@@ -93,7 +93,6 @@ import PlexSignIn from '@/components/login/PlexSignIn.vue';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useTvFocusRestore } from '@/composables/useTvFocusRestore';
 import type { AuthStep, ServerConnection, ServerKind } from '@/domain';
 import { useSessionStore } from '@/store/session-store';
 import { authMessage } from '@/utils/authMessage';
@@ -101,7 +100,6 @@ import { authMessage } from '@/utils/authMessage';
 type PendingStep = Exclude<AuthStep, { step: 'connected' }>;
 
 const { t } = useI18n();
-useTvFocusRestore(ref(true));
 const session = useSessionStore();
 const router = useRouter();
 const route = useRoute();

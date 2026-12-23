@@ -565,6 +565,25 @@
       "holdToRemove": "Hold OK to remove an account",
       "remove": "Remove {name} ({server}) from this TV?",
       "confirmRemove": "Remove"
+    },
+    "settings": {
+      "switchAccount": "Switch account",
+      "accountHelp": "Signed in on {server}. OK opens “Who's watching?”.",
+      "profileHelp": "Back to the profiles of your Plex Home.",
+      "signOutHelp": "The account stays in the list: pick it there to come back.",
+      "appLanguage": "Language of Vela",
+      "sameAsTv": "Same as the TV",
+      "appLanguageHelp": "For the menus. Movies have their own language, below.",
+      "audioHelp": "Picked when playback starts, if the video has it.",
+      "subtitleHelp": "Picked when playback starts, if the video has them.",
+      "resolutionHelp": "Above it, the server converts the video.",
+      "on": "On",
+      "off": "Off",
+      "app": "App",
+      "version": "Vela {version} for Android TV (beta)",
+      "updateHelp": "OK looks for a new version.",
+      "subtitleSample": "This is how your subtitles look",
+      "logsHelp": "What Vela did during playback, to report a problem."
     }
   }
 }

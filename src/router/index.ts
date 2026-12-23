@@ -71,7 +71,7 @@ const routes = [
   {
     path: "/settings",
     name: "settings",
-    component: () => import("@/pages/SettingsPage.vue"),
+    component: () => (usePlatform().isTv ? import("@/pages/TvSettingsPage.vue") : import("@/pages/SettingsPage.vue")),
     meta: { requiresAuth: true },
   },
   {

@@ -40,6 +40,16 @@
             </intent-filter>
         </activity>
 
+        <!-- Before Android 13, AppCompat keeps the language picked in Vela -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
+
         <service
             android:name=".DownloadService"
             android:foregroundServiceType="dataSync"

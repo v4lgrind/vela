@@ -25,6 +25,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AppUpdatePlugin.class);
         registerPlugin(AppLocalePlugin.class);
         registerPlugin(DeviceKindPlugin.class);
+        registerPlugin(ServerDiscoveryPlugin.class);
         super.onCreate(savedInstanceState);
     }
 

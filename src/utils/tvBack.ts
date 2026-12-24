@@ -10,12 +10,16 @@ interface TvNavigation {
   exit(): void;
 }
 
+/** Back on any device: closes the dialog or menu on top, like Escape. False when nothing is open. */
+export function closePopup(): boolean {
+  if (!isPopupOpen()) return false;
+  (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  return true;
+}
+
 /** The remote's Back: close what is open, else the previous page; on the home page open the menu, then quit. */
 export function tvBack({ isHome, canGoBack, menuMoved, back, goHome, exit }: TvNavigation): void {
-  if (isPopupOpen()) {
-    (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
-    return;
-  }
+  if (closePopup()) return;
   const focused = document.activeElement as HTMLElement | null;
   const inMenu = isInMenu(focused);
   if (!isHome || (inMenu && menuMoved)) {

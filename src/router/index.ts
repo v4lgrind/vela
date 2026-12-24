@@ -116,7 +116,8 @@ router.beforeEach(async (to, from, next) => {
     next(asksWhoWatches(from) ? { name: "login", query: { switch: "launch" } } : { name: "libraries" });
   }
   // Redirect audio items away from the video player route (skip when offline to avoid server calls)
-  else if (!isOffline && to.name === "Player" && to.params.id && session.backend) {
+  // From the player, only videos follow: the next episode or channel shows without waiting for the server.
+  else if (!isOffline && to.name === "Player" && from.name !== "Player" && to.params.id && session.backend) {
     try {
       const item = await session.backend.catalog.item(to.params.id as string);
       if (item.kind === "track") {

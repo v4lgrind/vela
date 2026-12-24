@@ -129,7 +129,8 @@ export interface VideoDecodeResult {
 
 export interface NativeVideoPlugin {
     start(options: NativeVideoStartOptions): Promise<void>;
-    stop(): Promise<void>;
+    /** `keepLandscape`: another video follows in the player. */
+    stop(options?: { keepLandscape?: boolean }): Promise<void>;
     pause(): Promise<void>;
     resume(): Promise<void>;
     seek(options: { positionMs: number }): Promise<void>;

@@ -61,6 +61,22 @@ describe('channel zapping', () => {
     expect(session.mediaTitle.value).toContain('C2');
   });
 
+  it('leaves out a programme that ended since the list was loaded', () => {
+    const program = { id: 'p', title: 'Le journal', startAt: '2020-01-01T10:00:00Z', endAt: '2020-01-01T11:00:00Z' };
+    rememberChannels(backend, [{ ...channels[0], program }, channels[1]]);
+    expect(open('c1').session.mediaTitle.value).toBe('C1');
+  });
+
+  it('starts the channel even when the list never comes', async () => {
+    const live = { channels: () => new Promise<Channel[]>(() => undefined) };
+    backend = { live } as unknown as MediaBackend;
+    const { session, zapping } = open('c1');
+    session.item.value = channels[0];
+    const waiting = zapping.loadChannels();
+    await vi.advanceTimersByTimeAsync(2000);
+    await expect(waiting).resolves.toBeUndefined();
+  });
+
   it('keeps the arrows for the television', () => {
     open('c1');
     expect(press('ArrowUp')).toBe(false);

@@ -39,3 +39,15 @@ it.each([['one account', true, ['a']], ['a phone', false, ['a', 'b']]])('goes st
   const router = await launch(isTv as boolean, ...(ids as string[]));
   expect(router.currentRoute.value.name).toBe('libraries');
 });
+
+it('goes from a channel or an episode to the next one without waiting for the server', async () => {
+  const router = await launch(false, 'a');
+  vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('down'))));
+  await router.push({ name: 'Player', params: { id: 'c1' } });
+  const silent = vi.fn(() => new Promise(() => undefined));
+  vi.stubGlobal('fetch', silent);
+  await router.replace({ name: 'Player', params: { id: 'c2' } });
+  expect(router.currentRoute.value.params.id).toBe('c2');
+  expect(silent).not.toHaveBeenCalled();
+  vi.unstubAllGlobals();
+});

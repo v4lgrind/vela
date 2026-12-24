@@ -14,6 +14,7 @@ import type { PlayerSession } from './usePlayerSession';
 const SETTLE_MS = 500;
 /** A held key moves four channels a second. */
 const MIN_GAP_MS = 250;
+const LIST_WAIT_MS = 2000;
 const STEPS: Record<string, number> = { PageUp: 1, PageDown: -1, ChannelUp: 1, ChannelDown: -1 };
 const TV_STEPS: Record<string, number> = { ...STEPS, ArrowUp: 1, ArrowDown: -1 };
 
@@ -34,18 +35,19 @@ export function useChannelZapping(session: PlayerSession) {
   const known = channels.value[index.value];
   if (known) {
     item.value = known;
-    mediaTitle.value = buildMediaTitle(known);
+    const isOver = !!known.program && Date.parse(known.program.endAt) <= Date.now();
+    mediaTitle.value = buildMediaTitle(isOver ? { ...known, program: undefined } : known);
   }
 
   /** For a channel opened from elsewhere than its page. */
   async function loadChannels() {
     if (!backend?.live || channels.value.length || item.value?.kind !== 'channel') return;
-    try {
-      channels.value = await backend.live.channels();
-      rememberChannels(backend, channels.value);
-    } catch (e) {
-      logger.warn('[Zapping] no channel list:', e);
-    }
+    const loading = backend.live.channels().then((list) => {
+      channels.value = list;
+      rememberChannels(backend, list);
+    }).catch((e) => logger.warn('[Zapping] no channel list:', e));
+    // The picture matters more than the buttons.
+    await Promise.race([loading, new Promise((resolve) => setTimeout(resolve, LIST_WAIT_MS))]);
   }
 
   function zap(step: number) {

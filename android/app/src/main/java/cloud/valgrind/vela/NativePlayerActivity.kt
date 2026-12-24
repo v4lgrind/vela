@@ -577,12 +577,13 @@ class NativePlayerActivity : AppCompatActivity() {
                 maxOf(cutout.right, sysBars.right),
                 maxOf(cutout.bottom, sysBars.bottom)
             )
+            // Centred like the buttons around it.
+            loadingSpinner.translationX = (view.paddingLeft - view.paddingRight) / 2f
+            loadingSpinner.translationY = (view.paddingTop - view.paddingBottom) / 2f
             windowInsets
         }
 
         setupControls()
-        buildPlayer(url, headers, startMs, playMethod, subtitleTracksJson)
-
         ContextCompat.registerReceiver(
             this,
             commandReceiver,
@@ -592,7 +593,9 @@ class NativePlayerActivity : AppCompatActivity() {
         if (savedInstanceState == null && intent.getIntExtra(EXTRA_OPENING, 0) != wantedOpening) {
             stoppedSent = true
             finish()
+            return
         }
+        buildPlayer(url, headers, startMs, playMethod, subtitleTracksJson)
 
         // Back gesture / button
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {

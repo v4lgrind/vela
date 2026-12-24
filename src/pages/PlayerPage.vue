@@ -492,6 +492,10 @@ onMounted(async () => {
     // Music and video never coexist: a video closes the music player, paused or not.
     if (audioPlayerStore.isMiniPlayerVisible) audioPlayerStore.stop();
     lockLandscape();
+    if (!isNative) {
+        document.addEventListener('fullscreenchange', onFullscreenChange);
+        document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+    }
 
     // If offline and item is downloaded, bypass all server calls.
     const cachedDownload = offlineStore.getDownload(itemId);
@@ -509,8 +513,6 @@ onMounted(async () => {
         mediaTitle.value = buildMediaTitle(cachedDownload.item);
         await offlinePlayer.initOfflinePlayer(cachedDownload, resumeSeconds, mediaTitle.value);
         if (!isNative) {
-            document.addEventListener('fullscreenchange', onFullscreenChange);
-            document.addEventListener('webkitfullscreenchange', onFullscreenChange);
             document.addEventListener('keydown', handleKeyDown);
         }
         return;
@@ -559,7 +561,7 @@ onMounted(async () => {
             fetchIntroTimestamps(), // before the player starts: it receives them with the stream
         ]);
         const chapters = serverChapters.map((chapter) => ({ name: chapter.title || '', startMs: Math.floor(chapter.startMs) }));
-        await nativePlayer.initNativePlayer(resumeSeconds, preferredAudioIndex, buildMediaTitle(details), forceTranscodeAudio, forceTranscodeVideo, chapters, stripHevc);
+        await nativePlayer.initNativePlayer(resumeSeconds, preferredAudioIndex, mediaTitle.value, forceTranscodeAudio, forceTranscodeVideo, chapters, stripHevc);
     } else {
         await webPlayer.initPlayer(
             resumeSeconds,
@@ -567,8 +569,6 @@ onMounted(async () => {
             activeBurnInSubtitleIndex.value ?? undefined,
         );
         if (session.isClosed.value) return;
-        document.addEventListener('fullscreenchange', onFullscreenChange);
-        document.addEventListener('webkitfullscreenchange', onFullscreenChange);
         document.addEventListener('keydown', handleKeyDown);
         window.addEventListener('pagehide', leaveServer);
         fetchIntroTimestamps();
@@ -577,7 +577,8 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
     // The next channel or episode keeps the screen as it is.
-    if (router.currentRoute.value.name !== 'Player') {
+    const keepLandscape = router.currentRoute.value.name === 'Player';
+    if (!keepLandscape) {
         unlockOrientation();
         leaveFullscreen();
     }
@@ -593,7 +594,7 @@ onBeforeUnmount(() => {
             session.deleteActiveEncodings();
         }
         NativeVideo.removeAllListeners();
-        NativeVideo.stop().catch(() => {});
+        NativeVideo.stop({ keepLandscape }).catch(() => {});
         return;
     }
 

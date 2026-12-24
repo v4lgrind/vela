@@ -165,6 +165,7 @@ class NativePlayerActivity : AppCompatActivity() {
     private lateinit var tvTitle: TextView
     /** Television only: the touch player starts with its title on screen. */
     private val tvLoadingChannel: TextView? by lazy { findViewById(R.id.tv_loading_channel) }
+    private val tvLoadingHint: View? by lazy { findViewById(R.id.tv_loading_hint) }
 
     private lateinit var seekFeedbackBack: LinearLayout
     private lateinit var seekFeedbackFwd: LinearLayout
@@ -558,6 +559,7 @@ class NativePlayerActivity : AppCompatActivity() {
 
         tvTitle.text = title
         if (isLive) tvLoadingChannel?.apply { text = title; visibility = View.VISIBLE }
+        if (canChangeChannel) tvLoadingHint?.visibility = View.VISIBLE
 
         trickplay = SeekPreviews.from(intent.getStringExtra(EXTRA_TRICKPLAY_JSON), headers)
 
@@ -763,7 +765,7 @@ class NativePlayerActivity : AppCompatActivity() {
         (seekBar.parent as View).visibility = View.GONE
         findViewById<View?>(R.id.tv_time_separator)?.visibility = View.GONE
         tvTotalTime.visibility = View.GONE
-        tvCurrentTime.text = getString(if (isTv && canChangeChannel) R.string.player_live_change_channel else R.string.player_live)
+        tvCurrentTime.text = getString(R.string.player_live)
     }
 
     @Suppress("DEPRECATION")
@@ -921,6 +923,7 @@ class NativePlayerActivity : AppCompatActivity() {
                         playerView.visibility = View.VISIBLE
                         loadingSpinner.visibility = View.GONE
                         tvLoadingChannel?.visibility = View.GONE
+                        tvLoadingHint?.visibility = View.GONE
                         // The play/pause button takes the place of the spinner.
                         btnPlayPause.visibility = View.VISIBLE
                         if (!tracksReported) {
@@ -2202,7 +2205,7 @@ class NativePlayerActivity : AppCompatActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        val step = if (canChangeChannel) channelStep(event.keyCode, isTv) else 0
+        val step = if (canChangeChannel) channelStep(event.keyCode, arrows = isTv && !controlsVisible) else 0
         if (step == 0) return (isTv && handleTvKey(event)) || super.dispatchKeyEvent(event)
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) changeChannel(step)
         return true
@@ -2234,10 +2237,7 @@ class NativePlayerActivity : AppCompatActivity() {
             }
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
                 if (inButtons || tvPrompt()?.isFocused == true) return false // a normal click
-                if (down && event.repeatCount == 0) {
-                    // Up and down change the channel: OK is left to bring the controls.
-                    if (canChangeChannel && !controlsVisible) showTvControls() else toggleTvPlayback()
-                }
+                if (down && event.repeatCount == 0) toggleTvPlayback()
             }
             else -> return false
         }

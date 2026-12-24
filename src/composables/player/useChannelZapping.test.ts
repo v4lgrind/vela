@@ -79,13 +79,13 @@ describe('channel zapping', () => {
 
   it('keeps the arrows for the television', () => {
     open('c1');
-    expect(press('ArrowUp')).toBe(false);
+    expect(press('ArrowRight')).toBe(false);
     expect(press('PageUp')).toBe(true);
     scope.stop();
     vi.advanceTimersByTime(300);
     platform.isTv = true;
     open('c2');
-    expect(press('ArrowDown')).toBe(true);
+    expect(press('ArrowLeft')).toBe(true);
     expect(opened()).toEqual(['c2', 'c1']);
   });
 
@@ -94,7 +94,7 @@ describe('channel zapping', () => {
     const navigation = (e: Event) => e.stopPropagation();
     window.addEventListener('keydown', navigation, { capture: true });
     open('c1');
-    press('ArrowUp');
+    press('ArrowRight');
     window.removeEventListener('keydown', navigation, { capture: true });
     expect(opened()).toEqual(['c2']);
   });

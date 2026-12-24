@@ -46,11 +46,11 @@ class NextEpisodeCountdown(private val creditsStartMs: Long) {
     }
 }
 
-/** 1: next channel, -1: previous one, 0: the key has another use. */
-fun channelStep(keyCode: Int, isTv: Boolean): Int = when (keyCode) {
+/** 1: next channel, -1: previous one, 0: the key has another use. [arrows]: a channel has no position to seek to. */
+fun channelStep(keyCode: Int, arrows: Boolean): Int = when (keyCode) {
     KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP -> 1
     KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> -1
-    KeyEvent.KEYCODE_DPAD_UP -> if (isTv) 1 else 0
-    KeyEvent.KEYCODE_DPAD_DOWN -> if (isTv) -1 else 0
+    KeyEvent.KEYCODE_DPAD_RIGHT -> if (arrows) 1 else 0
+    KeyEvent.KEYCODE_DPAD_LEFT -> if (arrows) -1 else 0
     else -> 0
 }

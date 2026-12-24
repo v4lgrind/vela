@@ -79,14 +79,15 @@ class TvPlayerLogicTest {
     }
 
     @Test
-    fun `channel keys work everywhere, the arrows on television only`() {
-        for (isTv in listOf(true, false)) {
-            assertEquals(1, channelStep(KeyEvent.KEYCODE_CHANNEL_UP, isTv))
-            assertEquals(-1, channelStep(KeyEvent.KEYCODE_PAGE_DOWN, isTv))
-            assertEquals(0, channelStep(KeyEvent.KEYCODE_DPAD_CENTER, isTv))
+    fun `channel keys always work, left and right only while they are free`() {
+        for (arrows in listOf(true, false)) {
+            assertEquals(1, channelStep(KeyEvent.KEYCODE_CHANNEL_UP, arrows))
+            assertEquals(-1, channelStep(KeyEvent.KEYCODE_PAGE_DOWN, arrows))
+            assertEquals(0, channelStep(KeyEvent.KEYCODE_DPAD_CENTER, arrows))
+            assertEquals(0, channelStep(KeyEvent.KEYCODE_DPAD_UP, arrows))
         }
-        assertEquals(1, channelStep(KeyEvent.KEYCODE_DPAD_UP, true))
-        assertEquals(-1, channelStep(KeyEvent.KEYCODE_DPAD_DOWN, true))
-        assertEquals(0, channelStep(KeyEvent.KEYCODE_DPAD_UP, false))
+        assertEquals(1, channelStep(KeyEvent.KEYCODE_DPAD_RIGHT, true))
+        assertEquals(-1, channelStep(KeyEvent.KEYCODE_DPAD_LEFT, true))
+        assertEquals(0, channelStep(KeyEvent.KEYCODE_DPAD_RIGHT, false))
     }
 }

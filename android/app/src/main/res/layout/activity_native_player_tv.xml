@@ -37,6 +37,18 @@
         android:textSize="24sp"
         android:visibility="gone" />
 
+    <TextView
+        android:id="@+id/tv_loading_hint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:translationY="100dp"
+        app:fontFamily="@font/outfit_medium"
+        android:text="@string/player_change_channel"
+        android:textColor="#B3FFFFFF"
+        android:textSize="16sp"
+        android:visibility="gone" />
+
     <!-- Invisible, not gone: the seek preview needs the position of the bar before the first display. -->
     <FrameLayout
         android:id="@+id/controls_overlay"

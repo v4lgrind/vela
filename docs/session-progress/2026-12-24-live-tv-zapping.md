@@ -4,7 +4,8 @@ Branch `v4lgrind/live-tv-zapping`. Decisions and plan: `docs/specs/2026-12-24-li
 
 **Changed**
 - Next and previous channel in the order of the channels page, round at both ends (`useChannelZapping.ts`).
-  Buttons on touch and desktop, Page Up and Page Down, channel keys, up and down on the remote (OK shows the controls).
+  Buttons on touch and desktop, Page Up and Page Down, channel keys, left and right on the remote while the controls are hidden.
+  Up and down show the controls and OK pauses, as in a movie: the user tried up/down for channels and refused it.
 - Each channel is a new player page. The next one waits until the previous has given its tuner back (`tunerBusy` in
   `usePlayerSession.ts`), and only the last of a quick series is opened (500 ms).
 - The name and programme show during the whole wait, in the page and in the native TV player.

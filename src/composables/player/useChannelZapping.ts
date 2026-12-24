@@ -16,7 +16,7 @@ const SETTLE_MS = 500;
 const MIN_GAP_MS = 250;
 const LIST_WAIT_MS = 2000;
 const STEPS: Record<string, number> = { PageUp: 1, PageDown: -1, ChannelUp: 1, ChannelDown: -1 };
-const TV_STEPS: Record<string, number> = { ...STEPS, ArrowUp: 1, ArrowDown: -1 };
+const TV_STEPS: Record<string, number> = { ...STEPS, ArrowRight: 1, ArrowLeft: -1 };
 
 /** Each channel is a new player page: this outlives them. */
 let zappedAt = -Infinity;

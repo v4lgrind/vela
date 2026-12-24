@@ -6,7 +6,7 @@
     <string name="custom_url_scheme">cloud.valgrind.vela</string>
     <string name="player_stream_info">Stream info</string>
     <string name="player_live">● Live</string>
-    <string name="player_live_change_channel">● Live\u2003▲▼ Change channel</string>
+    <string name="player_change_channel">◀ ▶\u2003Change channel</string>
     <string name="player_previous_channel">Previous channel</string>
     <string name="player_next_channel">Next channel</string>
     <string name="player_close">Close</string>

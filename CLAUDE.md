@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-This is **Vela**, a Jellyfin media client built with **Vue 3 + Capacitor v8**, targeting **Android, Windows and Linux** (the browser build is a dev-only tool). It uses ExoPlayer (Media3) for native video playback on Android, HLS.js as a fallback for the dev-server web preview, Pinia for state management, Reka UI for headless components, Tailwind CSS v4 for styling, and the official Jellyfin SDK for API calls.
+This is **Vela**, a media client for **Jellyfin and Plex** servers, built with **Vue 3 + Capacitor v8**, targeting **Android (phones, tablets, Android TV in beta), Windows and Linux** (the browser build is a dev-only tool). Each server kind is a backend behind the common model of `src/domain/` (`src/backends/jellyfin/`, `src/backends/plex/`). It uses ExoPlayer (Media3) for native video playback on Android, the web player (`<video>` and HLS.js) on desktop and in the dev-server preview, Electron for the desktop apps, Pinia for state management, Reka UI for headless components, and Tailwind CSS v4 for styling.
 
 ## Key Conventions
 
@@ -14,9 +14,9 @@ This is **Vela**, a Jellyfin media client built with **Vue 3 + Capacitor v8**, t
 - **Styling:** Tailwind CSS v4 utility classes; use `clsx` + `tailwind-merge` via the `cn()` helper
 - **Components:** Prefer Reka UI headless primitives before building custom components
 - **Icons:** Lucide via `lucide-vue-next`
-- **State:** Pinia stores in `src/stores/`; use `pinia-plugin-persistedstate` for persistence
+- **State:** Pinia stores in `src/store/`; use `pinia-plugin-persistedstate` for persistence
 - **Routing:** Vue Router in `src/router/`
-- **API:** Jellyfin SDK via service wrappers in `src/services/`
+- **API:** through the signed-in backend (`useBackend()`), never a server directly; only `src/store/session-store.ts` reaches the backend registry
 
 <!-- WEDNESDAY_SKILLS_START -->
 ## Wednesday Agent Skills
@@ -48,6 +48,7 @@ For example:
 
 ### Important
 
+- These skills are written for React, Next.js and Jest. Apply their principles (naming, complexity, import order, design tokens) to Vue 3 and Vitest; where they disagree with this file or the existing code, this file and the code win.
 - The wednesday-design skill contains 492+ approved UI components. Always check the component library before creating custom components.
 - The wednesday-dev skill enforces import ordering, complexity limits (max 8), and naming conventions.
 

@@ -1,4 +1,4 @@
-import { buildDownloadedMedia, offlineDatabase, type DownloadedMedia } from './offlineDatabase';
+import { buildDownloadedMedia, downloadId, offlineDatabase, type DownloadedMedia, type DownloadKey } from './offlineDatabase';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Capacitor } from '@capacitor/core';
 import type { PluginListenerHandle } from '@capacitor/core';
@@ -124,6 +124,7 @@ export function offlineFileName(item: MediaItem, extension: string): string {
   return unsafeFileChars(`${base}.${extension}`);
 }
 
+/** Downloads under way are known by `downloadId`: two servers can use the same item id. */
 class DownloadService {
   private downloads: Map<string, ActiveDownload> = new Map();
   private progressCallbacks: Map<string, (progress: DownloadProgress) => void> = new Map();
@@ -141,21 +142,22 @@ class DownloadService {
     onProgress?: (progress: DownloadProgress) => void,
   ): Promise<void> {
     const itemId = item.id;
-    if (this.downloads.has(itemId)) {
-      throw new Error(`Download already in progress for ${itemId}`);
+    const id = downloadId({ serverId, itemId });
+    if (this.downloads.has(id)) {
+      throw new Error(`Download already in progress for ${id}`);
     }
+    const activeDownload: ActiveDownload = { aborted: false };
+    this.downloads.set(id, activeDownload);
 
     const filename = offlineFileName(item, plan.fileExtension);
-    const filePath = this.buildFilePath(item, filename);
+    const filePath = await this.freeFilePath(this.buildFilePath(item, filename), { serverId, itemId });
     const downloadUrl = plan.url;
     const authHeaders = plan.headers;
     const estimatedSize = plan.estimatedSizeBytes;
     logger.log(plan.isTranscoded ? '📥 Transcoded download:' : '📥 Native download:', filename);
 
-    if (onProgress) this.progressCallbacks.set(itemId, onProgress);
+    if (onProgress) this.progressCallbacks.set(id, onProgress);
 
-    const activeDownload: ActiveDownload = { aborted: false };
-    this.downloads.set(itemId, activeDownload);
     let storedFilePath = filePath;
     // Reported by the native downloader: its content:// files can't be stat'ed.
     let fileSize = 0;
@@ -165,11 +167,11 @@ class DownloadService {
         await downloadDesktopMedia({
           estimatedSize,
           headers: authHeaders,
-          operationId: itemId,
+          operationId: id,
           relativePath: filePath,
           url: downloadUrl,
           onProgress: (progress) => {
-            const callback = this.progressCallbacks.get(itemId);
+            const callback = this.progressCallbacks.get(id);
             if (!callback) return;
             callback({
               filename,
@@ -183,17 +185,17 @@ class DownloadService {
       } else {
         // Android ForegroundService keeps downloads alive while the app is backgrounded.
         // Persist metadata so offline-store can reconcile a completed native download.
-        localStorage.setItem(`dl_meta_${itemId}`, JSON.stringify({ item, serverId, markers: plan.markers, filePath }));
+        localStorage.setItem(`dl_meta_${id}`, JSON.stringify({ item, serverId, markers: plan.markers, filePath }));
         ({ filePath: storedFilePath, fileSize } = await this.downloadAndroidFile({
           activeDownload,
           estimatedSize,
           headers: authHeaders,
           itemName: item.title || '',
-          operationId: itemId,
+          operationId: id,
           relativePath: filePath,
           url: downloadUrl,
           onProgress: (loaded, reportedTotal) => {
-            const callback = this.progressCallbacks.get(itemId);
+            const callback = this.progressCallbacks.get(id);
             if (!callback) return;
             const total = reportedTotal > 0 ? reportedTotal : (estimatedSize || 0);
             const percentage = total > 0 ? Math.min(99, Math.round((loaded / total) * 100)) : -1;
@@ -226,12 +228,12 @@ class DownloadService {
           const subPath = filePath.replace(/\.[^.]+$/, `.${subtitle.format}`);
           logger.log('📝 Downloading subtitle:', subPath);
           downloadedMedia.subtitleFilePath = isDesktop
-            ? await this.downloadDesktopSidecar(`subtitle-${itemId}`, subtitle.url, subPath, authHeaders)
+            ? await this.downloadDesktopSidecar(`subtitle-${id}`, subtitle.url, subPath, authHeaders)
             : await this.downloadAndroidFile({
                 activeDownload,
                 headers: authHeaders,
                 itemName: `${item.title || itemId} subtitles`,
-                operationId: `subtitle-${itemId}`,
+                operationId: `subtitle-${id}`,
                 relativePath: subPath,
                 url: subtitle.url,
               }).then((result) => result.filePath);
@@ -247,7 +249,7 @@ class DownloadService {
       }
 
       await offlineDatabase.addDownload(downloadedMedia);
-      localStorage.removeItem(`dl_meta_${itemId}`);
+      localStorage.removeItem(`dl_meta_${id}`);
       logger.log('✅ Download complete:', filename);
 
       // Artwork is part of the offline contract. Wait for every requested image
@@ -255,7 +257,7 @@ class DownloadService {
       await this.cacheArtwork(buildOfflineArtworkTargets(item), resolveArtwork);
 
       // Final 100% callback
-      const callback = this.progressCallbacks.get(itemId);
+      const callback = this.progressCallbacks.get(id);
       if (callback) callback({ itemId, filename, loaded: fileSize, total: fileSize, percentage: 100 });
 
     } catch (error: any) {
@@ -268,14 +270,14 @@ class DownloadService {
       logger.error('❌ Download error:', error);
       throw error;
     } finally {
-      this.downloads.delete(itemId);
-      this.progressCallbacks.delete(itemId);
+      this.downloads.delete(id);
+      this.progressCallbacks.delete(id);
     }
   }
 
-  async getLocalFile(itemId: string): Promise<string | null> {
+  async getLocalFile(key: DownloadKey): Promise<string | null> {
     try {
-      const download = await offlineDatabase.getDownload(itemId);
+      const download = await offlineDatabase.getDownload(key);
       if (!download) return null;
       await this.statFile(download.filePath);
       return this.getFileUrl(download.filePath);
@@ -286,18 +288,18 @@ class DownloadService {
   }
 
   /** Raw file:// or content:// URI for native players, which can't read WebView URLs. */
-  async getNativeFileUri(itemId: string): Promise<string | null> {
-    const download = await offlineDatabase.getDownload(itemId);
+  async getNativeFileUri(key: DownloadKey): Promise<string | null> {
+    const download = await offlineDatabase.getDownload(key);
     if (!download) return null;
     if (this.isAndroidPublicPath(download.filePath)) return download.filePath;
     const fileInfo = await Filesystem.getUri({ path: download.filePath, directory: Directory.Data });
     return fileInfo.uri;
   }
 
-  async deleteOfflineFile(itemId: string): Promise<void> {
+  async deleteOfflineFile(key: DownloadKey): Promise<void> {
     try {
-      const download = await offlineDatabase.getDownload(itemId);
-      if (!download) { logger.warn('File already deleted:', itemId); return; }
+      const download = await offlineDatabase.getDownload(key);
+      if (!download) { logger.warn('File already deleted:', downloadId(key)); return; }
       try {
         await this.deleteFile(download.filePath);
         logger.log('🗑️ File deleted:', download.filePath);
@@ -308,8 +310,8 @@ class DownloadService {
           await this.deleteFile(download.subtitleFilePath);
         } catch { /* ignore */ }
       }
-      await offlineDatabase.deleteDownload(itemId);
-      logger.log('✅ Download removed:', itemId);
+      await offlineDatabase.deleteDownload(key);
+      logger.log('✅ Download removed:', downloadId(key));
     } catch (error) {
       logger.error('❌ Delete error:', error);
       throw error;
@@ -463,6 +465,16 @@ class DownloadService {
     return folder ? `Vela/${folder}/${filename}` : `Vela/${filename}`;
   }
 
+  /**
+   * The same film from another server (or a second version of it) has the same
+   * folder and name: it gets its own file, so neither replaces nor deletes the other's.
+   */
+  private async freeFilePath(filePath: string, key: DownloadKey): Promise<string> {
+    const downloads = await offlineDatabase.getAllDownloads().catch(() => []);
+    const isTaken = downloads.some((d) => d.filePath === filePath && downloadId({ serverId: d.serverId ?? '', itemId: d.itemId }) !== downloadId(key));
+    return isTaken ? filePath.replace(/(\.[^./]+)$/, unsafeFileChars(` [${downloadId(key)}]`) + '$1') : filePath;
+  }
+
   /** Caches images for the offline views; failures are tolerated (placeholders show instead). */
   async cacheArtwork(targets: OfflineArtworkTarget[], resolve: ArtworkResolver): Promise<void> {
     await Promise.allSettled(targets.map(({ itemId, imageType, ref, maxWidth }) => {
@@ -533,21 +545,21 @@ class DownloadService {
     }
   }
 
-  cancelDownload(itemId: string): void {
-    const download = this.downloads.get(itemId);
+  cancelDownload(id: string): void {
+    const download = this.downloads.get(id);
     if (download) {
       download.aborted = true;
       if (isDesktop) {
-        cancelDesktopMediaDownload(itemId).catch(() => {});
+        cancelDesktopMediaDownload(id).catch(() => {});
       } else {
-        DownloadPlugin.cancel({ itemId: download.nativeOperationId || itemId }).catch(() => {});
+        DownloadPlugin.cancel({ itemId: download.nativeOperationId || id }).catch(() => {});
       }
-      logger.log('🚫 Cancelling:', itemId);
+      logger.log('🚫 Cancelling:', id);
     }
   }
 
-  isDownloading(itemId: string): boolean {
-    return this.downloads.has(itemId);
+  isDownloading(id: string): boolean {
+    return this.downloads.has(id);
   }
 
   getActiveDownloads(): string[] {

@@ -1,6 +1,7 @@
 import { computed } from 'vue';
 import type { ComputedRef } from 'vue';
 
+import { isServerBlocked } from '@/domain';
 import type { ImageRef, ImageSize, MediaBackend } from '@/domain';
 import { useSessionStore } from '@/store/session-store';
 import { deviceImageSize } from '@/utils/imageSize';
@@ -21,5 +22,5 @@ export function useBackend(): ComputedRef<MediaBackend> {
  */
 export function useImageUrl(): (ref: ImageRef | undefined, size?: ImageSize) => string {
   const session = useSessionStore();
-  return (ref, size) => (ref && session.backend ? session.backend.imageUrl(ref, size && deviceImageSize(size)) : '');
+  return (ref, size) => (ref && session.backend && !isServerBlocked() ? session.backend.imageUrl(ref, size && deviceImageSize(size)) : '');
 }

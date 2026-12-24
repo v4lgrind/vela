@@ -3,7 +3,7 @@ import { defineStore } from 'pinia';
 
 import { authenticatorFor, createBackend, decodeStoredItem, decodeStoredLibrary } from '@/backends/registry';
 import { getClientDeviceInfo } from '@/composables/usePlatform';
-import { AuthError } from '@/domain';
+import { AuthError, isServerBlocked } from '@/domain';
 import type {
   AuthStep, Authenticator, ClientIdentity, DeviceCodeSession, MediaBackend, ServerConnection, ServerKind,
 } from '@/domain';
@@ -101,6 +101,7 @@ export const useSessionStore = defineStore('session', {
      * that answers now. Waits at most RECONNECT_WAIT_MS, then finishes in the background.
      */
     async reconnect(options: { force?: boolean; account?: ServerConnection; token?: string } = {}): Promise<void> {
+      if (isServerBlocked()) return;
       const { account = this.active, token = this.token } = options;
       const authenticator = account ? this.authenticator(account.kind) : null;
       if (!account || !token || !authenticator?.reconnect || isReconnecting) return;
@@ -209,6 +210,24 @@ export const useSessionStore = defineStore('session', {
       this.activeKey = tokenKey;
       this.token = token;
       return true;
+    },
+
+    /**
+     * Whether a saved profile asks for a PIN. Profiles saved before this was
+     * remembered have no answer: Plex is asked, and the answer kept for the
+     * whole Home. Without an answer (offline), the profile opens as it always did.
+     */
+    async needsPin(account: ServerConnection): Promise<boolean> {
+      const { accountKey, user } = account;
+      if (user.needsPin !== undefined || !accountKey) return !!user.needsPin;
+      const accountToken = await readToken(accountKey);
+      const step = accountToken ? await this.authenticator(account.kind).resumeAccount?.(accountToken, account.deviceId).catch(() => null) : null;
+      if (step?.step !== 'choose-profile') return false;
+      const isProtected = new Map(step.profiles.map((profile) => [profile.id, profile.needsPin]));
+      for (const saved of this.connections.filter((c) => c.accountKey === accountKey)) {
+        this.upsert({ ...saved, user: { ...saved.user, needsPin: isProtected.get(saved.user.id) ?? false } });
+      }
+      return isProtected.get(user.id) ?? false;
     },
 
     /** Signs in to a saved Plex Home profile again, its PIN checked by Plex. `expired`: a new code is needed. */

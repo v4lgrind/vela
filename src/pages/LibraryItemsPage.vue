@@ -423,7 +423,7 @@ const visibleMusicTabs = computed(() => MUSIC_TABS.filter((tab) => !localMode.va
 let localSeed = 1;
 
 function libraryDownloads() {
-  return downloadsInLibrary(offlineStore.downloads, currentLibrary.value, librariesStore.libraries);
+  return downloadsInLibrary(offlineStore.reachableDownloads, currentLibrary.value, librariesStore.libraries);
 }
 
 function leavePlaylistsTab() {

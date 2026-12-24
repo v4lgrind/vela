@@ -10,7 +10,7 @@ import { logger } from '@/utils/logger';
 
 /** A downloaded item as the app uses it: always a domain snapshot and its server. */
 export interface DownloadedMedia {
-  itemId: string; // Primary key
+  itemId: string; // Primary key, with serverId
   /** Storage tag kept from the first schema ("Movie" | "Episode" | "MusicAlbum" | "Audio"). */
   type: "Movie" | "Episode" | "MusicAlbum" | "Audio";
   name: string;
@@ -41,6 +41,12 @@ export interface DownloadedMedia {
   /** Intro/credits markers for offline skip-intro. */
   markers: Marker[];
 }
+
+/** A download: item ids are only unique within a server (Plex counts 1, 2, 3… on each). */
+export type DownloadKey = Pick<DownloadedMedia, 'serverId' | 'itemId'>;
+
+/** The key as one string, for maps, native download ids and saved metadata. */
+export const downloadId = ({ serverId, itemId }: DownloadKey): string => `${serverId}:${itemId}`;
 
 /**
  * A record as stored in IndexedDB. Records written before the multi-backend
@@ -95,8 +101,14 @@ export function buildDownloadedMedia(
   return media;
 }
 
-export interface WatchProgress {
-  itemId: string; // Primary key
+/** Whose progress it is: an account (`ServerConnection.tokenKey`), on the server the item comes from. */
+export interface ProgressOwner {
+  accountKey: string;
+  serverId: string;
+}
+
+export interface WatchProgress extends ProgressOwner {
+  itemId: string; // Primary key, with its owner
   position: number; // seconds
   duration: number;
   percentage: number;
@@ -105,12 +117,45 @@ export interface WatchProgress {
   synced: boolean; // Pushed to the server?
 }
 
+/** Stands for the server or account of a record written before they were stored: IndexedDB keys cannot be undefined. */
+const UNKNOWN = '';
+
+function createDownloads(db: IDBDatabase): IDBObjectStore {
+  const store = db.createObjectStore("downloads", { keyPath: ["serverId", "itemId"] });
+  for (const index of ["type", "seriesId", "seasonId", "downloadDate", "albumId"]) store.createIndex(index, index, { unique: false });
+  return store;
+}
+
+function createWatchProgress(db: IDBDatabase): IDBObjectStore {
+  const store = db.createObjectStore("watchProgress", { keyPath: ["accountKey", "serverId", "itemId"] });
+  for (const index of ["synced", "lastWatched"]) store.createIndex(index, index, { unique: false });
+  return store;
+}
+
+/**
+ * First schema → current: both stores were keyed by item id alone. A key path
+ * cannot change, so each store is read, then created again with its records.
+ * One upgrade transaction: if anything fails, the old database stays as it was.
+ */
+function rekeyFirstSchema(db: IDBDatabase, transaction: IDBTransaction): void {
+  const rekey = (name: string, create: (db: IDBDatabase) => IDBObjectStore, defaults: object) => {
+    const read = transaction.objectStore(name).getAll();
+    read.onsuccess = () => {
+      db.deleteObjectStore(name);
+      const store = create(db);
+      for (const record of read.result) store.put({ ...defaults, ...record });
+    };
+  };
+  rekey("downloads", createDownloads, { serverId: UNKNOWN });
+  rekey("watchProgress", createWatchProgress, { accountKey: UNKNOWN, serverId: UNKNOWN });
+}
+
 class OfflineDatabase {
   private static instance: OfflineDatabase;
   private db: IDBDatabase | null = null;
   private _initPromise: Promise<void> | null = null;
   private readonly DB_NAME = "JellyfinOffline";
-  private readonly DB_VERSION = 1;
+  private readonly DB_VERSION = 2;
 
   private constructor() {}
 
@@ -149,32 +194,12 @@ class OfflineDatabase {
       };
 
       request.onupgradeneeded = (event) => {
-        const db = (event.target as IDBOpenDBRequest).result;
-
-        if (!db.objectStoreNames.contains("downloads")) {
-          const downloadsStore = db.createObjectStore("downloads", {
-            keyPath: "itemId",
-          });
-          downloadsStore.createIndex("type", "type", { unique: false });
-          downloadsStore.createIndex("seriesId", "seriesId", { unique: false });
-          downloadsStore.createIndex("seasonId", "seasonId", { unique: false });
-          downloadsStore.createIndex("downloadDate", "downloadDate", {
-            unique: false,
-          });
-          downloadsStore.createIndex("albumId", "albumId", { unique: false });
-          logger.log("[OfflineDB] Created downloads object store");
+        if (event.oldVersion === 1) {
+          rekeyFirstSchema(request.result, request.transaction!);
+          return;
         }
-
-        if (!db.objectStoreNames.contains("watchProgress")) {
-          const progressStore = db.createObjectStore("watchProgress", {
-            keyPath: "itemId",
-          });
-          progressStore.createIndex("synced", "synced", { unique: false });
-          progressStore.createIndex("lastWatched", "lastWatched", {
-            unique: false,
-          });
-          logger.log("[OfflineDB] Created watchProgress object store");
-        }
+        createDownloads(request.result);
+        createWatchProgress(request.result);
       };
     });
 
@@ -201,7 +226,7 @@ class OfflineDatabase {
 
       // Plain copy: records taken from the Pinia store carry reactive proxies
       // (item, markers) that IndexedDB cannot clone.
-      const request = store.put(JSON.parse(JSON.stringify(media)));
+      const request = store.put(JSON.parse(JSON.stringify({ ...media, serverId: media.serverId ?? UNKNOWN })));
 
       request.onsuccess = () => {
         logger.log("[OfflineDB] Added download:", media.itemId);
@@ -218,20 +243,22 @@ class OfflineDatabase {
   /**
    * Merge `patch` into a stored record in one transaction. Does nothing (false)
    * when the record is gone, so background updates never bring back a
-   * download deleted meanwhile.
+   * download deleted meanwhile. A patch with another serverId moves the record.
    */
-  public async patchDownload(itemId: string, patch: Partial<StoredDownload>): Promise<boolean> {
+  public async patchDownload(key: DownloadKey, patch: Partial<StoredDownload>): Promise<boolean> {
     const db = await this.ensureDB();
     return new Promise((resolve, reject) => {
       const transaction = db.transaction(["downloads"], "readwrite");
       const store = transaction.objectStore("downloads");
-      const read = store.get(itemId);
+      const read = store.get([key.serverId, key.itemId]);
       read.onsuccess = () => {
         if (!read.result) {
           resolve(false);
           return;
         }
-        const write = store.put({ ...read.result, ...JSON.parse(JSON.stringify(patch)) });
+        const next = { ...read.result, ...JSON.parse(JSON.stringify(patch)) };
+        if (next.serverId !== key.serverId) store.delete([key.serverId, key.itemId]);
+        const write = store.put(next);
         write.onsuccess = () => resolve(true);
         write.onerror = () => reject(write.error);
       };
@@ -239,12 +266,12 @@ class OfflineDatabase {
     });
   }
 
-  public async getDownload(itemId: string): Promise<StoredDownload | null> {
+  public async getDownload(key: DownloadKey): Promise<StoredDownload | null> {
     const db = await this.ensureDB();
     return new Promise((resolve, reject) => {
       const transaction = db.transaction(["downloads"], "readonly");
       const store = transaction.objectStore("downloads");
-      const request = store.get(itemId);
+      const request = store.get([key.serverId, key.itemId]);
 
       request.onsuccess = () => {
         resolve(request.result || null);
@@ -321,20 +348,15 @@ class OfflineDatabase {
     return this.getDownloadsByIndex("albumId", albumId);
   }
 
-  public async isDownloaded(itemId: string): Promise<boolean> {
-    const download = await this.getDownload(itemId);
-    return download !== null;
-  }
-
-  public async deleteDownload(itemId: string): Promise<void> {
+  public async deleteDownload(key: DownloadKey): Promise<void> {
     const db = await this.ensureDB();
     return new Promise((resolve, reject) => {
       const transaction = db.transaction(["downloads"], "readwrite");
       const store = transaction.objectStore("downloads");
-      const request = store.delete(itemId);
+      const request = store.delete([key.serverId, key.itemId]);
 
       request.onsuccess = () => {
-        logger.log("[OfflineDB] Deleted download:", itemId);
+        logger.log("[OfflineDB] Deleted download:", downloadId(key));
         resolve();
       };
 
@@ -366,12 +388,12 @@ class OfflineDatabase {
     });
   }
 
-  public async getWatchProgress(itemId: string): Promise<WatchProgress | null> {
+  public async getWatchProgress(key: ProgressOwner & { itemId: string }): Promise<WatchProgress | null> {
     const db = await this.ensureDB();
     return new Promise((resolve, reject) => {
       const transaction = db.transaction(["watchProgress"], "readonly");
       const store = transaction.objectStore("watchProgress");
-      const request = store.get(itemId);
+      const request = store.get([key.accountKey, key.serverId, key.itemId]);
 
       request.onsuccess = () => {
         resolve(request.result || null);
@@ -384,7 +406,8 @@ class OfflineDatabase {
     });
   }
 
-  public async getUnsyncedProgress(): Promise<WatchProgress[]> {
+  /** Progress of this account the server does not have yet. */
+  public async getUnsyncedProgress(owner: ProgressOwner): Promise<WatchProgress[]> {
     const db = await this.ensureDB();
     return new Promise((resolve, reject) => {
       const transaction = db.transaction(["watchProgress"], "readonly");
@@ -393,7 +416,7 @@ class OfflineDatabase {
 
       request.onsuccess = () => {
         const all: WatchProgress[] = request.result || [];
-        resolve(all.filter(p => !p.synced));
+        resolve(all.filter(p => !p.synced && p.accountKey === owner.accountKey && p.serverId === owner.serverId));
       };
 
       request.onerror = () => {
@@ -403,30 +426,47 @@ class OfflineDatabase {
     });
   }
 
-  public async markProgressSynced(itemId: string): Promise<void> {
-    const progress = await this.getWatchProgress(itemId);
-    if (progress) {
-      progress.synced = true;
-      await this.saveWatchProgress(progress);
-    }
-  }
-
-  public async deleteWatchProgress(itemId: string): Promise<void> {
+  /**
+   * The server has `sent`. Read and written in one transaction, and left alone
+   * when playback moved on during the request: the newer position is still to send.
+   */
+  public async markProgressSynced(sent: WatchProgress): Promise<void> {
     const db = await this.ensureDB();
     return new Promise((resolve, reject) => {
       const transaction = db.transaction(["watchProgress"], "readwrite");
       const store = transaction.objectStore("watchProgress");
-      const request = store.delete(itemId);
-
-      request.onsuccess = () => {
-        logger.log("[OfflineDB] Deleted watch progress:", itemId);
-        resolve();
+      const read = store.get([sent.accountKey, sent.serverId, sent.itemId]);
+      read.onsuccess = () => {
+        if (read.result?.lastWatched === sent.lastWatched) store.put({ ...read.result, synced: true });
       };
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+    });
+  }
 
-      request.onerror = () => {
-        logger.error("[OfflineDB] Failed to delete watch progress:", request.error);
-        reject(request.error);
+  /**
+   * Gives progress saved before accounts were stored to its owner. Without one
+   * (`ownerOf` returns null) it stays aside, never sent: it could be anyone's.
+   */
+  public async adoptProgress(ownerOf: (itemId: string) => ProgressOwner | null): Promise<void> {
+    const db = await this.ensureDB();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(["watchProgress"], "readwrite");
+      const store = transaction.objectStore("watchProgress");
+      const read = store.getAll();
+      read.onsuccess = () => {
+        const all: WatchProgress[] = read.result || [];
+        for (const old of all.filter((p) => p.accountKey === UNKNOWN)) {
+          const owner = ownerOf(old.itemId);
+          if (!owner) continue;
+          const next = { ...old, ...owner };
+          const known = all.find((p) => p.accountKey === next.accountKey && p.serverId === next.serverId && p.itemId === next.itemId);
+          store.delete([old.accountKey, old.serverId, old.itemId]);
+          if (!known || known.lastWatched < next.lastWatched) store.put(next);
+        }
       };
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
     });
   }
 

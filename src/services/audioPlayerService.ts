@@ -12,7 +12,7 @@ import { useSessionStore } from '../store/session-store';
 import { useOfflineStore } from '../store/offline-store';
 import { usePreferencesStore } from '../store/preferences-store';
 import { downloadService } from './downloadService';
-import { offlineDatabase } from './offlineDatabase';
+import type { DownloadedMedia } from './offlineDatabase';
 import { NativeAudioEngine } from './audio/nativeAudioEngine';
 import { positionLeftAt } from './audio/position';
 import { CastAudioEngine } from './audio/castAudioEngine';
@@ -25,6 +25,7 @@ import type { AudioEngine, EngineState, QueueItem } from './audio/types';
 import { autoLibraryConfig } from '@/utils/autoLibraryConfig';
 import { debugLog } from '@/utils/debugLog';
 import { logger } from '@/utils/logger';
+import { isServerBlocked } from '@/domain';
 import type { MediaBackend, PlaybackReporter, Track } from '@/domain';
 import { needsServerDetails, trackToAudioTrack, withServerDetails } from '@/utils/audioTrack';
 import { freshTracks, LIBRARY_SHUFFLE_REFILL_AT } from '@/utils/audioQueue';
@@ -62,6 +63,8 @@ class AudioPlayerService implements AudioController {
   private reporter: PlaybackReporter | null = null;
   private reportedTrackId = '';
   private reportedToServer = false;
+  /** The local copy being played, if any: its progress is saved on the device. */
+  private reportedDownload: DownloadedMedia | undefined;
   /** Favorite set on the reported track during its playback (see `noteFavorite`). */
   private favoriteSet: boolean | null = null;
   private lastPosition = 0;
@@ -357,7 +360,7 @@ class AudioPlayerService implements AudioController {
 
   private onEngineError(message: string, network = false) {
     logger.error('[AudioPlayer] Playback error:', message);
-    if (!network) {
+    if (!network && this.offlineStore.isFullyOnline) {
       // A bad file is skipped; when every track fails (signed out, server gone) stop
       // instead of trying the whole queue, which also froze the app.
       this.failedInARow += 1;
@@ -438,10 +441,11 @@ class AudioPlayerService implements AudioController {
 
   private async resolveUrl(itemId: string, streamRef?: string): Promise<string> {
     // A Cast device fetches from the server itself; local files are out of reach.
-    if (this.offlineStore.isItemDownloaded(itemId) && this.engine !== this.castEngine) {
+    const download = this.offlineStore.getDownload(itemId);
+    if (download && this.engine !== this.castEngine) {
       const local = isNative
-        ? await downloadService.getNativeFileUri(itemId)
-        : await downloadService.getLocalFile(itemId);
+        ? await downloadService.getNativeFileUri(download)
+        : await downloadService.getLocalFile(download);
       if (local) return local;
       logger.error('[AudioPlayer] Fichier local introuvable', itemId);
     }
@@ -454,7 +458,7 @@ class AudioPlayerService implements AudioController {
 
   private buildStreamUrl(itemId: string, streamRef?: string): string {
     const backend = this.backend();
-    if (!backend) return '';
+    if (!backend || isServerBlocked()) return '';
     return backend.music.streamUrl(itemId, {
       maxBitrate: this.preferencesStore.musicMaxBitrate || DEFAULT_MUSIC_BITRATE,
       // Cast devices can't decode ALAC, so it gets transcoded for them.
@@ -487,7 +491,8 @@ class AudioPlayerService implements AudioController {
     this.endReporting();
     this.favoriteSet = null;
     this.reportedTrackId = trackId;
-    this.reportedToServer = !this.offlineStore.isItemDownloaded(trackId);
+    this.reportedDownload = this.offlineStore.getDownload(trackId);
+    this.reportedToServer = !this.reportedDownload;
     if (this.reportedToServer) this.reportPlaybackStart(trackId);
     this.reportInterval = setInterval(() => this.reportProgress(), REPORT_INTERVAL_MS);
   }
@@ -509,16 +514,13 @@ class AudioPlayerService implements AudioController {
   }
 
   private async saveOfflineProgress() {
-    if (!this.lastDuration) return;
+    if (!this.lastDuration || !this.reportedDownload) return;
     const ratio = this.lastPosition / this.lastDuration;
-    await offlineDatabase.saveWatchProgress({
-      itemId: this.reportedTrackId,
+    await this.offlineStore.saveProgress(this.reportedDownload, {
       position: this.lastPosition,
       duration: this.lastDuration,
       percentage: ratio * 100,
       completed: ratio > 0.9,
-      lastWatched: Date.now(),
-      synced: false,
     });
   }
 

@@ -16,6 +16,22 @@ export function onServerReachability(next: ReachabilityListener): void {
   listener = next;
 }
 
+let isBlocked: () => boolean = () => false;
+
+/** `when` says whether requests to the session's server are cut (the « force offline mode » setting). */
+export function blockServerRequests(when: () => boolean): void {
+  isBlocked = when;
+}
+
+export function isServerBlocked(): boolean {
+  return isBlocked();
+}
+
+/** Every request to the session's server goes through this first. */
+export function assertServerAllowed(): void {
+  if (isBlocked()) throw new Error('Offline mode is forced: no request is sent to the server');
+}
+
 /** The session's server answered (any HTTP status). */
 export function reportAnswered(): void {
   listener?.answered();
@@ -34,6 +50,7 @@ export function reportNoAnswer(baseUrl: string): void {
 export async function watchedFetch(
   baseUrl: string, input: string, init: RequestInit = {}, cancel: AbortSignal | undefined = init.signal ?? undefined,
 ): Promise<Response> {
+  assertServerAllowed();
   try {
     const response = await fetch(input, init);
     listener?.answered();

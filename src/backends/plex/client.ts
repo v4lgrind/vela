@@ -1,5 +1,5 @@
 import type { BackendEvents, ClientIdentity, ServerConnection } from '@/domain';
-import { reportAnswered, reportNoAnswer } from '@/domain';
+import { assertServerAllowed, reportAnswered, reportNoAnswer } from '@/domain';
 
 import { raceConnections, savedConnections } from './connect';
 import { PlexHttpError, PlexUnreachableError, plexHeaders, plexJson, plexSend, plexText, withParams } from './http';
@@ -89,6 +89,7 @@ export class PlexClient {
 
   /** Reports whether the server answered once every address was tried (see domain/reachability). */
   private async withFailover<T>(request: (baseUrl: string, signal?: AbortSignal) => Promise<T>): Promise<T> {
+    assertServerAllowed();
     try {
       const result = await this.tryAddresses(request);
       reportAnswered();

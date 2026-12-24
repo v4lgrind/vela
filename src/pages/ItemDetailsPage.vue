@@ -597,7 +597,7 @@ import {
     downloadService,
     type OfflineArtworkType,
 } from '@/services/downloadService';
-import { offlineDatabase, type DownloadedMedia } from '@/services/offlineDatabase';
+import type { DownloadedMedia } from '@/services/offlineDatabase';
 import { downloadedTracks, localLibraryPage } from '@/utils/offlineLibrary';
 import { offlineResumeSeconds } from '@/utils/watchProgress';
 import LazyImg from '@/components/LazyImg.vue';
@@ -763,7 +763,7 @@ function resetChildren() {
 
 /** Offline: an album or artist known from downloaded tracks. */
 function loadLocalMusic(id: string): boolean {
-    const tracks = offlineStore.downloads.filter((d) => d.item.kind === 'track');
+    const tracks = offlineStore.reachableDownloads.filter((d) => d.item.kind === 'track');
     const albumTracks = tracks.filter((d) => d.albumId === id);
     if (albumTracks.length) {
         item.value = metadataCache.get(id, true) ?? localLibraryPage(albumTracks, 'music', ALL_LOCAL, 1).items[0];
@@ -807,7 +807,7 @@ async function loadOffline(id: string): Promise<boolean> {
     const cached = offlineStore.getDownload(id);
     if (cached) {
         item.value = cached.item;
-        const progress = await offlineDatabase.getWatchProgress(id);
+        const progress = await offlineStore.progressOf(cached);
         // The most recent playback wins: this device offline, or another one before.
         offlineProgressSeconds.value = offlineResumeSeconds(cached.item, progress ?? undefined) ?? null;
         return true;
@@ -1365,8 +1365,10 @@ async function deleteDownload() {
     if (!confirm(t('detail.confirmDelete', { name: item.value.title }))) return;
     try {
         for (const id of downloadIds.value) {
-            await downloadService.deleteOfflineFile(id);
-            await offlineStore.removeDownload(id);
+            const download = offlineStore.getDownload(id);
+            if (!download) continue;
+            await downloadService.deleteOfflineFile(download);
+            await offlineStore.removeDownload(download);
         }
     } catch {
         showError(t('detail.deleteFailed'));
@@ -1376,7 +1378,8 @@ async function deleteDownload() {
 function cancelDownload() {
     if (!item.value) return;
     for (const id of downloadIds.value) {
-        if (downloadStore.isDownloading(id)) downloadStore.cancelDownload(id);
+        const task = downloadStore.getTask(id);
+        if (task && downloadStore.isDownloading(id)) downloadStore.cancelDownload(task.key);
     }
 }
 

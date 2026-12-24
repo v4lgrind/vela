@@ -64,7 +64,7 @@ import OfflineBanner from '@/components/offline/OfflineBanner.vue';
 import { Button } from '@/components/ui/button';
 import { useOfflineArtwork } from '@/composables/useOfflineArtwork';
 import { formatRemaining } from '@/i18n/format';
-import { offlineDatabase, type DownloadedMedia, type WatchProgress } from '@/services/offlineDatabase';
+import type { DownloadedMedia, WatchProgress } from '@/services/offlineDatabase';
 import { useAudioPlayerStore } from '@/store/audio-player-store';
 import { useLibrariesStore } from '@/store/libraries-store';
 import { useOfflineStore } from '@/store/offline-store';
@@ -83,13 +83,13 @@ const audioStore = useAudioPlayerStore();
 const { artworkUrl, preload } = useOfflineArtwork();
 
 const localProgress = ref(new Map<string, WatchProgress>());
-const resume = computed(() => resumeCandidates(offlineStore.downloads, localProgress.value));
+const resume = computed(() => resumeCandidates(offlineStore.reachableDownloads, localProgress.value));
 
 const ALBUMS: LibraryQuery = { view: 'albums', sort: { by: 'title', order: 'asc' }, filter: {}, offset: 0, limit: 30 };
 const musicRows = computed(() => librariesStore.libraries
   .filter((library) => library.kind === 'music')
   .map((library) => {
-    const downloads = downloadsInLibrary(offlineStore.downloads, library, librariesStore.libraries);
+    const downloads = downloadsInLibrary(offlineStore.reachableDownloads, library, librariesStore.libraries);
     return { library, tracks: downloadedTracks(downloads), albums: localLibraryPage(downloads, 'music', ALBUMS, 1).items };
   })
   .filter((row) => row.tracks.length));
@@ -110,15 +110,15 @@ function shuffle(tracks: Track[]) {
 }
 
 async function loadLocalProgress() {
-  const entries = await Promise.all(offlineStore.downloads
+  const entries = await Promise.all(offlineStore.reachableDownloads
     .filter((download) => download.type === 'Movie' || download.type === 'Episode')
-    .map(async (download) => [download.itemId, await offlineDatabase.getWatchProgress(download.itemId)] as const));
+    .map(async (download) => [download.itemId, await offlineStore.progressOf(download)] as const));
   localProgress.value = new Map(entries.filter((entry): entry is readonly [string, WatchProgress] => entry[1] !== null));
 }
 
-watch(() => offlineStore.downloads, () => {
+watch(() => offlineStore.reachableDownloads, () => {
   void loadLocalProgress();
-  void preload(offlineStore.downloads.flatMap((download) => [download.itemId, download.albumId ?? '']));
+  void preload(offlineStore.reachableDownloads.flatMap((download) => [download.itemId, download.albumId ?? '']));
 }, { immediate: true });
 onMounted(loadLocalProgress);
 </script>

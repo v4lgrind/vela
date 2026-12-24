@@ -27,6 +27,14 @@ describe('debugLog', () => {
     expect(console.log).toHaveBeenCalledWith('from vue');
   });
 
+  it('never keeps an access token, whatever the server or the source', () => {
+    debugLog('plan url=https://jf.example/Videos/1/stream?static=true&ApiKey=SECRET&x=1');
+    debugLog('GET /a?api_key=SECRET#t https://plex.example/b?X-Plex-Token=SECRET', 'kotlin');
+    expect(dumpLogs()).not.toContain('SECRET');
+    expect(getLogEntries()[0].message).toBe('plan url=https://jf.example/Videos/1/stream?static=true&ApiKey=***&x=1');
+    expect(vi.mocked(console.log).mock.calls.flat().join()).not.toContain('SECRET');
+  });
+
   it('clearLogs empties the buffer', () => {
     debugLog('a');
     debugLog('b');

@@ -1,5 +1,5 @@
 import { ref, type Ref } from 'vue';
-import { onServerReachability } from '@/domain';
+import { isServerBlocked, onServerReachability } from '@/domain';
 import { logger } from '@/utils/logger';
 
 /** A slow server that still answers within this time stays online. */
@@ -108,6 +108,11 @@ class OfflineDetectionService {
   }
 
   private async checkServer(baseUrl: string): Promise<void> {
+    // Forced offline mode: the server is not even pinged; the check waits for its end.
+    if (isServerBlocked()) {
+      this.checkLater(baseUrl);
+      return;
+    }
     const answersBefore = this.answers;
     try {
       await fetch(baseUrl, { signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
@@ -117,9 +122,13 @@ class OfflineDetectionService {
       if (!this.isOnline.value || this.answers !== answersBefore) return;
       if (this.isServerReachable.value) logger.log('[OfflineDetection] Server does not answer');
       this.isServerReachable.value = false;
-      if (this.retryTimer) clearTimeout(this.retryTimer);
-      this.retryTimer = setTimeout(() => void this.serverNoAnswer(baseUrl), RETRY_MS);
+      this.checkLater(baseUrl);
     }
+  }
+
+  private checkLater(baseUrl: string): void {
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.retryTimer = setTimeout(() => void this.serverNoAnswer(baseUrl), RETRY_MS);
   }
 
   /**

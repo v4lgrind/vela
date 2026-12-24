@@ -1,3 +1,4 @@
+import { markRaw } from 'vue';
 import { defineStore } from 'pinia';
 import { Capacitor } from '@capacitor/core';
 
@@ -8,7 +9,7 @@ import { canSoftwareDecode, displayBoundsFor, exceedsDisplay, isAudioCodecSuppor
 import type { DeviceCapabilities, DownloadRequest, MediaBackend, MediaItem, MediaVersion } from '@/domain';
 import { i18n } from '@/i18n';
 import { artworkResolverFor, buildOfflineArtworkTargets, downloadService } from '@/services/downloadService';
-import { offlineDatabase, type DownloadedMedia } from '@/services/offlineDatabase';
+import { downloadId, offlineDatabase, type DownloadedMedia } from '@/services/offlineDatabase';
 import { canHardwareDecodeVideo, deviceCapabilities } from '@/utils/codecDetection';
 import { needsDesktopTranscode } from '@/utils/desktopCodec';
 import { languageMatches } from '@/utils/language';
@@ -28,7 +29,12 @@ const STORAGE_TYPE: Partial<Record<MediaItem['kind'], DownloadedMedia['type']>> 
 };
 
 export interface DownloadTask {
+  /** `downloadId` of the item: its place in `tasks`. */
+  key: string;
   itemId: string;
+  /** Server it was started on, asked until the end (retries included) even after a switch of account. */
+  serverId: string;
+  backend?: MediaBackend;
   name: string;
   type: DownloadedMedia['type'];
   progress: number;
@@ -41,8 +47,9 @@ export interface DownloadTask {
   /** Album of a track: the Téléchargés tab shows an album's tracks as one row. */
   groupId?: string;
   groupName?: string;
-  /** Kept after a failure, so the download can be retried as it was asked. */
+  /** Set after a failure, so the download can be retried. */
   metadata?: MediaItem;
+  /** As it was asked, for the retry too. */
   transcodeOptions?: TranscodeOptions;
 }
 
@@ -61,12 +68,15 @@ export interface TranscodeOptions {
 }
 
 interface DownloadStoreState {
+  /** By `downloadId`: two servers can use the same item id. */
   tasks: Map<string, DownloadTask>;
   // Items kept separately — not reactive, just for queue execution
   _itemQueue: Map<string, MediaItem>;
-  _transcodeOptionsQueue: Map<string, TranscodeOptions>;
   showIndicator: boolean;
 }
+
+/** Task key of an item of the signed-in server. */
+const currentKey = (itemId: string): string => downloadId({ serverId: useSessionStore().active?.serverId ?? '', itemId });
 
 function firstVersion(item: MediaItem): MediaVersion | undefined {
   return 'versions' in item ? item.versions[0] : undefined;
@@ -114,7 +124,6 @@ export const useDownloadStore = defineStore('downloads', {
   state: (): DownloadStoreState => ({
     tasks: new Map(),
     _itemQueue: new Map(),
-    _transcodeOptionsQueue: new Map(),
     showIndicator: false,
   }),
 
@@ -144,33 +153,45 @@ export const useDownloadStore = defineStore('downloads', {
     },
 
     isDownloading: (state) => (itemId: string): boolean => {
-      const task = state.tasks.get(itemId);
+      const task = state.tasks.get(currentKey(itemId));
       return task?.status === 'downloading' || task?.status === 'queued';
     },
 
-    getTask: (state) => (itemId: string): DownloadTask | undefined => state.tasks.get(itemId),
+    getTask: (state) => (itemId: string): DownloadTask | undefined => state.tasks.get(currentKey(itemId)),
   },
 
   actions: {
-    /** Enqueue a download. Starts immediately if a slot is free, otherwise waits. */
+    /** Enqueue a download from the signed-in server. Starts immediately if a slot is free, otherwise waits. */
     async startDownload(itemId: string, item: MediaItem, transcodeOptions?: TranscodeOptions) {
       if (item.isRecording) throw new Error('Still being recorded: the file would stop halfway');
-      const existing = this.tasks.get(itemId);
+      const { backend, active } = useSessionStore();
+      if (!backend) throw new Error('Not connected to server');
+      this._enqueue({ backend, serverId: active?.serverId ?? '' }, itemId, item, transcodeOptions);
+    },
+
+    _enqueue(server: { backend: MediaBackend; serverId: string }, itemId: string, item: MediaItem, transcodeOptions?: TranscodeOptions) {
+      const { serverId } = server;
+      const key = downloadId({ serverId, itemId });
+      const existing = this.tasks.get(key);
       if (existing) {
-        if (existing.status === 'cancelled' || existing.status === 'failed') {
-          this.tasks.delete(itemId); // stale task: allow a new attempt
-        } else if (existing.status === 'downloading' && !downloadService.isDownloading(itemId)) {
-          logger.warn('[DownloadStore] Stale downloading task for', itemId, '— allowing retry');
-          this.tasks.delete(itemId);
+        const isDeleted = existing.status === 'completed'
+          && !useOfflineStore().downloads.some((d) => d.itemId === itemId && d.serverId === serverId);
+        if (existing.status === 'cancelled' || existing.status === 'failed' || isDeleted) {
+          this.tasks.delete(key); // stale task: allow a new attempt
+        } else if (existing.status === 'downloading' && !downloadService.isDownloading(key)) {
+          logger.warn('[DownloadStore] Stale downloading task for', key, '— allowing retry');
+          this.tasks.delete(key);
         } else {
-          logger.log('[DownloadStore] Already queued/downloading:', itemId);
+          logger.log('[DownloadStore] Already queued/downloading:', key);
           return;
         }
       }
-      if (!useSessionStore().backend) throw new Error('Not connected to server');
 
-      this.tasks.set(itemId, {
+      this.tasks.set(key, {
+        key,
         itemId,
+        serverId,
+        backend: markRaw(server.backend),
         name: item.title || 'Unknown',
         type: STORAGE_TYPE[item.kind] ?? 'Movie',
         progress: 0,
@@ -181,9 +202,9 @@ export const useDownloadStore = defineStore('downloads', {
         transcoding: false,
         groupId: item.kind === 'track' ? item.albumId : undefined,
         groupName: item.kind === 'track' ? item.albumTitle : undefined,
+        transcodeOptions,
       });
-      this._itemQueue.set(itemId, item);
-      if (transcodeOptions) this._transcodeOptionsQueue.set(itemId, transcodeOptions);
+      this._itemQueue.set(key, item);
       this.showIndicator = true;
       this._processQueue();
     },
@@ -194,7 +215,7 @@ export const useDownloadStore = defineStore('downloads', {
       const slots = MAX_CONCURRENT - downloading;
       if (slots <= 0) return;
       const queued = Array.from(this.tasks.values()).filter((t) => t.status === 'queued').slice(0, slots);
-      for (const task of queued) this._executeDownload(task.itemId);
+      for (const task of queued) this._executeDownload(task.key);
     },
 
     /**
@@ -219,17 +240,14 @@ export const useDownloadStore = defineStore('downloads', {
     },
 
     /** Actually run a single download. Called internally when a slot is free. */
-    async _executeDownload(itemId: string) {
-      const task = this.tasks.get(itemId);
-      const queued = this._itemQueue.get(itemId);
+    async _executeDownload(key: string) {
+      const task = this.tasks.get(key);
+      const queued = this._itemQueue.get(key);
       if (!task || !queued) return;
 
       // Take the slot now: the next _processQueue() call can run before the awaits below.
       task.status = 'downloading';
-      const session = useSessionStore();
-      const backend = session.backend;
-      const serverId = session.active?.serverId ?? '';
-      const transcodeOptions = this._transcodeOptionsQueue.get(itemId);
+      const { backend, itemId, serverId, transcodeOptions } = task;
       let item = queued;
 
       try {
@@ -238,12 +256,12 @@ export const useDownloadStore = defineStore('downloads', {
         item = await backend.catalog.item(itemId).catch(() => queued);
         // Recorded with the download so it lands in the right library even offline.
         const libraryId = await backend.catalog.libraryOf(itemId).catch(() => undefined);
-        if (this.tasks.get(itemId)?.status === 'cancelled') return;
+        if (this.tasks.get(key)?.status === 'cancelled') return;
 
         const plan = await backend.downloads.plan(await this._downloadRequest(item, transcodeOptions));
         task.transcoding = plan.isTranscoded;
         await downloadService.downloadForOffline(item, serverId, plan, artworkResolverFor(backend), (progress) => {
-          const t = this.tasks.get(itemId);
+          const t = this.tasks.get(key);
           if (!t) return;
           t.progress = progress.percentage >= 0 ? progress.percentage : 0;
           t.loaded = progress.loaded;
@@ -251,9 +269,9 @@ export const useDownloadStore = defineStore('downloads', {
           if (progress.total > 0 || t.total === 0) t.total = progress.total;
         });
 
-        const t = this.tasks.get(itemId);
+        const t = this.tasks.get(key);
         if (t) { t.status = 'completed'; t.progress = 100; }
-        if (libraryId) await offlineDatabase.patchDownload(itemId, { libraryId });
+        if (libraryId) await offlineDatabase.patchDownload({ serverId, itemId }, { libraryId });
         const offlineStore = useOfflineStore();
         await offlineStore.loadDownloads();
         void offlineStore.backfillLibraryIds();
@@ -261,13 +279,12 @@ export const useDownloadStore = defineStore('downloads', {
         if (item.kind === 'episode') await this._cacheParentMetadata(item, backend);
         logger.log('[DownloadStore] Completed:', item.title);
       } catch (error: any) {
-        const t = this.tasks.get(itemId);
+        const t = this.tasks.get(key);
         if (t) {
           t.status = error?.name === 'AbortError' ? 'cancelled' : 'failed';
           if (t.status === 'failed') {
             t.error = error?.message || 'Download failed';
             t.metadata = item;
-            t.transcodeOptions = transcodeOptions;
           }
         }
         // The download runs after startDownload() resolved, so no caller sees this failure.
@@ -275,8 +292,7 @@ export const useDownloadStore = defineStore('downloads', {
           useToast().showError(i18n.global.t('detail.downloadEpisodeFailed', { name: item.title }));
         }
       } finally {
-        this._itemQueue.delete(itemId);
-        this._transcodeOptionsQueue.delete(itemId);
+        this._itemQueue.delete(key);
         this._processQueue();
       }
     },
@@ -324,23 +340,25 @@ export const useDownloadStore = defineStore('downloads', {
       }
     },
 
-    /** Starts a failed download again, as it was asked. */
-    async retry(itemId: string) {
-      const task = this.tasks.get(itemId);
-      if (task?.status !== 'failed' || !task.metadata) return;
-      await this.startDownload(itemId, task.metadata, task.transcodeOptions);
+    /** Starts a failed download again, as it was asked and from the same server. */
+    async retry(key: string) {
+      const task = this.tasks.get(key);
+      if (task?.status !== 'failed' || !task.metadata || !task.backend) return;
+      // Signed in to that server again since: its new token rather than the one that may have failed.
+      const { backend, active } = useSessionStore();
+      const current = active?.serverId === task.serverId ? backend : null;
+      this._enqueue({ backend: current ?? task.backend, serverId: task.serverId }, task.itemId, task.metadata, task.transcodeOptions);
     },
 
-    cancelDownload(itemId: string) {
-      const task = this.tasks.get(itemId);
+    cancelDownload(key: string) {
+      const task = this.tasks.get(key);
       if (!task) return;
       if (task.status === 'queued') {
         task.status = 'cancelled';
-        this._itemQueue.delete(itemId);
-        this._transcodeOptionsQueue.delete(itemId);
+        this._itemQueue.delete(key);
         this._processQueue();
       } else {
-        downloadService.cancelDownload(itemId);
+        downloadService.cancelDownload(key);
         task.status = 'cancelled';
       }
     },
@@ -349,19 +367,17 @@ export const useDownloadStore = defineStore('downloads', {
       for (const task of this.tasks.values()) {
         if (task.status === 'queued') {
           task.status = 'cancelled';
-          this._itemQueue.delete(task.itemId);
-          this._transcodeOptionsQueue.delete(task.itemId);
+          this._itemQueue.delete(task.key);
         } else if (task.status === 'downloading') {
-          downloadService.cancelDownload(task.itemId);
+          downloadService.cancelDownload(task.key);
           task.status = 'cancelled';
         }
       }
     },
 
-    removeTask(itemId: string) {
-      this.tasks.delete(itemId);
-      this._itemQueue.delete(itemId);
-      this._transcodeOptionsQueue.delete(itemId);
+    removeTask(key: string) {
+      this.tasks.delete(key);
+      this._itemQueue.delete(key);
       if (this.tasks.size === 0) this.showIndicator = false;
     },
 

@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useBackend } from '@/composables/useBackend';
 import { usePlatform } from '@/composables/usePlatform';
 import { useRetryWhileFailed } from '@/composables/useRetryWhileFailed';
-import type { Episode, Library, MediaItem } from '@/domain';
+import type { Episode, Library, MediaBackend, MediaItem } from '@/domain';
 import { useHomeStore } from '@/store/home-store';
 import { useLibrariesStore } from '@/store/libraries-store';
 import { useOfflineStore } from '@/store/offline-store';
@@ -60,9 +60,10 @@ export function useHomeData() {
 
   const isOffline = computed(() => !offlineStore.isFullyOnline);
 
-  async function loadLatest(libs: Library[]) {
+  async function loadLatest(libs: Library[], server: MediaBackend, isCurrent: () => boolean) {
     latestLoading.value = Object.keys(latestByLibrary.value).length === 0;
-    const latest = await Promise.all(libs.map((lib) => backend.value.catalog.latest(lib.id, LATEST_LIMIT)));
+    const latest = await Promise.all(libs.map((lib) => server.catalog.latest(lib.id, LATEST_LIMIT)));
+    if (!isCurrent()) return;
     latestByLibrary.value = Object.fromEntries(libs.map((lib, index) => [lib.id, latest[index]]));
   }
 
@@ -75,12 +76,17 @@ export function useHomeData() {
     loading.value = !hasCachedContent;
     refreshing.value = force;
     error.value = null;
+    // The user can switch accounts meanwhile: these rows are then nobody's.
+    const account = session.activeKey;
+    const isCurrent = () => session.activeKey === account;
     try {
+      const server = backend.value;
       const [allLibraries, resume, upNext] = await Promise.all([
         librariesStore.refresh(),
-        backend.value.catalog.resumeItems(RESUME_LIMIT),
-        backend.value.catalog.upNext(UP_NEXT_LIMIT),
+        server.catalog.resumeItems(RESUME_LIMIT),
+        server.catalog.upNext(UP_NEXT_LIMIT),
       ]);
+      if (!isCurrent()) return;
       // Channels are not « recently added »; no music on television yet.
       const libs = allLibraries.filter((lib) => lib.kind !== 'livetv' && !(isTv && lib.kind === 'music'));
       void offlineStore.cacheLibraryArtwork();
@@ -89,8 +95,8 @@ export function useHomeData() {
       const resumeIds = new Set(resume.map((item) => item.id));
       nextUpItems.value = upNext.filter((item) => !resumeIds.has(item.id));
       loading.value = false;
-      await loadLatest(libs);
-      cacheCurrentHome();
+      await loadLatest(libs, server, isCurrent);
+      if (isCurrent()) cacheCurrentHome();
     } catch (e) {
       isRefused.value = (e as { status?: number })?.status === 401;
       if (!hasCachedContent) error.value = t('home.loadError');

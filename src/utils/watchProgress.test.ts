@@ -10,7 +10,7 @@ const JAN_2 = Date.parse('2026-01-02T10:00:00Z');
 const DURATION_MS = 3000 * 1000;
 
 const local = (over: Partial<WatchProgress> = {}): WatchProgress => ({
-  itemId: 'e1', position: 1200, duration: 3000, percentage: 40, completed: false, lastWatched: JAN_2, synced: false, ...over,
+  itemId: 'e1', position: 1200, duration: 3000, percentage: 40, completed: false, lastWatched: JAN_2, synced: false, accountKey: 'k', serverId: 's', ...over,
 });
 
 /** A server item resumed at `seconds` (of 3000 s), last played at `lastPlayedAt`. */

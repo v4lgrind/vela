@@ -66,6 +66,17 @@ describe('useHomeData', () => {
     expect(refresh).toHaveBeenCalledOnce();
   });
 
+  it('drops the rows of an account left while they were loading', async () => {
+    let answer!: (items: unknown[]) => void;
+    catalog.latest.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    await open();
+    session.activeKey = 'other';
+    answer([item('new')]);
+    await flushPromises();
+    expect(useHomeStore().snapshot).toBeNull();
+    session.activeKey = 'account';
+  });
+
   it('removes an item marked as watched, from the saved home too', async () => {
     const home = await open();
     await home.markPlayed(home.resumeItems.value[0]);

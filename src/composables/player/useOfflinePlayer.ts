@@ -3,8 +3,9 @@ import { type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { usePlatform } from '@/composables/usePlatform';
+import { useOfflineStore } from '@/store/offline-store';
 import { usePreferencesStore } from '@/store/preferences-store';
-import { offlineDatabase, type DownloadedMedia } from '@/services/offlineDatabase';
+import type { DownloadedMedia } from '@/services/offlineDatabase';
 import { NativeVideo } from '@/plugins/NativeVideoPlugin';
 import { debugLog } from '@/utils/debugLog';
 import { logger } from '@/utils/logger';
@@ -34,26 +35,27 @@ export function useOfflinePlayer(
 
     const router = useRouter();
     const preferencesStore = usePreferencesStore();
+    const offlineStore = useOfflineStore();
     const { isDesktop } = usePlatform();
 
     let offlineProgressInterval: ReturnType<typeof setInterval> | null = null;
 
+    let playing: DownloadedMedia | null = null;
+
     async function saveOfflineProgress() {
-        if (!isOfflinePlayback.value || !duration.value) return;
+        if (!isOfflinePlayback.value || !playing || !duration.value) return;
         const percentage = (currentTime.value / duration.value) * 100;
         const completed = percentage >= 90;
-        await offlineDatabase.saveWatchProgress({
-            itemId,
+        await offlineStore.saveProgress(playing, {
             position: currentTime.value,
             duration: duration.value,
             percentage,
             completed,
-            lastWatched: Date.now(),
-            synced: false,
         });
     }
 
     async function initOfflinePlayer(cachedDownload: DownloadedMedia, resumeSeconds?: number, itemTitle?: string, skipAudioGroupIndex?: number) {
+        playing = cachedDownload;
         isOfflinePlayback.value = true;
         isLoading.value = true;
         try {

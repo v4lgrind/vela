@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia';
 import { offlineDetection } from '../services/offlineDetection';
 import { usePreferencesStore } from './preferences-store';
-import { buildDownloadedMedia, offlineDatabase, type DownloadedMedia } from '../services/offlineDatabase';
+import { buildDownloadedMedia, offlineDatabase } from '../services/offlineDatabase';
+import type { DownloadedMedia, DownloadKey, ProgressOwner, WatchProgress } from '../services/offlineDatabase';
 import { artworkResolverFor, buildOfflineArtworkTargets, downloadService } from '../services/downloadService';
 import { syncService } from '../services/syncService';
 import { usePlatform } from '@/composables/usePlatform';
@@ -22,6 +23,12 @@ function once(key: string, job: () => Promise<void>): Promise<void> {
   const started = job().finally(() => running.delete(key));
   running.set(key, started);
   return started;
+}
+
+interface DownloadedSeries {
+  seriesId: string;
+  seriesName: string;
+  seasons: { seasonId: string; seasonNumber?: number; episodes: DownloadedMedia[] }[];
 }
 
 interface State {
@@ -76,10 +83,29 @@ export const useOfflineStore = defineStore('offline', {
     },
 
     /**
+     * Downloads an item id stands for. Ids are only unique within a server:
+     * online they are the signed-in server's; offline, another server's
+     * download opens too, unless this server has one with the same id.
+     */
+    reachableDownloads(state): DownloadedMedia[] {
+      const serverId = useSessionStore().active?.serverId;
+      if (!serverId) return state.downloads;
+      const own = state.downloads.filter((d) => d.serverId === serverId);
+      if (this.isFullyOnline) return own;
+      const taken = new Set(own.map((d) => d.itemId));
+      const others = state.downloads.filter((d) => {
+        if (d.serverId === serverId || taken.has(d.itemId)) return false;
+        taken.add(d.itemId);
+        return true;
+      });
+      return [...own, ...others];
+    },
+
+    /**
      * Get TV shows organized by series
      */
-    tvShowsGrouped: (state) => {
-      const episodes = state.downloads.filter((d) => d.type === 'Episode');
+    tvShowsGrouped(): DownloadedSeries[] {
+      const episodes = this.reachableDownloads.filter((d) => d.type === 'Episode');
       const seriesMap = new Map<string, any>();
 
       episodes.forEach((episode) => {
@@ -89,11 +115,13 @@ export const useOfflineStore = defineStore('offline', {
           seriesMap.set(episode.seriesId, {
             seriesId: episode.seriesId,
             seriesName: episode.seriesName,
+            serverId: episode.serverId,
             seasons: new Map<string, any>(),
           });
         }
 
         const series = seriesMap.get(episode.seriesId)!;
+        if (series.serverId !== episode.serverId) return; // another server's series, same id
 
         if (episode.seasonId) {
           if (!series.seasons.has(episode.seasonId)) {
@@ -159,6 +187,13 @@ export const useOfflineStore = defineStore('offline', {
           logger.error('[OfflineStore] Reconcile failed:', reconcileError);
         }
 
+        // Progress saved before it was filed by account
+        try {
+          await this.adoptProgress();
+        } catch (progressError) {
+          logger.error('[OfflineStore] Could not file the saved progress:', progressError);
+        }
+
         // Setup auto-sync when coming back online
         try {
           this.setupAutoSync();
@@ -194,8 +229,11 @@ export const useOfflineStore = defineStore('offline', {
         this.downloads = stored.map((record) => normalizeDownload(record, session.decodeStoredItem, fallbackServerId));
         // Records from before the domain model are converted once and saved in the current format.
         if (fallbackServerId) {
-          for (const media of this.downloads.filter((_, i) => needsNormalizing(stored[i]))) {
-            await offlineDatabase.patchDownload(media.itemId, { item: media.item, serverId: media.serverId, markers: media.markers });
+          for (const [i, media] of this.downloads.entries()) {
+            if (!needsNormalizing(stored[i])) continue;
+            // Under its stored key: a record without a server moves to the one it is given here.
+            const key = { serverId: stored[i].serverId ?? '', itemId: media.itemId };
+            await offlineDatabase.patchDownload(key, { item: media.item, serverId: media.serverId, markers: media.markers });
           }
         }
         logger.log(`[OfflineStore] Loaded ${this.downloads.length} downloads`);
@@ -229,7 +267,7 @@ export const useOfflineStore = defineStore('offline', {
           let item = download.item;
           try {
             item = await backend.catalog.item(download.itemId);
-            await offlineDatabase.patchDownload(download.itemId, { item });
+            await offlineDatabase.patchDownload(download, { item });
           } catch (error) {
             complete = false;
             logger.warn('[OfflineStore] Could not refresh downloaded metadata:', download.itemId, error);
@@ -278,11 +316,10 @@ export const useOfflineStore = defineStore('offline', {
       logger.log(`[OfflineStore] Reconciling ${items.length} natively-completed download(s)`);
       for (const item of items) {
         try {
-          const existing = await offlineDatabase.getDownload(item.itemId);
-          if (existing) continue; // already in DB (e.g. app resumed before kill)
           const savedStr = localStorage.getItem(`dl_meta_${item.itemId}`);
           if (!savedStr) {
-            logger.warn('[OfflineStore] No saved metadata for', item.itemId);
+            // Removed once the download is recorded: nothing to recover.
+            logger.log('[OfflineStore] Already recorded:', item.itemId);
             continue;
           }
           const saved = JSON.parse(savedStr) as {
@@ -293,7 +330,7 @@ export const useOfflineStore = defineStore('offline', {
           const downloaded = saved.item ?? session.decodeStoredItem(saved.metadata);
           const serverId = saved.serverId ?? session.active?.serverId ?? '';
           const media = buildDownloadedMedia(downloaded, serverId, item.filePath || saved.filePath, item.fileSize, saved.markers ?? []);
-          await offlineDatabase.addDownload(media);
+          if (!await offlineDatabase.getDownload(media)) await offlineDatabase.addDownload(media);
           localStorage.removeItem(`dl_meta_${item.itemId}`);
           logger.log('[OfflineStore] Reconciled:', downloaded.title);
         } catch (e) {
@@ -320,11 +357,11 @@ export const useOfflineStore = defineStore('offline', {
     /**
      * Remove a download
      */
-    async removeDownload(itemId: string) {
+    async removeDownload(key: DownloadKey) {
       try {
-        await offlineDatabase.deleteDownload(itemId);
+        await offlineDatabase.deleteDownload(key);
         await this.loadDownloads(); // Refresh from database
-        logger.log('[OfflineStore] Removed download:', itemId);
+        logger.log('[OfflineStore] Removed download:', key.itemId);
       } catch (error) {
         logger.error('[OfflineStore] Failed to remove download:', error);
         throw error;
@@ -335,14 +372,47 @@ export const useOfflineStore = defineStore('offline', {
      * Check if an item is downloaded
      */
     isItemDownloaded(itemId: string): boolean {
-      return this.downloads.some((d) => d.itemId === itemId);
+      return this.reachableDownloads.some((d) => d.itemId === itemId);
     },
 
     /**
      * Get a specific download
      */
     getDownload(itemId: string): DownloadedMedia | undefined {
-      return this.downloads.find((d) => d.itemId === itemId);
+      return this.reachableDownloads.find((d) => d.itemId === itemId);
+    },
+
+    /**
+     * Whose progress a download of `serverId` is: the profile signed in or,
+     * for another server, its only saved account. With several, nobody can
+     * tell: it stays with the current account on this device, never sent.
+     */
+    progressOwner(serverId: string): ProgressOwner {
+      const { active, connections } = useSessionStore();
+      const accounts = active?.serverId === serverId ? [active] : connections.filter((c) => c.serverId === serverId);
+      return { serverId, accountKey: (accounts.length === 1 ? accounts[0] : active)?.tokenKey ?? '' };
+    },
+
+    progressOf(download: DownloadKey): Promise<WatchProgress | null> {
+      return offlineDatabase.getWatchProgress({ ...this.progressOwner(download.serverId), itemId: download.itemId });
+    },
+
+    saveProgress(download: DownloadKey, progress: Pick<WatchProgress, 'position' | 'duration' | 'percentage' | 'completed'>): Promise<void> {
+      return offlineDatabase.saveWatchProgress({
+        ...progress, ...this.progressOwner(download.serverId), itemId: download.itemId, lastWatched: Date.now(), synced: false,
+      });
+    },
+
+    /** Progress saved by earlier versions had no account: it goes to the one in use, on the server of its download. */
+    async adoptProgress() {
+      const { active, connections } = useSessionStore();
+      if (!active) return;
+      const isOnlyServer = connections.every((c) => c.serverId === active.serverId);
+      const serverOf = new Map(this.downloads.map((d) => [d.itemId, d.serverId]));
+      await offlineDatabase.adoptProgress((itemId) => {
+        const serverId = serverOf.get(itemId) ?? (isOnlyServer ? active.serverId : undefined);
+        return serverId ? this.progressOwner(serverId) : null;
+      });
     },
 
     /** Library tiles are cached so the library list still has its images offline. No offline mode on television. */
@@ -366,7 +436,7 @@ export const useOfflineStore = defineStore('offline', {
         for (const download of missing) {
           try {
             const libraryId = await server.backend.catalog.libraryOf(download.itemId);
-            if (libraryId) await offlineDatabase.patchDownload(download.itemId, { libraryId });
+            if (libraryId) await offlineDatabase.patchDownload(download, { libraryId });
           } catch (error) {
             logger.warn('[OfflineStore] Could not find the library of', download.itemId, error);
           }
@@ -386,7 +456,7 @@ export const useOfflineStore = defineStore('offline', {
         const fresh = new Map((await server.backend.catalog.items(server.downloads.map((d) => d.itemId))).map((item) => [item.id, item.user]));
         for (const download of server.downloads) {
           const user = fresh.get(download.itemId);
-          if (user) await offlineDatabase.patchDownload(download.itemId, { item: { ...download.item, user } });
+          if (user) await offlineDatabase.patchDownload(download, { item: { ...download.item, user } });
         }
         await this.loadDownloads();
       } catch (error) {
@@ -402,7 +472,7 @@ export const useOfflineStore = defineStore('offline', {
       for (const download of missing) {
         try {
           const { size } = await DownloadPlugin.size({ uri: download.filePath });
-          await offlineDatabase.patchDownload(download.itemId, { fileSize: size });
+          await offlineDatabase.patchDownload(download, { fileSize: size });
         } catch (error) {
           logger.warn('[OfflineStore] Could not read the size of', download.itemId, error);
         }
@@ -418,7 +488,7 @@ export const useOfflineStore = defineStore('offline', {
       let previousOnlineStatus = offlineDetection.isFullyOnline;
 
       setInterval(() => {
-        const currentOnlineStatus = offlineDetection.isFullyOnline;
+        const currentOnlineStatus = this.isFullyOnline;
 
         // Detect transition from offline to online
         if (!previousOnlineStatus && currentOnlineStatus) {
@@ -432,21 +502,19 @@ export const useOfflineStore = defineStore('offline', {
     },
 
     /**
-     * Sync unsynced watch progress to Jellyfin
+     * Send the signed-in account's watch progress to its server
      */
     async syncWatchProgress() {
-      if (this.syncInProgress || !offlineDetection.isFullyOnline) {
+      if (this.syncInProgress || !this.isFullyOnline || !offlineDetection.isFullyOnline) {
         logger.log('[OfflineStore] Skipping sync (already in progress or offline)');
         return;
       }
       const session = useSessionStore();
       if (!session.backend || !session.active) return;
-      const serverId = session.active.serverId;
-      // Progress of a non-downloaded item (streamed then cut off) belongs to the active server too.
-      const otherServer = new Set(this.downloads.filter((d) => d.serverId !== serverId).map((d) => d.itemId));
+      const { serverId, tokenKey } = session.active;
       this.syncInProgress = true;
       try {
-        const result = await syncService.syncWatchProgress(session.backend, (itemId) => !otherServer.has(itemId));
+        const result = await syncService.syncWatchProgress(session.backend, { accountKey: tokenKey, serverId });
         this.lastSyncTime = Date.now();
         logger.log(`[OfflineStore] Sync complete: ${result.synced} synced, ${result.kept} kept, ${result.failed} failed`);
         await this.refreshDownloadedUserData();

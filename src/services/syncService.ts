@@ -1,7 +1,7 @@
 import type { MediaBackend } from '@/domain';
 import { logger } from '@/utils/logger';
 
-import { offlineDatabase } from './offlineDatabase';
+import { offlineDatabase, type ProgressOwner } from './offlineDatabase';
 import { offlineDetection } from './offlineDetection';
 
 const MS_PER_SECOND = 1000;
@@ -13,16 +13,16 @@ const MS_PER_SECOND = 1000;
 class SyncService {
   private isSyncing = false;
 
-  /** `isOwnItem` keeps progress of another server's downloads for that server. */
+  /** `owner`: the account `backend` is signed in to; progress of any other account waits for it. */
   async syncWatchProgress(
     backend: MediaBackend,
-    isOwnItem: (itemId: string) => boolean,
+    owner: ProgressOwner,
   ): Promise<{ synced: number; failed: number; kept: number }> {
     const result = { synced: 0, failed: 0, kept: 0 };
     if (this.isSyncing || !offlineDetection.isFullyOnline) return result;
     this.isSyncing = true;
     try {
-      const unsynced = (await offlineDatabase.getUnsyncedProgress()).filter((progress) => isOwnItem(progress.itemId));
+      const unsynced = await offlineDatabase.getUnsyncedProgress(owner);
       for (const progress of unsynced) {
         try {
           const outcome = await backend.userData.pushOfflineProgress({
@@ -31,7 +31,7 @@ class SyncService {
             played: progress.completed,
             lastPlayedAtMs: progress.lastWatched,
           });
-          await offlineDatabase.markProgressSynced(progress.itemId);
+          await offlineDatabase.markProgressSynced(progress);
           if (outcome === 'kept') result.kept++;
           else result.synced++;
         } catch (error) {

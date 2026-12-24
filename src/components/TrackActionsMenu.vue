@@ -81,10 +81,12 @@ function download() {
 }
 
 async function removeDownload() {
+  const download = offlineStore.getDownload(trackId.value);
+  if (!download) return;
   if (!confirm(t('detail.confirmDelete', { name: trackName.value }))) return;
   try {
-    await downloadService.deleteOfflineFile(trackId.value);
-    await offlineStore.removeDownload(trackId.value);
+    await downloadService.deleteOfflineFile(download);
+    await offlineStore.removeDownload(download);
   } catch {
     toast.showError(t('detail.deleteFailed'));
   }

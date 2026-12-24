@@ -65,7 +65,7 @@ const loading = ref(libraries.value.length === 0 && !isOffline.value);
 const error = ref<string | null>(null);
 // Offline, only the libraries holding downloads are worth opening.
 const shownLibraries = computed(() =>
-  isOffline.value ? librariesWithDownloads(libraries.value, offlineStore.downloads) : libraries.value);
+  isOffline.value ? librariesWithDownloads(libraries.value, offlineStore.reachableDownloads) : libraries.value);
 
 const ICONS: Record<LibraryKind, typeof Film> = {
   movies: Film,

@@ -56,13 +56,15 @@ const removeChoices = computed(() => [[
 
 async function choose(account: ServerConnection) {
   if (busy.value) return;
-  if (account.user.needsPin) {
-    pinFor.value = account;
-    isAskingPin.value = true;
-    return;
-  }
   busy.value = true;
   try {
+    const needsPin = await session.needsPin(account);
+    if (!isOpen) return;
+    if (needsPin) {
+      pinFor.value = account;
+      isAskingPin.value = true;
+      return;
+    }
     // Asked before switching: Back, or a refusal, leaves the current account as it is.
     const refused = await session.isRefused(account.tokenKey);
     if (!isOpen) return;

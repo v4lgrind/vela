@@ -34,7 +34,7 @@
         </div>
         <ul class="flex flex-col">
           <li v-for="group in activeGroups" :key="group.key" class="flex items-center gap-3 py-2">
-            <LazyImg :src="artworkUrl(group.key, imageUrl(group.image, SMALL))" :alt="group.name" kind="track"
+            <LazyImg :src="artworkUrl(group.imageId, imageUrl(group.image, SMALL))" :alt="group.name" kind="track"
               class="size-12 shrink-0 rounded-lg object-cover" />
             <div class="flex min-w-0 flex-1 flex-col gap-1.5">
               <div class="flex justify-between gap-2">
@@ -49,7 +49,7 @@
               </span>
             </div>
             <Button variant="ghost" size="icon" class="shrink-0 rounded-full"
-              :aria-label="t('audio.cancelDownload')" @click="cancelGroup(group.itemIds)">
+              :aria-label="t('audio.cancelDownload')" @click="cancelGroup(group.taskKeys)">
               <X class="size-5" />
             </Button>
           </li>
@@ -62,16 +62,16 @@
           {{ t('downloads.failed', { n: failedTasks.length }) }}
         </h2>
         <ul class="flex flex-col">
-          <li v-for="task in failedTasks" :key="task.itemId" class="flex items-center gap-3 py-2">
+          <li v-for="task in failedTasks" :key="task.key" class="flex items-center gap-3 py-2">
             <div class="min-w-0 flex-1">
               <div class="truncate text-body font-semibold text-text-heading">{{ task.name }}</div>
               <div class="text-caption text-error">{{ t('detail.downloadFailed') }}</div>
             </div>
-            <Button variant="secondary" size="sm" class="shrink-0 rounded-full" @click="downloadStore.retry(task.itemId)">
+            <Button variant="secondary" size="sm" class="shrink-0 rounded-full" @click="downloadStore.retry(task.key)">
               <RotateCcw class="size-4" /> {{ t('downloads.retry') }}
             </Button>
             <Button variant="ghost" size="icon" class="shrink-0 rounded-full" :aria-label="t('downloads.dismiss')"
-              @click="downloadStore.removeTask(task.itemId)">
+              @click="downloadStore.removeTask(task.key)">
               <X class="size-5" />
             </Button>
           </li>
@@ -88,15 +88,16 @@
         </div>
         <ul class="flex flex-col">
           <li v-for="group in storedGroups" :key="group.key" class="flex items-center gap-3 py-1.5">
-            <router-link :to="{ name: 'ItemDetails', params: { id: group.imageId } }" class="flex min-h-11 min-w-0 flex-1 items-center gap-3">
-              <LazyImg :src="artworkUrl(group.imageId, imageUrl(group.image, SMALL))"
+            <!-- Another server's title has no page here while online: its id could be another title's. -->
+            <component :is="canOpen(group) ? RouterLink : 'div'" :to="canOpen(group) ? { name: 'ItemDetails', params: { id: group.imageId } } : undefined" class="flex min-h-11 min-w-0 flex-1 items-center gap-3">
+              <LazyImg :src="artworkUrl(group.imageId, canOpen(group) ? imageUrl(group.image, SMALL) : '')"
                 :alt="group.name" :kind="group.kind"
                 class="size-12 shrink-0 rounded-lg object-cover" />
               <div class="min-w-0">
                 <div class="truncate text-body font-semibold text-text-heading">{{ group.name }}</div>
                 <div class="text-caption text-text-muted">{{ groupMeta(group) }}</div>
               </div>
-            </router-link>
+            </component>
             <Button variant="ghost" size="icon" class="shrink-0 rounded-full text-text-muted"
               :aria-label="t('detail.confirmDelete', { name: group.name })" @click="deleteGroup(group)">
               <Trash2 class="size-5" />
@@ -111,6 +112,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { RouterLink } from 'vue-router';
 import { Download as DownloadIcon, RotateCcw, Trash2, X } from 'lucide-vue-next';
 
 import LazyImg from '@/components/LazyImg.vue';
@@ -120,6 +122,7 @@ import { useImageUrl } from '@/composables/useBackend';
 import { useOfflineArtwork } from '@/composables/useOfflineArtwork';
 import { useTvFocusRestore } from '@/composables/useTvFocusRestore';
 import { downloadService } from '@/services/downloadService';
+import type { DownloadKey } from '@/services/offlineDatabase';
 import { useDownloadStore } from '@/store/download-store';
 import { useOfflineStore } from '@/store/offline-store';
 import { groupActiveTasks, groupStored, storageByKind, type StoredGroup } from '@/utils/downloadGroups';
@@ -144,8 +147,10 @@ const storageDetail = computed(() => [
   storage.value.music && t('downloads.storageOf', { type: t('downloads.music'), size: formatSize(storage.value.music) }),
 ].filter(Boolean).join(' · '));
 
+const canOpen = (group: StoredGroup): boolean => offlineStore.getDownload(group.itemIds[0])?.serverId === group.serverId;
+
 function groupMeta(group: StoredGroup): string {
-  const size = formatSize(group.size);
+  const size = [formatSize(group.size), !canOpen(group) && t('downloads.otherServer')].filter(Boolean).join(' · ');
   if (group.kind === 'series') return `${t('downloads.episodesCount', group.count)} · ${size}`;
   if (group.kind === 'album') return `${t('downloads.tracksCount', group.count)} · ${size}`;
   return size;
@@ -159,9 +164,9 @@ function formatSize(bytes: number): string {
   return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i];
 }
 
-function cancelGroup(itemIds: string[]) {
-  for (const id of itemIds) {
-    if (downloadStore.isDownloading(id)) downloadStore.cancelDownload(id);
+function cancelGroup(taskKeys: string[]) {
+  for (const task of downloadStore.activeDownloads) {
+    if (taskKeys.includes(task.key)) downloadStore.cancelDownload(task.key);
   }
 }
 
@@ -170,17 +175,17 @@ function cancelAll() {
   downloadStore.cancelAll();
 }
 
-async function deleteItems(itemIds: string[]) {
-  for (const id of itemIds) {
-    await downloadService.deleteOfflineFile(id);
-    await offlineStore.removeDownload(id);
+async function deleteItems(downloads: DownloadKey[]) {
+  for (const download of downloads) {
+    await downloadService.deleteOfflineFile(download);
+    await offlineStore.removeDownload(download);
   }
 }
 
 async function deleteGroup(group: StoredGroup) {
   if (!confirm(t('detail.confirmDelete', { name: group.name }))) return;
   try {
-    await deleteItems(group.itemIds);
+    await deleteItems(group.itemIds.map((itemId) => ({ serverId: group.serverId, itemId })));
   } catch {
     alert(t('detail.deleteFailed'));
   }
@@ -189,14 +194,14 @@ async function deleteGroup(group: StoredGroup) {
 async function deleteAll() {
   if (!confirm(t('downloads.confirmDeleteAll', { n: offlineStore.downloadCount }))) return;
   try {
-    await deleteItems(offlineStore.downloads.map((download) => download.itemId));
+    await deleteItems([...offlineStore.downloads]);
   } catch {
     alert(t('downloads.deleteSomeFailed'));
   }
 }
 
 watch([storedGroups, activeGroups], () => {
-  void preload([...storedGroups.value.map((group) => group.imageId), ...activeGroups.value.map((group) => group.key)]);
+  void preload([...storedGroups.value.map((group) => group.imageId), ...activeGroups.value.map((group) => group.imageId)]);
 }, { immediate: true });
 
 onMounted(async () => {

@@ -1,5 +1,5 @@
 import type { Movie, Track } from '@/domain';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 
 import { downloadService } from '@/services/downloadService';
@@ -21,7 +21,8 @@ const backend = {
   imageUrl: () => '',
   authHeaders: () => ({}),
 };
-vi.mock('./session-store', () => ({ useSessionStore: () => ({ backend, active: { serverId: 'srv' } }) }));
+const session = { backend, active: { serverId: 'srv' } };
+vi.mock('./session-store', () => ({ useSessionStore: () => session }));
 vi.mock('@/services/offlineDatabase', async (importActual) => ({
   ...(await importActual<typeof import('@/services/offlineDatabase')>()),
   offlineDatabase: { getAllDownloads: vi.fn(async () => []), patchDownload: vi.fn(async () => true) },
@@ -66,7 +67,7 @@ describe('download retry', () => {
     store.startDownload('t1', track('t1', 'Adagio', { albumId: 'al1', albumTitle: 'Plague' }));
     await vi.waitFor(() => expect(store.getTask('t1')).toMatchObject({ status: 'failed', groupId: 'al1', groupName: 'Plague' }));
 
-    await store.retry('t1');
+    await store.retry('srv:t1');
     await vi.waitFor(() => expect(vi.mocked(downloadService.downloadForOffline).mock.calls.map((call) => call[0].id)).toEqual(['t1', 't1']));
     expect(store.getTask('t1')?.status).toBe('downloading');
   });
@@ -84,9 +85,9 @@ describe('download bookkeeping', () => {
     store.startDownload('m1', movie('m1', 'Dune'), { maxBitrate: 8_000_000, audioStreamId: '2' });
     await vi.waitFor(() => expect(store.getTask('m1')?.status).toBe('failed'));
 
-    await store.retry('m1');
+    await store.retry('srv:m1');
 
-    expect(store._transcodeOptionsQueue.get('m1')).toEqual({ maxBitrate: 8_000_000, audioStreamId: '2' });
+    expect(store.getTask('m1')?.transcodeOptions).toEqual({ maxBitrate: 8_000_000, audioStreamId: '2' });
   });
 
   it('records the library of a finished download', async () => {
@@ -94,6 +95,54 @@ describe('download bookkeeping', () => {
     const store = useDownloadStore();
     store.startDownload('t1', track('t1', 'Adagio'));
 
-    await vi.waitFor(() => expect(offlineDatabase.patchDownload).toHaveBeenCalledWith('t1', { libraryId: 'music' }));
+    await vi.waitFor(() => expect(offlineDatabase.patchDownload).toHaveBeenCalledWith({ serverId: 'srv', itemId: 't1' }, { libraryId: 'music' }));
+  });
+
+  it('downloads again an item deleted in the same session', async () => {
+    vi.mocked(downloadService.downloadForOffline).mockResolvedValueOnce(undefined);
+    const store = useDownloadStore();
+    store.startDownload('t1', track('t1', 'Adagio'));
+    await vi.waitFor(() => expect(store.getTask('t1')?.status).toBe('completed'));
+
+    store.startDownload('t1', track('t1', 'Adagio')); // nothing on the device any more
+    await vi.waitFor(() => expect(downloadService.downloadForOffline).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe('switching accounts with downloads waiting', () => {
+  const elsewhere = { ...backend, downloads: { plan: vi.fn(backend.downloads.plan) } };
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.mocked(downloadService.downloadForOffline).mockReset().mockImplementation(() => new Promise(() => {}));
+    elsewhere.downloads.plan.mockClear();
+  });
+  afterEach(() => Object.assign(session, { backend, active: { serverId: 'srv' } }));
+  const serversAsked = () => vi.mocked(downloadService.downloadForOffline).mock.calls.map((call) => call[1]);
+
+  it('keeps asking the server each download was started on', async () => {
+    let finish!: () => void;
+    vi.mocked(downloadService.downloadForOffline).mockImplementationOnce(() => new Promise((resolve) => { finish = () => resolve(undefined); }));
+    const store = useDownloadStore();
+    for (const id of ['1', '2', '3', '4']) store.startDownload(id, movie(id, id));
+    await vi.waitFor(() => expect(serversAsked()).toHaveLength(3));
+
+    Object.assign(session, { backend: elsewhere, active: { serverId: 'other' } });
+    finish();
+    await vi.waitFor(() => expect(serversAsked()).toEqual(['srv', 'srv', 'srv', 'srv']));
+    expect(elsewhere.downloads.plan).not.toHaveBeenCalled();
+  });
+
+  it('retries on the first server, and keeps the same id of the new one apart', async () => {
+    vi.mocked(downloadService.downloadForOffline).mockRejectedValueOnce(new Error('HTTP 500'));
+    const store = useDownloadStore();
+    store.startDownload('42', movie('42', 'Dune'));
+    await vi.waitFor(() => expect(store.getTask('42')?.status).toBe('failed'));
+
+    Object.assign(session, { backend: elsewhere, active: { serverId: 'other' } });
+    expect(store.getTask('42')).toBeUndefined();
+    store.startDownload('42', movie('42', 'Alien'));
+    await store.retry('srv:42');
+    await vi.waitFor(() => expect(serversAsked()).toEqual(['srv', 'other', 'srv']));
+    expect([...store.tasks.values()].map((task) => task.name)).toEqual(['Alien', 'Dune']);
   });
 });

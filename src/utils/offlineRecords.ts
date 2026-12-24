@@ -30,7 +30,7 @@ export function normalizeDownload(
   return {
     ...stored,
     item: stored.item ?? decode(stored.jellyfinItem ?? { Id: stored.itemId, Name: stored.name }),
-    serverId: stored.serverId ?? fallbackServerId,
+    serverId: stored.serverId || fallbackServerId,
     markers: stored.markers ?? legacyMarkers(stored.introSegments),
   };
 }

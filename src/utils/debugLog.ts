@@ -12,7 +12,11 @@ const state = reactive({
     entries: [] as LogEntry[],
 });
 
-export function debugLog(message: string, source: 'vue' | 'kotlin' = 'vue') {
+/** Access tokens some URLs carry: users copy these logs to share them. */
+const TOKEN_PARAM = /([?&](?:api_?key|X-Plex-Token)=)[^&#\s"']+/gi;
+
+export function debugLog(text: string, source: 'vue' | 'kotlin' = 'vue') {
+    const message = text.replace(TOKEN_PARAM, '$1***');
     state.entries.push({ ts: Date.now(), source, message });
     if (state.entries.length > MAX_ENTRIES) state.entries.splice(0, state.entries.length - MAX_ENTRIES);
     // Still log to console for adb logcat / devtools

@@ -190,6 +190,25 @@ describe('session store', () => {
     vi.unstubAllGlobals();
   });
 
+  it('asks Plex once whether a profile saved before the PIN was remembered is protected', async () => {
+    const session = useSessionStore();
+    const saved = (id: string) => connection({ kind: 'plex', serverId: 'm1', user: { id, name: id }, tokenKey: `plex:m1:${id}`, accountKey: 'plex-account:a1' });
+    await session.settle({ step: 'connected', connection: saved('kid'), token: 't', account: { key: 'plex-account:a1', token: 'account-tok' } });
+    await session.settle({ step: 'connected', connection: saved('adult'), token: 't' });
+    const fetchSpy = vi.fn(async (input: string) => new Response(JSON.stringify(new URL(input).pathname.endsWith('/home/users')
+      ? { users: [{ uuid: 'adult', title: 'Sam', protected: true }, { uuid: 'kid', title: 'Kid' }] }
+      : { uuid: 'a1', title: 'Sam' })));
+    vi.stubGlobal('fetch', fetchSpy);
+    expect(await session.needsPin(session.connections[1])).toBe(true);
+    expect(await session.needsPin(session.connections[0])).toBe(false);
+    expect(session.connections.map((c) => c.user.needsPin)).toEqual([false, true]);
+    fetchSpy.mockClear();
+    expect(await session.needsPin(session.connections[1])).toBe(true);
+    expect(await session.needsPin(connection())).toBe(false); // Jellyfin has no PIN
+    expect(fetchSpy).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
   it('cannot switch profile on a Jellyfin account', async () => {
     const session = useSessionStore();
     await session.settle({ step: 'connected', connection: connection(), token: 'tok' });

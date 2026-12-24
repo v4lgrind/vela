@@ -57,7 +57,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue';
+import { nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Loader2, Lock, Server } from 'lucide-vue-next';
 
@@ -111,6 +111,13 @@ async function pickProfile(profile: AuthProfile) {
   await nextTick();
   (pinInput.value?.$el as HTMLInputElement | undefined)?.focus?.();
 }
+
+// A single protected profile (a saved account): nothing to choose, straight to its PIN.
+onMounted(() => {
+  if (props.step.step !== 'choose-profile') return;
+  const [only, ...others] = props.step.profiles;
+  if (only?.needsPin && !others.length) void pickProfile(only);
+});
 
 function submitPin() {
   const profile = pinFor.value;

@@ -10,6 +10,8 @@ import piniaPluginPersistedstate from "pinia-plugin-persistedstate";
 import { Capacitor } from "@capacitor/core";
 import { StatusBar } from "@capacitor/status-bar";
 import { detectTelevision } from "./composables/usePlatform";
+import { blockServerRequests } from "./domain";
+import { usePreferencesStore } from "./store/preferences-store";
 import { useSessionStore } from "./store/session-store";
 import { relayHttpImages } from "./utils/httpImages";
 
@@ -20,6 +22,9 @@ const app = createApp(App);
 
 app.use(pinia);
 app.use(i18n);
+
+// Before the session: restoring it already contacts the server.
+blockServerRequests(() => usePreferencesStore(pinia).forceOfflineMode);
 
 // The session (and the one-time import of pre-session Jellyfin accounts, which
 // shares the old store's localStorage key) must be ready before any page runs.

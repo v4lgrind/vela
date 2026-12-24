@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { blockServerRequests } from '@/domain';
 import type { ServerConnection } from '@/domain';
 
 import { PlexClient } from './client';
@@ -60,6 +61,15 @@ describe('PlexClient item requests', () => {
     await expect(client.get('/library/metadata/7')).rejects.toThrow();
     lanAnswers = true;
     await expect(client.get('/library/metadata/7')).resolves.toBeTruthy();
+  });
+});
+
+describe('PlexClient in forced offline mode', () => {
+  it('sends nothing, not even to look for another address', async () => {
+    blockServerRequests(() => true);
+    await expect(new PlexClient(connection, 'tok', identity).get('/library')).rejects.toThrow('Offline mode');
+    blockServerRequests(() => false);
+    expect(requests).toEqual([]);
   });
 });
 

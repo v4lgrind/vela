@@ -92,6 +92,8 @@ function onTvBack(canGoBack: boolean, exit: () => void) {
 // removing it or switching accounts stops it (its tracks cannot load anymore).
 watch(() => session.activeKey, (key, previous) => {
   if (previous && key !== previous) audioStore.stop();
+  // This account's own progress goes out, and downloads show its positions, not the previous one's.
+  if (key && key !== previous && offlineStore.initialized) void offlineStore.syncWatchProgress();
 });
 
 // Bottom nav: visible on the main authenticated screens. Hidden on the
@@ -130,10 +132,11 @@ watch(() => preferencesStore.colorScheme, (scheme) => applyTheme(scheme));
 // Sync offline watch progress when forceOfflineMode is disabled
 watch(
   () => preferencesStore.forceOfflineMode,
-  (isForce, wasForce) => {
-    if (wasForce && !isForce && offlineStore.isFullyOnline) {
-      offlineStore.syncWatchProgress();
-    }
+  async (isForce, wasForce) => {
+    if (!wasForce || isForce) return;
+    // The network may have changed while no request was allowed.
+    await session.reconnect({ force: true });
+    if (offlineStore.isFullyOnline) offlineStore.syncWatchProgress();
   },
 );
 

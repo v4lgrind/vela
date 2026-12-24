@@ -16,4 +16,4 @@ export {
   recommendedTranscodeBitrate, videoMime,
 } from './device';
 export type { ReachabilityListener } from './reachability';
-export { onServerReachability, reportAnswered, reportNoAnswer, watchedFetch } from './reachability';
+export { assertServerAllowed, blockServerRequests, isServerBlocked, onServerReachability, reportAnswered, reportNoAnswer, watchedFetch } from './reachability';

@@ -32,10 +32,11 @@ export const useLibrariesStore = defineStore('libraries', {
   },
   actions: {
     async refresh(): Promise<Library[]> {
-      const session = useSessionStore();
-      if (!session.backend || !session.activeKey) return this.libraries;
-      const libraries = await session.backend.catalog.libraries();
-      this.byAccount = { ...this.byAccount, [session.activeKey]: libraries };
+      // Read before the request: the user can switch accounts while it runs.
+      const { backend, activeKey } = useSessionStore();
+      if (!backend || !activeKey) return this.libraries;
+      const libraries = await backend.catalog.libraries();
+      this.byAccount = { ...this.byAccount, [activeKey]: libraries };
       return libraries;
     },
 

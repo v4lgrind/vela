@@ -140,7 +140,8 @@ describe('channels page', () => {
     expect(document.activeElement?.textContent?.trim()).toBe(i18n.global.t('tv.retry'));
   });
 
-  it('on television, shows the guide from its tab and comes back to the same channel, even if the programme has ended', async () => {
+  // 16 minutes: in the same half-hour, the guide is not asked for again.
+  it.each([16, 45])('on television, shows the guide from its tab and comes back to the same channel, its programme ended %i minutes later', async (minutes) => {
     platform.isTv = true;
     // The view waits before it follows the focus. A second call to `useFakeTimers` alone changes nothing.
     vi.useRealTimers();
@@ -159,12 +160,35 @@ describe('channels page', () => {
     await second.trigger('click');
     await flushPromises();
     expect(router.currentRoute.value.fullPath).toBe('/play/2');
-    await vi.advanceTimersByTimeAsync(45 * 60_000);
+    await vi.advanceTimersByTimeAsync(minutes * 60_000);
     window.history.replaceState({ position: 1, forward: '/play/2' }, '');
     await router.push('/libraryItem/Live TV/tv');
     await flushPromises();
     await vi.advanceTimersByTimeAsync(100);
     expect((document.activeElement as HTMLElement).textContent).toContain('Le film');
     expect(wrapper.findAll('li')[1].element.contains(document.activeElement)).toBe(true);
+  });
+
+  it('comes back to the same place in the guide, even if the screen has turned behind the player', async () => {
+    guide.mockResolvedValue([{ ...news, channelId: '1' }]);
+    const scrollTo = Element.prototype.scrollTo = vi.fn() as never;
+    const { wrapper, router } = await open();
+    await wrapper.findAll('button').find((button) => button.text() === i18n.global.t('live.guide'))!.trigger('click');
+    await flushPromises();
+    const grid = wrapper.find('[data-tv-grid]');
+    // As a browser does: nothing is scrolled in a block taken out of the page.
+    for (const [side, value] of [['scrollLeft', 300], ['scrollTop', 900]] as const) {
+      Object.defineProperty(grid.element, side, { get: () => (grid.element.isConnected ? value : 0) });
+    }
+    await grid.trigger('scroll');
+    await router.push('/play/1');
+    const width = window.innerWidth;
+    window.innerWidth = 700;
+    window.dispatchEvent(new Event('resize'));
+    await flushPromises();
+    await router.push('/libraryItem/Live TV/tv');
+    await flushPromises();
+    window.innerWidth = width;
+    expect(scrollTo).toHaveBeenCalledWith({ left: 300, top: 900, behavior: 'instant' });
   });
 });

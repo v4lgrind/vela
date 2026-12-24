@@ -96,12 +96,13 @@ describe('live guide', () => {
     expect(scrollBy.mock.calls[0][0].left).toBeCloseTo(-width / 3);
   });
 
-  it('keeps an empty guide playable when asking again fails, and does not ask twice at a time', async () => {
+  it('keeps an empty guide playable when asking again fails, and gives a request time to answer', async () => {
     guide.mockResolvedValue([]);
     const { wrapper } = await open();
     guide.mockReturnValue(new Promise(() => {}));
     await vi.advanceTimersByTimeAsync(20 * 60_000);
-    expect(guide).toHaveBeenCalledTimes(2);
+    // Every two minutes and a half from 11:30, not at each tick.
+    expect(guide).toHaveBeenCalledTimes(6);
     guide.mockRejectedValue(new Error('down'));
     await vi.advanceTimersByTimeAsync(30 * 60_000);
     expect(wrapper.findAll('li button')).toHaveLength(2);
@@ -121,5 +122,26 @@ describe('live guide', () => {
     expect(wrapper.find('section').text()).toContain('Résumé Journal');
     await vi.advanceTimersByTimeAsync(10 * 60_000 + 30_000);
     expect(wrapper.find('section').text()).toContain('Résumé Film');
+  });
+
+  it('takes a programme away as soon as it has ended, and brings back the long one it was inside', async () => {
+    guide.mockResolvedValue([program('Long', '1', '11:00', '13:00'), program('Court', '1', '11:21', '11:24')]);
+    const { block } = await open();
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(block('Court')).toBeUndefined();
+    await block('Long').trigger('click');
+    expect(push).toHaveBeenCalledWith({ name: 'Player', params: { id: '1' } });
+  });
+
+  it('writes the language and what is on air again', async () => {
+    const { block } = await open();
+    expect(block('Film').attributes('aria-label')).not.toContain(i18n.global.t('player.live'));
+    await vi.advanceTimersByTimeAsync(10 * 60_000 + 30_000);
+    expect(block('Film').attributes('aria-label')).toContain(i18n.global.t('player.live'));
+    const before = i18n.global.locale.value;
+    i18n.global.locale.value = before === 'fr' ? 'en' : 'fr';
+    await flushPromises();
+    expect(block('Film').attributes('aria-label')).toContain(i18n.global.t('player.live'));
+    i18n.global.locale.value = before;
   });
 });

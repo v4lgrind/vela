@@ -15,7 +15,7 @@
       </template>
     </section>
 
-    <div ref="scroller" data-tv-start data-tv-grid class="relative min-h-0 flex-1 overflow-auto overscroll-contain" :class="isTv ? 'scrollbar-hide' : 'pointer-coarse:scrollbar-hide'" @scroll.passive="onScroll"
+    <div ref="scroller" data-tv-start data-tv-grid class="relative min-h-0 flex-1 overflow-auto overscroll-contain" :class="isTv ? 'scrollbar-hide' : '[scrollbar-color:var(--color-text-muted)_transparent] [scrollbar-width:thin] pointer-coarse:scrollbar-hide'" @scroll.passive="onScroll"
       :style="{ scrollPadding: `${HOURS_HEIGHT}px 0 0 ${channelWidth}px` }">
       <div class="relative" :style="{ width: `${channelWidth + x(end)}px` }">
         <div class="sticky top-0 z-20 bg-background" :style="{ height: `${HOURS_HEIGHT}px` }" aria-hidden="true">
@@ -116,14 +116,18 @@ const end = computed(() => start.value + LENGTH);
 
 const currentHalfHour = () => Math.floor(Date.now() / HALF_HOUR) * HALF_HOUR;
 const newest = latestOnly();
-let asked = 0;
+/** When the request under way was sent, 0 without one. After this long, it is lost. */
+let askedAt = 0;
+const PATIENCE = 2 * MINUTE;
 
 async function load() {
-  const from = asked = currentHalfHour();
+  const from = currentHalfHour();
+  askedAt = Date.now();
   try {
     const answer = await newest(backend.value.live?.guide(new Date(), new Date(from + LENGTH)) ?? Promise.resolve([]));
     if (!answer) return;
-    const passed = start.value && from - start.value;
+    askedAt = 0;
+    const passed = start.value && ((from - start.value) / MINUTE) * pxPerMinute.value;
     programs.value = answer;
     start.value = from;
     // After a sleep the clock is late: nothing would be on air.
@@ -133,14 +137,16 @@ async function load() {
     if (!passed) return;
     // The hours moved to the left: stay on the same ones.
     await nextTick();
-    scroller.value?.scrollBy({ left: -(passed / MINUTE) * pxPerMinute.value, behavior: 'instant' });
+    if (scroller.value?.isConnected) scroller.value.scrollBy({ left: -passed, behavior: 'instant' });
+    else scroll.left = Math.max(scroll.left - passed, 0);
   } catch {
     // The guide already on screen stays: it is still mostly right.
+    askedAt = 0;
     failed.value = true;
     loading.value = false;
   }
 }
-const refresh = () => { if (props.isShown && asked !== currentHalfHour()) void load(); };
+const refresh = () => { if (props.isShown && start.value !== currentHalfHour() && Date.now() - askedAt > PATIENCE) void load(); };
 onMounted(load);
 watch(now, refresh);
 useRetryWhileFailed(computed(() => failed.value && props.isShown), load);
@@ -161,11 +167,10 @@ const byChannel = computed(() => {
 
 /** A channel without a programme on air can still be played: a block without a title stands for it. */
 function filled(channel: Channel): GuideProgram[] {
-  const list = byChannel.value.get(channel.id) ?? [];
+  const list = (byChannel.value.get(channel.id) ?? []).filter((program) => !hasEnded(program));
   if (list.some(isOnAir)) return list;
-  const next = list.find((program) => Date.parse(program.startAt) > now.value.getTime());
-  const gap = { id: `none-${channel.id}`, channelId: channel.id, title: t('live.noProgram'), startAt: new Date(start.value).toISOString(), endAt: next?.startAt ?? new Date(end.value).toISOString() };
-  return [gap, ...list.filter((program) => Date.parse(program.startAt) > now.value.getTime())];
+  const gap = { id: `none-${channel.id}`, channelId: channel.id, title: t('live.noProgram'), startAt: new Date(start.value).toISOString(), endAt: list[0]?.startAt ?? new Date(end.value).toISOString() };
+  return [gap, ...list];
 }
 
 /** The announced times of two programmes can overlap: on the grid, one stops where the next starts. */
@@ -186,6 +191,8 @@ const scroller = ref<HTMLElement | null>(null);
 const seen = ref({ from: 0, to: 0 });
 let scroll = { left: 0, top: 0 };
 function onScroll() {
+  // Out of the page behind the player, it reads as 0.
+  if (scroller.value && !scroller.value.isConnected) return;
   const { scrollLeft: left = 0, scrollTop: top = 0, clientWidth = 0 } = scroller.value ?? {};
   scroll = { left, top };
   const width = clientWidth || window.innerWidth;
@@ -218,7 +225,7 @@ const point = (channel: Channel, program: GuideProgram) => { target.value = { ch
 /** Once it has ended, what is on air on the same channel. */
 const pointed = computed<Pointed | null>(() => {
   const line = lines.value.find(({ channel }) => channel.id === target.value.channelId) ?? lines.value[0];
-  const found = line?.slots.find(({ program }) => program.id === target.value.programId && !hasEnded(program)) ?? line?.slots.find(({ program }) => isOnAir(program));
+  const found = line?.slots.find(({ program }) => program.id === target.value.programId) ?? line?.slots.find(({ program }) => isOnAir(program));
   return found ? { channel: line.channel, program: found.program } : null;
 });
 
@@ -235,6 +242,8 @@ onActivated(async () => {
   const { left, top } = scroll;
   await nextTick();
   scroller.value?.scrollTo({ left, top, behavior: 'instant' });
+  // The screen may have turned meanwhile.
+  onScroll();
   refresh();
 });
 </script>

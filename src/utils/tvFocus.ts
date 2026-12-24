@@ -217,19 +217,23 @@ function neighbour(items: HTMLElement[], focused: Element, direction: Direction)
   return onClosestLine(reachable.filter((place) => !zone || zone.contains(place.zone)), from) ?? onClosestLine(reachable, from);
 }
 
-/** What stays put on the left of the grid (`scroll-padding`) hides what is under it. */
-function firstShownOnLine(items: HTMLElement[], on: HTMLElement, grid: Element): HTMLElement {
+/** Next element on a line of a grid, by what it shows: a long block can start hours before, under what stays put on the left (`scroll-padding`). */
+function onGridLine(items: HTMLElement[], on: HTMLElement, grid: Element, focused: Element): HTMLElement {
   const line = on.getBoundingClientRect();
   const edge = grid.getBoundingClientRect().left + (Number.parseFloat(getComputedStyle(grid).scrollPaddingLeft) || 0);
-  const shown = items.map((el) => ({ el, box: el.getBoundingClientRect() })).filter(({ box }) => sameLine(line, box) && box.right > edge + 1);
-  return shown.sort((a, b) => a.box.left - b.box.left)[0]?.el ?? on;
+  const shown = (box: DOMRect) => new DOMRect(Math.max(box.left, edge), box.top, box.right - Math.max(box.left, edge), box.height);
+  const from = grid.contains(focused) ? shown(focused.getBoundingClientRect()) : new DOMRect(edge, 0, 0, 0);
+  const places = items.map((el) => ({ el, box: el.getBoundingClientRect() }))
+    .filter(({ box }) => sameLine(line, box) && box.right > edge + 1).map(({ el, box }) => ({ el, box: shown(box) }));
+  const apart = (box: DOMRect) => Math.abs(box.left - from.left);
+  return places.sort((a, b) => aside(from, a.box) - aside(from, b.box) || apart(a.box) - apart(b.box))[0]?.el ?? on;
 }
 
 /** Tabs and filters are entered by the active one: the closest one could change what the page shows. */
 function nearest(items: HTMLElement[], focused: Element, direction: Direction): HTMLElement | null {
   const next = neighbour(items, focused, direction);
   const grid = next?.closest('[data-tv-grid]');
-  if (grid && !grid.contains(focused)) return firstShownOnLine(items.filter((el) => grid.contains(el)), next!, grid);
+  if (grid && (direction === 'up' || direction === 'down')) return onGridLine(items.filter((el) => grid.contains(el)), next!, grid, focused);
   const group = next?.closest('[role="radiogroup"], [role="tablist"], [role="group"]:has([aria-pressed="true"])');
   if (!group || group.contains(focused)) return next;
   return items.find((el) => group.contains(el) && el.matches('[data-state="on"], [data-state="active"], [aria-pressed="true"]')) ?? next;

@@ -620,4 +620,13 @@ describe('a time grid on a television', () => {
     press('ArrowRight', 'ArrowDown');
     expect(focused()).toBe('below');
   });
+
+  it('stays at the hours shown when it leaves a block that started long before', () => {
+    open(`<div id="grid" data-tv-grid style="scroll-padding-left: 170px">
+      ${['night', 'early', 'shown', 'after'].map((id) => `<button id="${id}">${id}</button>`).join('')}</div>`);
+    layout({ grid: [0, 50, 900, 400], night: [-3000, 60, 3600, 60], early: [-3000, 130, 200, 60], shown: [100, 130, 300, 60], after: [410, 130, 300, 60] });
+    focus('night');
+    press('ArrowDown');
+    expect(focused()).toBe('shown');
+  });
 });

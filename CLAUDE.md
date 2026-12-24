@@ -10,6 +10,7 @@ This is **Vela**, a Jellyfin media client built with **Vue 3 + Capacitor v8**, t
 - **Build:** `npm run build` (with type check) or `npm run build:skip-types` (faster)
 - **Dev server:** `npm run dev` (http://localhost:5173)
 - **Android:** `npm run android:build` builds a debug APK end-to-end
+- **Interaction tests:** `npm run test:e2e` (phone, tablet, TV; see `docs/testing-interactions.md`); a new screen goes in `e2e/support/screens.ts`
 - **Styling:** Tailwind CSS v4 utility classes; use `clsx` + `tailwind-merge` via the `cn()` helper
 - **Components:** Prefer Reka UI headless primitives before building custom components
 - **Icons:** Lucide via `lucide-vue-next`

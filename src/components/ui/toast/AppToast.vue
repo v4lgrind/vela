@@ -17,7 +17,7 @@
         {{ toast.message }}
       </ToastDescription>
       <ToastClose
-        class="shrink-0 rounded p-0.5 opacity-60 hover:opacity-100 transition-opacity"
+        class="relative shrink-0 rounded p-0.5 after:absolute after:-inset-[13px] after:content-[''] opacity-60 hover:opacity-100 transition-opacity"
         @click="dismiss(toast.id)"
       >
         <X class="size-3.5" />

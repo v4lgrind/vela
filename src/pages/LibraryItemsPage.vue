@@ -5,19 +5,35 @@
       :selected-genres="selectedGenres" :unplayed="unplayedOnly" :favorites="favoritesOnly" :can-favorite="canFavorite" :view-mode="viewMode"
       @sort="setSort" @order="setOrder" @toggle-genre="toggleGenre" @toggle-unplayed="toggleUnplayed" @toggle-favorites="toggleFavorites"
       @view="setViewMode" />
-    <PageHeader v-else back compact :title="libraryName" :subtitle="countLabel" class="mb-2">
-      <template v-if="isMusicLibrary" #actions>
-        <Button variant="secondary" size="icon" class="rounded-full" :aria-label="t('library.music.shuffleAll')"
+    <!-- The A–Z index starts lower: on phones the header and the tabs keep the full width. -->
+    <PageHeader v-else back compact :title="libraryName" :subtitle="countLabel" class="mb-2" :class="showIndex && 'max-md:-mr-8'">
+      <template #actions>
+        <Button v-if="isMusicLibrary" variant="secondary" size="icon" class="rounded-full" :aria-label="t('library.music.shuffleAll')"
           :disabled="shuffleLoading" @click="shuffleLibrary">
           <Loader2 v-if="shuffleLoading" class="size-5 animate-spin" />
           <Shuffle v-else class="size-5" />
         </Button>
+        <!-- Phones and tablets: view mode, sort & filter sheet -->
+        <template v-if="!desktop && !showCharts">
+          <Button v-if="!showSongList" variant="ghost" size="icon" class="rounded-full" :aria-label="t('library.toggleView')" @click="toggleViewMode">
+            <List v-if="viewMode === 'grid'" class="size-5" />
+            <LayoutGrid v-else class="size-5" />
+          </Button>
+          <Button variant="secondary" size="icon" class="relative rounded-full"
+            :aria-label="t('library.sortAndFilter')" @click="sheetOpen = true">
+            <SlidersHorizontal class="size-5" />
+            <span v-if="activeFilterCount"
+              class="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent-purple px-1 text-[11px] font-bold text-accent-ink">
+              {{ activeFilterCount }}
+            </span>
+          </Button>
+        </template>
       </template>
     </PageHeader>
 
     <!-- Music library sections: tabs switch what is listed -->
-    <Tabs v-if="isMusicLibrary" :model-value="musicTab" class="mb-3" @update:model-value="selectMusicTab($event as MusicTab)">
-      <TabsList>
+    <Tabs v-if="isMusicLibrary" :model-value="musicTab" class="mb-3" :class="showIndex && 'max-md:-mr-8'" @update:model-value="selectMusicTab($event as MusicTab)">
+      <TabsList class="max-sm:justify-between max-sm:gap-3">
         <TabsTrigger v-for="tab in visibleMusicTabs" :key="tab.value" :value="tab.value">{{ t(tab.label) }}</TabsTrigger>
       </TabsList>
     </Tabs>
@@ -30,8 +46,8 @@
       :sort-choices="sortOptions(sortScope)" @toggle-downloaded="toggleDownloaded" @toggle-unplayed="toggleUnplayed" @toggle-favorites="toggleFavorites"
       @toggle-genre="toggleGenre" @reset="resetQuickFilters" @sort="setSort" @order="setOrder" @view="setViewMode" />
 
-    <!-- Phones and tablets: quick toggle, active filters summary, view mode, sort & filter sheet -->
-    <section v-else-if="!showCharts && !isTv" class="mb-4 flex items-center gap-2">
+    <!-- Phones and tablets: quick toggles, active filters summary (on its own line when there is no room) -->
+    <section v-else-if="!showCharts && !isTv" class="mb-4 flex flex-wrap items-center gap-2">
       <Toggle variant="outline" class="shrink-0 gap-1.5" :model-value="localMode" :disabled="isOffline"
         @update:model-value="toggleDownloaded">
         <WifiOff v-if="isOffline" /><DownloadIcon v-else /> {{ t('library.downloaded') }}
@@ -44,24 +60,10 @@
         :model-value="favoritesOnly" @update:model-value="toggleFavorites">
         <Heart /> {{ t('library.favorites') }}
       </Toggle>
-      <button v-if="filterSummary" class="min-h-11 min-w-0 flex-1 truncate text-left text-caption text-text-muted"
+      <button v-if="filterSummary" class="min-h-11 min-w-0 flex-1 basis-40 truncate text-left text-caption text-text-muted"
         @click="sheetOpen = true">
         {{ filterSummary }}
       </button>
-      <div v-else class="flex-1" />
-
-      <Button v-if="!showSongList" variant="ghost" size="icon" class="shrink-0 rounded-full" :aria-label="t('library.toggleView')" @click="toggleViewMode">
-        <List v-if="viewMode === 'grid'" class="size-5" />
-        <LayoutGrid v-else class="size-5" />
-      </Button>
-      <Button variant="secondary" size="icon" class="relative shrink-0 rounded-full"
-        :aria-label="t('library.sortAndFilter')" @click="sheetOpen = true">
-        <SlidersHorizontal class="size-5" />
-        <span v-if="activeFilterCount"
-          class="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent-purple px-1 text-[11px] font-bold text-accent-ink">
-          {{ activeFilterCount }}
-        </span>
-      </Button>
     </section>
     <p v-if="isOffline" class="-mt-2 mb-3 text-caption text-text-muted">{{ t(isTv ? 'tv.offline' : 'library.offlineLocked') }}</p>
 
@@ -86,7 +88,7 @@
           </div>
           <div class="grid grid-cols-2 gap-1 rounded-full border border-border-default bg-surface-hover p-1">
             <button v-for="order in SORT_ORDERS" :key="order.value"
-              class="h-9 rounded-full text-sm font-medium transition-colors"
+              class="relative h-9 rounded-full text-sm font-medium transition-colors after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']"
               :class="sortOrder === order.value ? 'bg-accent-purple text-accent-ink' : 'text-text-muted'"
               :aria-pressed="sortOrder === order.value" @click="setOrder(order.value)">
               {{ order.arrow }} {{ t(order.label) }}
@@ -185,9 +187,9 @@
               <Loader2 class="size-[11px] text-accent-ink animate-spin" />
             </div>
 
-            <!-- Action overlay: hover-only, phones keep the poster clear (play and watched live on the detail page) -->
+            <!-- Action overlay: mouse only, touch screens keep the poster clear (play and watched live on the detail page) -->
             <div v-if="!isSquare(item) && item.kind !== 'collection'"
-              class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent hidden sm:flex items-end justify-center gap-4 pb-2.5 transition-opacity duration-200 sm:opacity-0 sm:group-hover:opacity-100 pointer-events-none">
+              class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent hidden pointer-fine:flex items-end justify-center gap-4 pb-2.5 transition-opacity duration-200 opacity-0 group-hover:opacity-100 pointer-events-none">
               <button
                 @click.prevent.stop="playItem(item)"
                 :disabled="playingId === item.id"
@@ -261,7 +263,7 @@
               <button v-if="!isTv && !isSquare(item) && item.kind !== 'collection'"
                 @click.prevent.stop="playItem(item)"
                 :disabled="playingId === item.id"
-                class="relative flex size-8 items-center justify-center after:absolute after:-inset-1.5 after:content-[''] bg-surface-raised border border-border-default rounded-full hover:border-accent-purple transition-colors"
+                class="relative flex size-8 items-center justify-center after:absolute after:-inset-[7px] after:content-[''] bg-surface-raised border border-border-default rounded-full hover:border-accent-purple transition-colors"
                 :aria-label="t('common.play')">
                 <Loader2 v-if="playingId === item.id" class="size-3.5 animate-spin" />
                 <Play v-else class="size-3.5 fill-text-primary stroke-none" />

@@ -1,0 +1,60 @@
+name: Tests
+
+# Tests unitaires, puis parcours utilisateurs dans un navigateur : téléphone et
+# tablette au doigt, télévision à la télécommande. Appelé par android-build.yml
+# et release.yml, qui ne publient rien s'ils échouent.
+#
+# Lancer en local : docs/testing-interactions.md
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  interactions:
+    name: interactions (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [mobile, tablet, tv]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium and ffmpeg
+        run: |
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y -qq ffmpeg
+      - name: Start the test Jellyfin
+        run: scripts/e2e/seed-jellyfin.sh
+      - name: Run the journeys
+        run: npm run test:e2e -- --project=${{ matrix.project }}
+      - name: Upload the report
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: interactions-${{ matrix.project }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore

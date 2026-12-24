@@ -54,11 +54,12 @@
 
             <!-- Mark as played button -->
             <button @click.stop="markPlayed(item)" :title="t('home.markPlayed')" :aria-label="t('home.markPlayed')"
-              class="absolute top-1.5 right-1.5 p-1.5 rounded-full bg-black/50 text-white/70
-                     opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:bg-black/80 hover:text-white
+              class="absolute top-1 right-1 flex size-9 items-center justify-center rounded-full bg-black/50 text-white/70
+                     after:absolute after:-inset-1 after:content-['']
+                     pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 hover:bg-black/80 hover:text-white
                      transition-all duration-200 cursor-pointer pointer-events-auto">
-              <Loader2 v-if="markingPlayed.has(item.id)" class="size-3 animate-spin" />
-              <Check v-else class="size-3" />
+              <Loader2 v-if="markingPlayed.has(item.id)" class="size-3.5 animate-spin" />
+              <Check v-else class="size-3.5" />
             </button>
 
             <!-- Progress bar — after overlay in DOM so it always renders on top -->
@@ -117,11 +118,12 @@
 
             <!-- Mark as played button -->
             <button @click.stop="markPlayed(item)" :title="t('home.markPlayed')" :aria-label="t('home.markPlayed')"
-              class="absolute top-1.5 right-1.5 p-1.5 rounded-full bg-black/50 text-white/70
-                     opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:bg-black/80 hover:text-white
+              class="absolute top-1 right-1 flex size-9 items-center justify-center rounded-full bg-black/50 text-white/70
+                     after:absolute after:-inset-1 after:content-['']
+                     pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 hover:bg-black/80 hover:text-white
                      transition-all duration-200 cursor-pointer pointer-events-auto">
-              <Loader2 v-if="markingPlayed.has(item.id)" class="size-3 animate-spin" />
-              <Check v-else class="size-3" />
+              <Loader2 v-if="markingPlayed.has(item.id)" class="size-3.5 animate-spin" />
+              <Check v-else class="size-3.5" />
             </button>
           </div>
 

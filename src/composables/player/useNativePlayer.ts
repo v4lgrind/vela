@@ -160,12 +160,6 @@ export function useNativePlayer(
         }
     }
 
-    /** Out of the app. On a restart, the page only shows again a moment after the native player closes. */
-    async function isAppAway(): Promise<boolean> {
-        if (document.visibilityState === 'hidden') await new Promise((resolve) => setTimeout(resolve, 1000));
-        return document.visibilityState === 'hidden';
-    }
-
     async function initNativePlayer(
         resumeSeconds?: number,
         preferredAudioIndex?: number,
@@ -496,7 +490,8 @@ export function useNativePlayer(
             });
 
             const trickplayJson = await buildTrickplayJson();
-            const isAway = isLive.value && await isAppAway();
+            // The native player is translucent: the page only hides when the app is left.
+            const isAway = isLive.value && document.visibilityState === 'hidden';
             if (isClosed.value || isAway) {
                 // Left during the calls above: the player would open over another page, or not at all.
                 await NativeVideo.removeAllListeners();

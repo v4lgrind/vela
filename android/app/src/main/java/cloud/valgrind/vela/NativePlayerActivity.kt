@@ -67,6 +67,10 @@ import org.json.JSONObject
 class NativePlayerActivity : AppCompatActivity() {
 
     companion object {
+        /** Players on screen (two for a moment during a restart). */
+        var openCount = 0
+            private set
+
         const val EXTRA_URL = "url"
         const val EXTRA_HEADERS = "headers"
         const val EXTRA_START_MS = "startPositionMs"
@@ -396,6 +400,7 @@ class NativePlayerActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        openCount++
 
         // Set in code, not the manifest: the theme is translucent (see
         // AppTheme.NativePlayer) and Android 8.0 throws when a translucent
@@ -2364,6 +2369,7 @@ class NativePlayerActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        openCount--
         trickplay?.release()
         tvOpenPanel?.dismiss()
         sendStoppedBroadcast()

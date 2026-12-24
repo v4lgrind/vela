@@ -66,7 +66,7 @@ beforeEach(() => {
   }));
 });
 
-afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+afterEach(() => { vi.restoreAllMocks(); });
 
 describe('native player on a TV channel', () => {
   it('converts a picture the device cannot decode: live again, and the first tuner given back', async () => {
@@ -82,22 +82,11 @@ describe('native player on a TV channel', () => {
   });
 
   it('gives the tuner back when the app is left while the channel opens', async () => {
-    vi.useFakeTimers();
-    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
-    const opening = openPlayer().player.initNativePlayer();
-    await vi.advanceTimersByTimeAsync(1000);
-    await opening;
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    await openPlayer().player.initNativePlayer();
     expect(native.start).not.toHaveBeenCalled();
     expect(releases).toEqual(['ls1']);
     expect(back).toHaveBeenCalledTimes(1);
-
-    // A restart: the page is hidden behind the native player that is closing.
-    const restarting = openPlayer().player.initNativePlayer();
-    await vi.advanceTimersByTimeAsync(300);
-    visibility.mockReturnValue('visible');
-    await vi.advanceTimersByTimeAsync(700);
-    await restarting;
-    expect(native.start).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the title after a quality change, and offers no next episode', async () => {

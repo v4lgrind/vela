@@ -179,6 +179,12 @@ export interface Program {
   endAt: string;
 }
 
+/** A programme of the guide. */
+export interface GuideProgram extends Program {
+  channelId: string;
+  summary?: string;
+}
+
 /** A live TV channel. */
 export interface Channel extends ItemBase {
   kind: 'channel';

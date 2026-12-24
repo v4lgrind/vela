@@ -59,7 +59,7 @@
 - 🎬 Films and series, with resume, "up next", skip intro and seek-bar previews
 - 🎵 Music in original quality, lyrics, playlists, radio, sleep timer, volume leveling,
   background playback
-- 📻 Live TV from your Jellyfin server: channels, what is on now, recordings
+- 📻 Live TV from your Jellyfin server: channels, what is on now, programme guide, recordings
 - ⬇️ Downloads to watch or listen offline
 - 📡 On Android: Google Cast, AirPlay for music, 🚗 Android Auto
 - 👥 Several servers and accounts side by side, Plex Home profiles

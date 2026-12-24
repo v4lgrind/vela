@@ -455,7 +455,12 @@
     "loadError": "Impossible de charger les chaînes",
     "until": "jusqu'à {time}",
     "previous": "Chaîne précédente",
-    "next": "Chaîne suivante"
+    "next": "Chaîne suivante",
+    "channels": "Chaînes",
+    "guide": "Guide",
+    "guideError": "Impossible de charger le guide",
+    "noProgram": "Aucun programme annoncé",
+    "noSummary": "Pas de résumé"
   },
   "player": {
     "live": "En direct",

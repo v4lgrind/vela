@@ -3,6 +3,7 @@ import type {
   Album,
   Channel,
   Episode,
+  GuideProgram,
   ItemId,
   ImageRef,
   Library,
@@ -64,6 +65,8 @@ export interface MusicPort {
 export interface LivePort {
   /** In channel order, each with the programme on air. */
   channels(): Promise<Channel[]>;
+  /** Programmes of all channels on air at some point between the two, earliest first. */
+  guide(from: Date, to: Date): Promise<GuideProgram[]>;
 }
 
 export interface OfflineProgress {

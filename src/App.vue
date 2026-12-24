@@ -58,7 +58,7 @@ import { useWideLayout } from "@/composables/useWideLayout";
 import { useDesktopShell } from "@/composables/useDesktopShell";
 import { contentStyle, TV_MENU } from "@/utils/shellLayout";
 import { menuMoved } from "@/composables/useTvMenuFollow";
-import { tvBack } from "@/utils/tvBack";
+import { closePopup, tvBack } from "@/utils/tvBack";
 import { isSignInRoot } from "@/utils/tvSignIn";
 import { isPopupOpen } from "@/utils/tvFocus";
 import { App as CapacitorApp } from "@capacitor/app";
@@ -204,6 +204,8 @@ onMounted(async () => {
     await CapacitorApp.addListener("backButton", ({ canGoBack }) => {
       if (isTv) {
         onTvBack(canGoBack, () => CapacitorApp.exitApp());
+      } else if (closePopup()) {
+        return;
       } else if (route.path === "/" || !canGoBack) {
         CapacitorApp.exitApp();
       } else {

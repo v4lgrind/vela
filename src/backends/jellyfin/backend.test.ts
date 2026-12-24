@@ -229,6 +229,16 @@ describe('Jellyfin backend: live TV', () => {
     expect(Object.fromEntries(requests[0].params)).toMatchObject({ userId: 'u1', addCurrentProgram: 'true' });
   });
 
+  it('reads the guide, without the programmes that have no channel or no time', async () => {
+    const program = { Id: 'p1', Name: 'Le journal', ChannelId: 'c1', Overview: 'Résumé', StartDate: '2026-12-24T11:05:00Z', EndDate: '2026-12-24T11:35:00Z' };
+    responses['/LiveTv/Programs'] = { body: { Items: [program, { ...program, ChannelId: undefined }, { ...program, EndDate: undefined }] } };
+    const guide = await backend().live!.guide(new Date('2026-12-24T11:00:00Z'), new Date('2026-12-25T11:00:00Z'));
+    expect(guide).toEqual([{ id: 'p1', title: 'Le journal', channelId: 'c1', summary: 'Résumé', startAt: program.StartDate, endAt: program.EndDate }]);
+    expect(Object.fromEntries(requests[0].params)).toMatchObject({
+      userId: 'u1', minEndDate: '2026-12-24T11:00:00.000Z', maxStartDate: '2026-12-25T11:00:00.000Z', fields: 'Overview',
+    });
+  });
+
   it('closes the live stream once, whichever of stop and release comes first', async () => {
     // Jellyfin counts one viewer less per close: a second one could cut somebody else off.
     const stopped = backend().playback.reporter(livePlan(), 'c1');

@@ -298,8 +298,8 @@ html[data-tv] [data-tv-line]:focus {
   /* The blue ring some cards have for the keyboard. */
   box-shadow: none;
 }
-/* The arrows go up through the list, not to a bar that stays over it. */
-html[data-tv] .sticky {
+/* The arrows go up through the list, not to a bar that stays over it. The guide keeps its hours and channels: nothing to reach there. */
+html[data-tv] .sticky:not([data-tv-grid] *) {
   position: static;
   /* In a flex column it would still be painted over the ring of the first posters. */
   z-index: auto;

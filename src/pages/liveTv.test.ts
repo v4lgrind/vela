@@ -18,7 +18,8 @@ const NOW = new Date('2026-12-24T11:20:00Z');
 const channel = (id: string, title: string, program?: object) => ({ id, kind: 'channel', number: id, title, images: {}, user: {}, program });
 const news = { id: 'p1', title: 'Le journal', startAt: '2026-12-24T11:05:00Z', endAt: '2026-12-24T11:35:00Z' };
 const channels = vi.fn();
-vi.mock('@/composables/useBackend', () => ({ useBackend: () => ({ value: { live: { channels } } }), useImageUrl: () => () => '' }));
+const guide = vi.fn();
+vi.mock('@/composables/useBackend', () => ({ useBackend: () => ({ value: { live: { channels, guide } } }), useImageUrl: () => () => '' }));
 
 async function open(id = 'tv') {
   const Blank = { template: '<div />' };
@@ -137,5 +138,57 @@ describe('channels page', () => {
     channels.mockRejectedValueOnce(new Error('offline'));
     await open();
     expect(document.activeElement?.textContent?.trim()).toBe(i18n.global.t('tv.retry'));
+  });
+
+  // 16 minutes: in the same half-hour, the guide is not asked for again.
+  it.each([16, 45])('on television, shows the guide from its tab and comes back to the same channel, its programme ended %i minutes later', async (minutes) => {
+    platform.isTv = true;
+    // The view waits before it follows the focus. A second call to `useFakeTimers` alone changes nothing.
+    vi.useRealTimers();
+    vi.useFakeTimers({ now: NOW, toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
+    const film = { id: 'p2', title: 'Le film', startAt: news.endAt, endAt: '2026-12-24T13:00:00Z' };
+    const all = ['1', '2'].flatMap((channelId) => [news, film].map((p) => ({ ...p, id: `${p.id}-${channelId}`, channelId })));
+    guide.mockImplementation(async (from: Date) => all.filter((p) => Date.parse(p.endAt) > from.getTime()));
+    Element.prototype.scrollTo = Element.prototype.scrollBy = vi.fn() as never;
+    const { wrapper, router } = await open();
+    const tab = wrapper.findAll('button').find((button) => button.text() === i18n.global.t('live.guide'))!;
+    tab.element.focus();
+    await vi.advanceTimersByTimeAsync(400);
+    expect(tab.attributes('aria-pressed')).toBe('true');
+    const second = wrapper.findAll('li')[1].find('button');
+    second.element.focus();
+    await second.trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe('/play/2');
+    await vi.advanceTimersByTimeAsync(minutes * 60_000);
+    window.history.replaceState({ position: 1, forward: '/play/2' }, '');
+    await router.push('/libraryItem/Live TV/tv');
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(100);
+    expect((document.activeElement as HTMLElement).textContent).toContain('Le film');
+    expect(wrapper.findAll('li')[1].element.contains(document.activeElement)).toBe(true);
+  });
+
+  it('comes back to the same place in the guide, even if the screen has turned behind the player', async () => {
+    guide.mockResolvedValue([{ ...news, channelId: '1' }]);
+    const scrollTo = Element.prototype.scrollTo = vi.fn() as never;
+    const { wrapper, router } = await open();
+    await wrapper.findAll('button').find((button) => button.text() === i18n.global.t('live.guide'))!.trigger('click');
+    await flushPromises();
+    const grid = wrapper.find('[data-tv-grid]');
+    // As a browser does: nothing is scrolled in a block taken out of the page.
+    for (const [side, value] of [['scrollLeft', 300], ['scrollTop', 900]] as const) {
+      Object.defineProperty(grid.element, side, { get: () => (grid.element.isConnected ? value : 0) });
+    }
+    await grid.trigger('scroll');
+    await router.push('/play/1');
+    const width = window.innerWidth;
+    window.innerWidth = 700;
+    window.dispatchEvent(new Event('resize'));
+    await flushPromises();
+    await router.push('/libraryItem/Live TV/tv');
+    await flushPromises();
+    window.innerWidth = width;
+    expect(scrollTo).toHaveBeenCalledWith({ left: 300, top: 900, behavior: 'instant' });
   });
 });

@@ -1,14 +1,23 @@
 <template>
-  <AppPage class="flex min-h-dvh flex-col bg-background pb-6 text-text-primary"
-    :class="isTv && 'pl-7 pr-12 pt-7 md:pl-7 md:pr-12 xl:pl-7 xl:pr-12'">
-    <h1 v-if="isTv" class="mb-4 truncate text-[36px] font-bold leading-tight text-text-heading">{{ title }}</h1>
-    <PageHeader v-else back compact :title="title" class="mb-2" />
+  <AppPage class="flex flex-col bg-background pb-6 text-text-primary"
+    :class="[view === 'guide' ? 'h-dvh' : 'min-h-dvh', isTv && 'pl-7 pr-12 pt-7 md:pl-7 md:pr-12 xl:pl-7 xl:pr-12']">
+    <div class="flex flex-wrap items-center gap-x-6" :class="isTv ? 'mb-4' : 'mb-3'">
+      <h1 v-if="isTv" class="mr-auto min-w-0 truncate text-[36px] font-bold leading-tight text-text-heading">{{ title }}</h1>
+      <PageHeader v-else back compact :title="title" class="min-w-0 flex-1 basis-60" />
+      <div v-if="channels.length" role="group" :aria-label="title" class="flex gap-2">
+        <button v-for="{ value, label } in VIEWS" :key="value" type="button" :data-tv-button="isTv ? '' : undefined" :aria-pressed="view === value"
+          class="h-11 rounded-full bg-surface-raised px-5 font-semibold text-text-heading transition-colors aria-pressed:bg-accent-purple aria-pressed:text-accent-ink"
+          @click="view = value" @focus="follow(() => { view = value; })" @blur="stop">{{ t(label) }}</button>
+      </div>
+    </div>
 
     <div v-if="loading" class="grid gap-3 md:grid-cols-2 xl:grid-cols-3" role="status" :aria-label="t('common.loading')">
       <Skeleton v-for="i in 9" :key="i" class="h-20 rounded-xl" />
     </div>
     <TvMessage v-else-if="isTv && !channels.length" class="flex-1" :message="message" @retry="load" />
     <EmptyState v-else-if="!channels.length" :icon="RadioTower" :title="message" />
+
+    <LiveGuide v-else-if="view === 'guide'" :channels="channels" :is-shown="isShown" />
 
     <ul v-else data-tv-start class="m-0 grid list-none gap-x-6 gap-y-1 p-0 md:grid-cols-2" :class="!isTv && 'xl:grid-cols-3'">
       <li v-for="channel in channels" :key="channel.id" class="min-w-0">
@@ -45,12 +54,14 @@ import { useRoute } from 'vue-router';
 
 import { AppPage, EmptyState, PageHeader } from '@/components/layout';
 import LazyImg from '@/components/LazyImg.vue';
+import LiveGuide from '@/components/live/LiveGuide.vue';
 import TvMessage from '@/components/tv/TvMessage.vue';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useBackend, useImageUrl } from '@/composables/useBackend';
 import { usePlatform } from '@/composables/usePlatform';
 import { useRetryWhileFailed } from '@/composables/useRetryWhileFailed';
 import { useTvFocusRestore, useTvItem } from '@/composables/useTvFocusRestore';
+import { useTvFollow } from '@/composables/useTvFollow';
 import type { Channel, Program } from '@/domain';
 import { rememberChannels } from '@/utils/liveChannels';
 
@@ -63,6 +74,11 @@ const backend = useBackend();
 const imageUrl = useImageUrl();
 const tvItem = useTvItem();
 const title = String(useRoute().params.name);
+
+const VIEWS = [{ value: 'channels', label: 'live.channels' }, { value: 'guide', label: 'live.guide' }] as const;
+type View = (typeof VIEWS)[number]['value'];
+const view = ref<View>('channels');
+const { follow, stop } = useTvFollow();
 
 const channels = ref<Channel[]>([]);
 const loading = ref(true);

@@ -72,4 +72,54 @@ describe('live guide', () => {
     expect(guide.mock.calls.length).toBeGreaterThan(1);
     expect(block('Film').exists()).toBe(true);
   });
+
+  it('stops a programme where the next one starts, even when their times overlap', async () => {
+    guide.mockResolvedValue([program('Journal', '1', '11:00', '12:00'), program('Film', '1', '11:54', '13:00')]);
+    const { block } = await open();
+    const [journal, film] = [block('Journal'), block('Film')].map((b) => b.attributes('style'));
+    expect(px(journal, 'left') + px(journal, 'width')).toBeLessThan(px(film, 'left'));
+  });
+
+  it('draws what follows a very long programme, and nothing further', async () => {
+    guide.mockResolvedValue([program('Nuit', '1', '11:00', '23:30'), program('Matin', '1', '23:30', '23:45'), program('Midi', '1', '23:45', '23:55')]);
+    const { block } = await open();
+    expect(block('Matin')?.exists()).toBe(true);
+    expect(block('Midi')).toBeUndefined();
+  });
+
+  it('stays on the same hours when the guide moves on', async () => {
+    const { wrapper } = await open();
+    const scrollBy = wrapper.find('[data-tv-grid]').element.scrollBy = vi.fn();
+    const width = px(wrapper.findAll('button')[1].attributes('style'), 'width') + 4; // Film: 90 minutes.
+    await vi.advanceTimersByTimeAsync(11 * 60_000);
+    expect(scrollBy).toHaveBeenCalledTimes(1);
+    expect(scrollBy.mock.calls[0][0].left).toBeCloseTo(-width / 3);
+  });
+
+  it('keeps an empty guide playable when asking again fails, and does not ask twice at a time', async () => {
+    guide.mockResolvedValue([]);
+    const { wrapper } = await open();
+    guide.mockReturnValue(new Promise(() => {}));
+    await vi.advanceTimersByTimeAsync(20 * 60_000);
+    expect(guide).toHaveBeenCalledTimes(2);
+    guide.mockRejectedValue(new Error('down'));
+    await vi.advanceTimersByTimeAsync(30 * 60_000);
+    expect(wrapper.findAll('li button')).toHaveLength(2);
+  });
+
+  it('says when the guide cannot be loaded, then tries again', async () => {
+    guide.mockRejectedValueOnce(new Error('down'));
+    const { wrapper, block } = await open();
+    expect(wrapper.text()).toContain(i18n.global.t('live.guideError'));
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(block('Journal').exists()).toBe(true);
+  });
+
+  it('sums up what is pointed at, then what is on air once that has ended', async () => {
+    const { wrapper, block } = await open();
+    await block('Journal').trigger('mouseenter');
+    expect(wrapper.find('section').text()).toContain('Résumé Journal');
+    await vi.advanceTimersByTimeAsync(10 * 60_000 + 30_000);
+    expect(wrapper.find('section').text()).toContain('Résumé Film');
+  });
 });

@@ -18,7 +18,8 @@ const NOW = new Date('2026-12-24T11:20:00Z');
 const channel = (id: string, title: string, program?: object) => ({ id, kind: 'channel', number: id, title, images: {}, user: {}, program });
 const news = { id: 'p1', title: 'Le journal', startAt: '2026-12-24T11:05:00Z', endAt: '2026-12-24T11:35:00Z' };
 const channels = vi.fn();
-vi.mock('@/composables/useBackend', () => ({ useBackend: () => ({ value: { live: { channels } } }), useImageUrl: () => () => '' }));
+const guide = vi.fn();
+vi.mock('@/composables/useBackend', () => ({ useBackend: () => ({ value: { live: { channels, guide } } }), useImageUrl: () => () => '' }));
 
 async function open(id = 'tv') {
   const Blank = { template: '<div />' };
@@ -137,5 +138,33 @@ describe('channels page', () => {
     channels.mockRejectedValueOnce(new Error('offline'));
     await open();
     expect(document.activeElement?.textContent?.trim()).toBe(i18n.global.t('tv.retry'));
+  });
+
+  it('on television, shows the guide from its tab and comes back to the same channel, even if the programme has ended', async () => {
+    platform.isTv = true;
+    // The view waits before it follows the focus. A second call to `useFakeTimers` alone changes nothing.
+    vi.useRealTimers();
+    vi.useFakeTimers({ now: NOW, toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
+    const film = { id: 'p2', title: 'Le film', startAt: news.endAt, endAt: '2026-12-24T13:00:00Z' };
+    const all = ['1', '2'].flatMap((channelId) => [news, film].map((p) => ({ ...p, id: `${p.id}-${channelId}`, channelId })));
+    guide.mockImplementation(async (from: Date) => all.filter((p) => Date.parse(p.endAt) > from.getTime()));
+    Element.prototype.scrollTo = Element.prototype.scrollBy = vi.fn() as never;
+    const { wrapper, router } = await open();
+    const tab = wrapper.findAll('button').find((button) => button.text() === i18n.global.t('live.guide'))!;
+    tab.element.focus();
+    await vi.advanceTimersByTimeAsync(400);
+    expect(tab.attributes('aria-pressed')).toBe('true');
+    const second = wrapper.findAll('li')[1].find('button');
+    second.element.focus();
+    await second.trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe('/play/2');
+    await vi.advanceTimersByTimeAsync(45 * 60_000);
+    window.history.replaceState({ position: 1, forward: '/play/2' }, '');
+    await router.push('/libraryItem/Live TV/tv');
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(100);
+    expect((document.activeElement as HTMLElement).textContent).toContain('Le film');
+    expect(wrapper.findAll('li')[1].element.contains(document.activeElement)).toBe(true);
   });
 });

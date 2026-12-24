@@ -7,7 +7,7 @@
       <div v-if="channels.length" role="group" :aria-label="title" class="flex gap-2">
         <button v-for="{ value, label } in VIEWS" :key="value" type="button" :data-tv-button="isTv ? '' : undefined" :aria-pressed="view === value"
           class="h-11 rounded-full bg-surface-raised px-5 font-semibold text-text-heading transition-colors aria-pressed:bg-accent-purple aria-pressed:text-accent-ink"
-          @click="view = value" @focus="follow(value)" @blur="stopFollowing">{{ t(label) }}</button>
+          @click="view = value" @focus="follow(() => { view = value; })" @blur="stop">{{ t(label) }}</button>
       </div>
     </div>
 
@@ -48,7 +48,7 @@
 <script setup lang="ts">
 import { useNow } from '@vueuse/core';
 import { RadioTower } from 'lucide-vue-next';
-import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue';
+import { computed, onActivated, onDeactivated, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 
@@ -61,6 +61,7 @@ import { useBackend, useImageUrl } from '@/composables/useBackend';
 import { usePlatform } from '@/composables/usePlatform';
 import { useRetryWhileFailed } from '@/composables/useRetryWhileFailed';
 import { useTvFocusRestore, useTvItem } from '@/composables/useTvFocusRestore';
+import { useTvFollow } from '@/composables/useTvFollow';
 import type { Channel, Program } from '@/domain';
 import { rememberChannels } from '@/utils/liveChannels';
 
@@ -77,15 +78,7 @@ const title = String(useRoute().params.name);
 const VIEWS = [{ value: 'channels', label: 'live.channels' }, { value: 'guide', label: 'live.guide' }] as const;
 type View = (typeof VIEWS)[number]['value'];
 const view = ref<View>('channels');
-/** Television: the view follows the arrows, but not on the way to the menu. */
-const FOLLOW_DELAY = 300;
-let following: ReturnType<typeof setTimeout> | undefined;
-const stopFollowing = () => clearTimeout(following);
-function follow(value: View) {
-  stopFollowing();
-  if (isTv) following = setTimeout(() => { view.value = value; }, FOLLOW_DELAY);
-}
-onBeforeUnmount(stopFollowing);
+const { follow, stop } = useTvFollow();
 
 const channels = ref<Channel[]>([]);
 const loading = ref(true);

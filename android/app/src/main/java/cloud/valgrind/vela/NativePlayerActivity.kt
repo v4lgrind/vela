@@ -71,6 +71,10 @@ class NativePlayerActivity : AppCompatActivity() {
         var openCount = 0
             private set
 
+        /** The opening the page still wants, 0 once stopped: a stop sent while the player is being created reaches nobody. */
+        @Volatile
+        var wantedOpening = 0
+
         const val EXTRA_URL = "url"
         const val EXTRA_HEADERS = "headers"
         const val EXTRA_START_MS = "startPositionMs"
@@ -114,6 +118,8 @@ class NativePlayerActivity : AppCompatActivity() {
         const val EXTRA_SUBTITLE_TEXT_SIZE = "subtitleTextSize"
         const val EXTRA_NEXT_EPISODE_ID = "nextEpisodeId"
         const val EXTRA_IS_LIVE = "isLive"
+        const val EXTRA_CAN_CHANGE_CHANNEL = "canChangeChannel"
+        const val EXTRA_OPENING = "opening"
         /** The first playlist of a transcoded channel takes up to 10 s; ExoPlayer gives up after 8. */
         private const val LIVE_READ_TIMEOUT_MS = 30_000
         const val EXTRA_CHAPTERS_JSON = "chaptersJson"
@@ -125,6 +131,7 @@ class NativePlayerActivity : AppCompatActivity() {
         const val EXTRA_TRICKPLAY_JSON = "trickplayJson"
         const val EXTRA_AUTOPLAY_NEXT = "autoplayNext"
         const val ACTION_NEXT_EPISODE = "cloud.valgrind.vela.PLAYER_NEXT_EPISODE"
+        const val ACTION_CHANNEL_STEP = "cloud.valgrind.vela.PLAYER_CHANNEL_STEP"
         const val ACTION_SUBTITLE_SIZE_CHANGED = "cloud.valgrind.vela.SUBTITLE_SIZE_CHANGED"
 
         const val NOTIFICATION_ID = 1001
@@ -156,6 +163,9 @@ class NativePlayerActivity : AppCompatActivity() {
     private lateinit var tvCurrentTime: TextView
     private lateinit var tvTotalTime: TextView
     private lateinit var tvTitle: TextView
+    /** Television only: the touch player starts with its title on screen. */
+    private val tvLoadingChannel: TextView? by lazy { findViewById(R.id.tv_loading_channel) }
+    private val tvLoadingHint: View? by lazy { findViewById(R.id.tv_loading_hint) }
 
     private lateinit var seekFeedbackBack: LinearLayout
     private lateinit var seekFeedbackFwd: LinearLayout
@@ -345,6 +355,7 @@ class NativePlayerActivity : AppCompatActivity() {
     private var introSkipped = false
     private var nextEpisodeId = ""
     private var isLive = false
+    private var canChangeChannel = false
     private var creditsStartMs = -1L
     private var durationHintMs = 0L
 
@@ -527,6 +538,7 @@ class NativePlayerActivity : AppCompatActivity() {
         if (jellyfinAudioTracks.size > 1) btnAudio.visibility = View.VISIBLE
 
         isLive = intent.getBooleanExtra(EXTRA_IS_LIVE, false)
+        canChangeChannel = intent.getBooleanExtra(EXTRA_CAN_CHANGE_CHANNEL, false)
         nextEpisodeId = intent.getStringExtra(EXTRA_NEXT_EPISODE_ID) ?: ""
         autoplayNext = intent.getBooleanExtra(EXTRA_AUTOPLAY_NEXT, true)
         introStartMs = intent.getLongExtra(EXTRA_INTRO_START_MS, -1L)
@@ -546,6 +558,8 @@ class NativePlayerActivity : AppCompatActivity() {
         } catch (_: Exception) { chapters = emptyList() }
 
         tvTitle.text = title
+        if (isLive) tvLoadingChannel?.apply { text = title; visibility = View.VISIBLE }
+        if (canChangeChannel) tvLoadingHint?.visibility = View.VISIBLE
 
         trickplay = SeekPreviews.from(intent.getStringExtra(EXTRA_TRICKPLAY_JSON), headers)
 
@@ -565,18 +579,25 @@ class NativePlayerActivity : AppCompatActivity() {
                 maxOf(cutout.right, sysBars.right),
                 maxOf(cutout.bottom, sysBars.bottom)
             )
+            // Centred like the buttons around it.
+            loadingSpinner.translationX = (view.paddingLeft - view.paddingRight) / 2f
+            loadingSpinner.translationY = (view.paddingTop - view.paddingBottom) / 2f
             windowInsets
         }
 
         setupControls()
-        buildPlayer(url, headers, startMs, playMethod, subtitleTracksJson)
-
         ContextCompat.registerReceiver(
             this,
             commandReceiver,
             IntentFilter(ACTION_COMMAND),
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
+        if (savedInstanceState == null && intent.getIntExtra(EXTRA_OPENING, 0) != wantedOpening) {
+            stoppedSent = true
+            finish()
+            return
+        }
+        buildPlayer(url, headers, startMs, playMethod, subtitleTracksJson)
 
         // Back gesture / button
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -718,7 +739,25 @@ class NativePlayerActivity : AppCompatActivity() {
         }
 
         if (isLive) showLiveBadge()
+        if (canChangeChannel) channelButtons.forEach { (button, step) ->
+            button.visibility = View.VISIBLE
+            button.setOnClickListener { changeChannel(step) }
+        }
         if (isTv) setupTvControls()
+    }
+
+    /** Touch only: the remote has its own keys. */
+    private val channelButtons: Map<View, Int> by lazy {
+        listOf(R.id.btn_previous_channel to -1, R.id.btn_next_channel to 1)
+            .mapNotNull { (id, step) -> findViewById<View?>(id)?.let { it to step } }.toMap()
+    }
+
+    /** The page opens the other channel in a new player, once this one has given its tuner back. */
+    private fun changeChannel(step: Int) {
+        if (isFinishing) return
+        stoppedSent = true // the page stays in the player
+        sendBroadcast(Intent(ACTION_CHANNEL_STEP).putExtra("step", step).setPackage(packageName))
+        finish()
     }
 
     /** A TV channel has no position: the badge takes the place of the seek bar and times. */
@@ -883,9 +922,9 @@ class NativePlayerActivity : AppCompatActivity() {
                     Player.STATE_READY -> {
                         playerView.visibility = View.VISIBLE
                         loadingSpinner.visibility = View.GONE
-                        // Reveal the center play/pause only once the spinner is gone,
-                        // so the two never show at once (their centers differ because the
-                        // controls overlay is inset-padded for cutouts/system bars).
+                        tvLoadingChannel?.visibility = View.GONE
+                        tvLoadingHint?.visibility = View.GONE
+                        // The play/pause button takes the place of the spinner.
                         btnPlayPause.visibility = View.VISIBLE
                         if (!tracksReported) {
                             tracksReported = true
@@ -1771,7 +1810,7 @@ class NativePlayerActivity : AppCompatActivity() {
 
     /** Returns true if the touch coordinates land on one of the interactive control buttons. */
     private fun isTapOnInteractiveView(x: Int, y: Int): Boolean {
-        val views = listOf(btnBack, btnPlayPause, btnAudio, btnSubtitle, btnFullscreen, btnQuality, btnInfo, seekBar, btnSkipIntro, btnNextEpisode)
+        val views = listOf(btnBack, btnPlayPause, btnAudio, btnSubtitle, btnFullscreen, btnQuality, btnInfo, seekBar, btnSkipIntro, btnNextEpisode) + channelButtons.keys
         val loc = IntArray(2)
         for (v in views) {
             if (!v.isShown) continue
@@ -2165,8 +2204,12 @@ class NativePlayerActivity : AppCompatActivity() {
         }
     }
 
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
-        (isTv && handleTvKey(event)) || super.dispatchKeyEvent(event)
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val step = if (canChangeChannel) channelStep(event.keyCode, arrows = isTv && !controlsVisible) else 0
+        if (step == 0) return (isTv && handleTvKey(event)) || super.dispatchKeyEvent(event)
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) changeChannel(step)
+        return true
+    }
 
     /** True when the key is used here. Back goes through the back dispatcher. */
     private fun handleTvKey(event: KeyEvent): Boolean {

@@ -52,6 +52,7 @@ import { usePlatform } from '@/composables/usePlatform';
 import { useRetryWhileFailed } from '@/composables/useRetryWhileFailed';
 import { useTvFocusRestore, useTvItem } from '@/composables/useTvFocusRestore';
 import type { Channel, Program } from '@/domain';
+import { rememberChannels } from '@/utils/liveChannels';
 
 const LOGO = { width: 72, height: 48 };
 const CLOCK_MS = 30_000;
@@ -73,6 +74,7 @@ const message = computed(() => t(failed.value ? 'live.loadError' : 'live.empty')
 async function load() {
   try {
     channels.value = await backend.value.live?.channels() ?? [];
+    rememberChannels(backend.value, channels.value);
     failed.value = false;
   } catch {
     // Channels already on screen can still be played: they stay.

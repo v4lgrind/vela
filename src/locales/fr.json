@@ -451,7 +451,9 @@
   "live": {
     "empty": "Aucune chaîne sur ce serveur",
     "loadError": "Impossible de charger les chaînes",
-    "until": "jusqu'à {time}"
+    "until": "jusqu'à {time}",
+    "previous": "Chaîne précédente",
+    "next": "Chaîne suivante"
   },
   "player": {
     "live": "En direct",

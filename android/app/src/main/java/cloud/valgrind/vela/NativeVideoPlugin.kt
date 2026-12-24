@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ActivityInfo
 import android.media.MediaCodecInfo.CodecProfileLevel
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -18,6 +19,7 @@ class NativeVideoPlugin : Plugin() {
 
     private var eventReceiver: BroadcastReceiver? = null
     private var isLive = false
+    private var openings = 0
 
     @PluginMethod
     fun start(call: PluginCall) {
@@ -58,6 +60,7 @@ class NativeVideoPlugin : Plugin() {
         val chaptersJson = call.getString("chaptersJson") ?: "[]"
 
         isLive = call.data.optBoolean("isLive", false)
+        NativePlayerActivity.wantedOpening = ++openings
         val intent = Intent(activity, NativePlayerActivity::class.java).apply {
             putExtra(NativePlayerActivity.EXTRA_URL, url)
             putExtra(NativePlayerActivity.EXTRA_HEADERS, headersJson)
@@ -65,6 +68,8 @@ class NativeVideoPlugin : Plugin() {
             putExtra(NativePlayerActivity.EXTRA_TITLE, title)
             putExtra(NativePlayerActivity.EXTRA_PLAY_METHOD, playMethod)
             putExtra(NativePlayerActivity.EXTRA_IS_LIVE, isLive)
+            putExtra(NativePlayerActivity.EXTRA_OPENING, NativePlayerActivity.wantedOpening)
+            putExtra(NativePlayerActivity.EXTRA_CAN_CHANGE_CHANNEL, call.data.optBoolean("canChangeChannel", false))
             putExtra(NativePlayerActivity.EXTRA_SUBTITLE_TRACKS, subtitleTracksJson)
             putExtra(NativePlayerActivity.EXTRA_BURN_IN_SUBTITLE_TRACKS, burnInSubtitleTracksJson)
             putExtra(
@@ -88,6 +93,8 @@ class NativeVideoPlugin : Plugin() {
             putExtra(NativePlayerActivity.EXTRA_AUTOPLAY_NEXT, call.data.optBoolean("autoplayNext", true))
         }
         activity.startActivity(intent)
+        // The page shows between two channels: upright, the phone would turn twice at each change.
+        if (call.data.optBoolean("canChangeChannel", false)) holdLandscape(true)
         if (!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) closeUnopenedChannel()
         call.resolve()
     }
@@ -108,8 +115,15 @@ class NativeVideoPlugin : Plugin() {
         unregisterEventReceiver()
     }
 
+    private fun holdLandscape(hold: Boolean) = activity.runOnUiThread {
+        activity.requestedOrientation =
+            if (hold) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
+
     @PluginMethod
     fun stop(call: PluginCall) {
+        NativePlayerActivity.wantedOpening = 0
+        if (!call.data.optBoolean("keepLandscape", false)) holdLandscape(false)
         sendCommand(NativePlayerActivity.CMD_STOP)
         call.resolve()
     }
@@ -482,7 +496,11 @@ class NativeVideoPlugin : Plugin() {
         if (eventReceiver != null) return
 
         val receiver = object : BroadcastReceiver() {
+            private var hasFailed = false
+
             override fun onReceive(ctx: Context, intent: Intent) {
+                // The page shows the error; the player still on screen can only ask for another channel.
+                if (hasFailed && intent.action != NativePlayerActivity.ACTION_CHANNEL_STEP) return
                 when (intent.action) {
                     NativePlayerActivity.ACTION_PROGRESS -> {
                         val posMs = intent.getLongExtra("positionMs", 0L)
@@ -503,6 +521,7 @@ class NativeVideoPlugin : Plugin() {
                         val data = JSObject()
                         data.put("positionMs", posMs)
                         data.put("durationMs", durMs)
+                        holdLandscape(false)
                         notifyListeners("stopped", data)
                         unregisterEventReceiver()
                     }
@@ -511,7 +530,7 @@ class NativeVideoPlugin : Plugin() {
                         val data = JSObject()
                         data.put("message", message)
                         notifyListeners("error", data)
-                        unregisterEventReceiver()
+                        hasFailed = true
                     }
                     NativePlayerActivity.ACTION_TRACKS -> {
                         val tracksJson = intent.getStringExtra("tracks") ?: "{}"
@@ -573,6 +592,8 @@ class NativeVideoPlugin : Plugin() {
                         data.put("nextEpisodeId", intent.getStringExtra("nextEpisodeId") ?: "")
                         notifyListeners("nextEpisode", data)
                     }
+                    NativePlayerActivity.ACTION_CHANNEL_STEP ->
+                        notifyListeners("channelStep", JSObject().put("step", intent.getIntExtra("step", 1)))
                     NativePlayerActivity.ACTION_DEBUG_LOG -> {
                         val data = JSObject()
                         data.put("message", intent.getStringExtra("message") ?: "")
@@ -600,6 +621,7 @@ class NativeVideoPlugin : Plugin() {
             addAction(NativePlayerActivity.ACTION_AUDIO_SWITCH_JELLYFIN)
             addAction(NativePlayerActivity.ACTION_VIDEO_ERROR)
             addAction(NativePlayerActivity.ACTION_NEXT_EPISODE)
+            addAction(NativePlayerActivity.ACTION_CHANNEL_STEP)
             addAction(NativePlayerActivity.ACTION_DEBUG_LOG)
             addAction(NativePlayerActivity.ACTION_SUBTITLE_SIZE_CHANGED)
         }

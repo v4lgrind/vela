@@ -69,7 +69,7 @@ export function useWebPlayer(
     const activeTrackLabel = ref('');
     const subtitleBlobCache = new Map<number, string>(); // index → blob URL
 
-    const isFullscreen = ref(false);
+    const isFullscreen = ref(!!getFullscreenElement());
 
     // ── Video event handlers ───────────────────────────────────────────────────
 
@@ -149,10 +149,9 @@ export function useWebPlayer(
     function onFullscreenChange() { isFullscreen.value = !!getFullscreenElement(); }
 
     function toggleFullscreen() {
-        const container = videoEl.value?.parentElement;
-        if (!container) return;
         if (!getFullscreenElement()) {
-            requestFS(container).then(() => { isFullscreen.value = true; }).catch(() => {
+            // The whole document, which the player covers: its own element goes away at each change of channel.
+            requestFS(document.documentElement).then(() => { isFullscreen.value = true; }).catch(() => {
                 if (videoEl.value && (videoEl.value as any).webkitEnterFullscreen) {
                     (videoEl.value as any).webkitEnterFullscreen();
                     isFullscreen.value = true;
@@ -162,6 +161,10 @@ export function useWebPlayer(
             exitFS().catch(() => { });
             isFullscreen.value = false;
         }
+    }
+
+    function leaveFullscreen() {
+        if (getFullscreenElement()) exitFS().catch(() => { });
     }
 
     // ── Subtitles ──────────────────────────────────────────────────────────────
@@ -422,8 +425,7 @@ export function useWebPlayer(
             // Auto-fullscreen on mobile on initial load
             const isMobileDevice = navigator.maxTouchPoints > 0 && window.innerWidth < 1024;
             if (isMobileDevice) {
-                const container = video.parentElement;
-                if (container) requestFS(container).then(() => { isFullscreen.value = true; }).catch(() => { });
+                requestFS(document.documentElement).then(() => { isFullscreen.value = true; }).catch(() => { });
             }
         } catch (e: any) {
             logger.error('[initPlayer] error:', e);
@@ -618,6 +620,7 @@ export function useWebPlayer(
         seek,
         doubleTapSeek,
         toggleFullscreen,
+        leaveFullscreen,
         switchSubtitle,
         adjustSubtitleSize,
         switchAudio,

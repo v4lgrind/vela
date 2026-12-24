@@ -281,6 +281,14 @@ describe('Jellyfin backend: live TV', () => {
     expect(sent().filter((r) => r === 'POST /LiveStreams/Close')).toHaveLength(1);
   });
 
+  it('does not wait for the end of the conversion: the tuner of a channel is free long before', async () => {
+    const real = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) =>
+      String(url).includes('/ActiveEncodings') ? new Promise(() => undefined) : real(url, init)));
+    await backend().playback.reporter(livePlan(), 'c1').release();
+    expect(sent()).toContain('POST /LiveStreams/Close');
+  });
+
   it('closes the live stream even when stopping the transcode fails', async () => {
     responses['/Videos/ActiveEncodings'] = { status: 500 };
     await backend().playback.reporter(livePlan(), 'c1').release().catch(() => undefined);

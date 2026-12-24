@@ -451,7 +451,9 @@
   "live": {
     "empty": "No channels on this server",
     "loadError": "Could not load the channels",
-    "until": "until {time}"
+    "until": "until {time}",
+    "previous": "Previous channel",
+    "next": "Next channel"
   },
   "player": {
     "live": "Live",

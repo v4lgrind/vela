@@ -14,7 +14,7 @@ export const toggleVariants = cva(
       },
       size: {
         default: "h-11 px-4 min-w-11",
-        sm: "relative h-9 px-3.5 min-w-9 text-caption after:absolute after:inset-x-0 after:-inset-y-1",
+        sm: "relative h-9 px-3.5 min-w-9 text-caption after:absolute after:inset-x-0 after:-inset-y-[5px]",
         lg: "h-11 px-5 min-w-11",
       },
     },

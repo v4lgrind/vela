@@ -1,12 +1,17 @@
 # Tests E2E Android (Maestro)
 
+Les clics, la navigation et la mise en page (téléphone, tablette, télévision)
+sont testés dans un navigateur, bien plus vite : `docs/testing-interactions.md`.
+Ici, seulement ce qu'un navigateur ne voit pas : lecteurs natifs,
+téléchargements, hors ligne.
+
 Parcours réels sur un émulateur Android, avec l'APK de release, contre un
 Jellyfin de test. En CI ils bloquent la publication : nightly
 (`android-build.yml`) et release versionnée (`release.yml`).
 
 - Scénarios : `.maestro/` (un fichier par scénario, sous-scénarios dans `_subflows/`)
 - Scripts : `scripts/e2e/` (médias, Jellyfin, lanceur)
-- CI : `.github/workflows/android-e2e.yml` (3 téléphones et un téléviseur émulés en parallèle)
+- CI : `.github/workflows/android-e2e.yml` (3 téléphones, une tablette et un téléviseur émulés en parallèle)
 - Conception : `docs/superpowers/specs/2026-11-30-android-e2e-emulator-design.md`
 
 ## Lancer en local
@@ -60,6 +65,7 @@ l'appareil en ligne, en en-US (langue de l'app comprise) et avec l'accès au ser
 | 2 | lecteur vidéo natif, langue de l'app | ~19 min |
 | 3 | musique, téléchargement, hors ligne, serveur injoignable, pochettes sans réponse | ~20 min |
 | tv | interface Android TV à la télécommande, sur un émulateur TV (image `android-tv`, API 36) | ~2 min |
+| tablet | lecteur vidéo natif sur une tablette (`pixel_tablet`) : lecture, reprise | |
 
 ## Tests des scripts
 

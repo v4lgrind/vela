@@ -37,15 +37,15 @@
                             <div v-if="breadcrumb"
                                 class="flex items-center gap-1.5 text-caption text-text-muted mb-1.5 xl:mb-2 xl:text-[13px]">
                                 <button v-if="breadcrumb.seriesId" @click="goToItem(breadcrumb.seriesId)"
-                                    class="hover:text-text-heading transition-colors cursor-pointer">{{ breadcrumb.seriesTitle }}</button>
+                                    class="relative hover:text-text-heading transition-colors cursor-pointer after:absolute after:inset-x-0 after:-inset-y-[13px] after:content-['']">{{ breadcrumb.seriesTitle }}</button>
                                 <span v-if="breadcrumb.seriesId && breadcrumb.seasonId" class="text-text-subtle">/</span>
                                 <button v-if="breadcrumb.seasonId" @click="goToItem(breadcrumb.seasonId)"
-                                    class="hover:text-text-heading transition-colors cursor-pointer">{{ breadcrumb.seasonTitle }}</button>
+                                    class="relative hover:text-text-heading transition-colors cursor-pointer after:absolute after:inset-x-0 after:-inset-y-[13px] after:content-['']">{{ breadcrumb.seasonTitle }}</button>
                             </div>
                             <h1 class="line-clamp-2 text-page lg:text-page-wide font-bold text-text-heading leading-tight tracking-tight mb-2 xl:mb-0 xl:text-[clamp(40px,3.2vw,64px)] xl:leading-[1.05] xl:tracking-[-0.025em]">{{ item.title }}</h1>
                             <div v-if="albumArtists.length" class="flex flex-wrap gap-x-2 mb-1.5 text-body font-semibold text-text-primary xl:mt-1.5 xl:text-xl xl:text-text-heading">
                                 <button v-for="artist in albumArtists" :key="artist.id" @click="goToItem(artist.id!)"
-                                    class="hover:text-text-heading underline-offset-4 hover:underline cursor-pointer">{{ artist.name }}</button>
+                                    class="relative hover:text-text-heading underline-offset-4 hover:underline cursor-pointer after:absolute after:inset-x-0 after:-inset-y-[11px] after:content-['']">{{ artist.name }}</button>
                             </div>
                             <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-caption text-text-primary xl:mt-3 xl:text-[15px] xl:text-text-muted">
                                 <template v-for="(part, i) in heroMeta" :key="part">
@@ -325,7 +325,7 @@
                                 <LazyImg :src="artUrl(season.id, season.images.poster, POSTER)" :alt="season.title"
                                     kind="season" class="w-full h-full object-cover" />
                                 <button @click.stop="toggleWatchedSeason(season)" :disabled="watchingSeasonId === season.id"
-                                    class="absolute top-1 right-1 flex size-10 items-center justify-center rounded-full transition-all duration-200 cursor-pointer pointer-events-auto disabled:opacity-50"
+                                    class="absolute top-1 right-1 flex size-10 after:absolute after:-inset-0.5 after:content-[''] items-center justify-center rounded-full transition-all duration-200 cursor-pointer pointer-events-auto disabled:opacity-50"
                                     :class="season.user.played ? 'bg-accent-purple text-accent-ink' : 'bg-black/50 text-white/80'"
                                     :aria-label="season.user.played ? t('common.markUnwatched') : t('common.markWatched')">
                                     <Loader2 v-if="watchingSeasonId === season.id" class="size-4 animate-spin" />
@@ -334,7 +334,7 @@
                                 <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent flex items-end justify-center pb-2 pointer-events-none">
                                     <button @click.stop="playNextInSeason(season)" :disabled="playingSeasonId === season.id"
                                         :aria-label="t('common.play')"
-                                        class="flex size-10 items-center justify-center bg-white/90 hover:bg-white text-black rounded-full shadow-lg transition-all disabled:opacity-60 pointer-events-auto cursor-pointer">
+                                        class="relative flex size-10 after:absolute after:-inset-0.5 after:content-[''] items-center justify-center bg-white/90 hover:bg-white text-black rounded-full shadow-lg transition-all disabled:opacity-60 pointer-events-auto cursor-pointer">
                                         <Loader2 v-if="playingSeasonId === season.id" class="size-4 animate-spin" />
                                         <Play v-else class="size-4 fill-black stroke-none" />
                                     </button>
@@ -358,9 +358,9 @@
                                 :class="ep.user.played && 'opacity-60'">
                                 <LazyImg :src="artUrl(ep.id, ep.images.thumb ?? ep.images.poster, EPISODE_STILL)" :alt="ep.title"
                                     kind="episode" class="w-full h-full object-cover" />
-                                <div class="absolute inset-0 bg-black/50 flex items-center justify-center sm:opacity-0 sm:group-hover:opacity-100 transition-opacity pointer-events-none">
+                                <div class="absolute inset-0 bg-black/50 flex items-center justify-center pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 transition-opacity pointer-events-none">
                                     <button @click.stop="playEpisode(ep)" :aria-label="t('common.play')"
-                                        class="flex size-10 items-center justify-center bg-white/90 text-black rounded-full shadow-lg pointer-events-auto active:scale-95 cursor-pointer">
+                                        class="relative flex size-10 after:absolute after:-inset-0.5 after:content-[''] items-center justify-center bg-white/90 text-black rounded-full shadow-lg pointer-events-auto active:scale-95 cursor-pointer">
                                         <Play class="size-4 fill-black stroke-none" />
                                     </button>
                                 </div>
@@ -392,12 +392,12 @@
                                         </span>
                                         <button v-else
                                             @click.stop="handleEpisodeDownload(ep)"
-                                            class="flex size-10 items-center justify-center rounded-full bg-surface-hover text-text-muted hover:bg-surface-raised hover:text-text-heading transition-all active:scale-95 cursor-pointer"
+                                            class="relative flex size-10 after:absolute after:-inset-0.5 after:content-[''] items-center justify-center rounded-full bg-surface-hover text-text-muted hover:bg-surface-raised hover:text-text-heading transition-all active:scale-95 cursor-pointer"
                                             :aria-label="t('detail.download')">
                                             <DownloadIcon class="size-3.5" />
                                         </button>
                                         <button @click.stop="toggleWatchedEpisode(ep)" :disabled="watchingEpId === ep.id"
-                                            class="flex size-10 items-center justify-center rounded-full transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+                                            class="relative flex size-10 after:absolute after:-inset-0.5 after:content-[''] items-center justify-center rounded-full transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
                                             :class="ep.user.played ? 'bg-accent-purple text-accent-ink' : 'bg-surface-hover text-text-muted hover:bg-surface-raised hover:text-text-heading'"
                                             :aria-label="ep.user.played ? t('common.markUnwatched') : t('common.markWatched')">
                                             <Check class="size-3.5" />

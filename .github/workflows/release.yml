@@ -141,6 +141,10 @@ jobs:
       apk-artifact: release-android
       apk-file: Vela-${{ needs.prepare.outputs.version }}-android.apk
 
+  tests:
+    needs: prepare
+    uses: ./.github/workflows/tests.yml
+
   desktop:
     needs: prepare
     strategy:
@@ -201,6 +205,7 @@ jobs:
       - prepare
       - android
       - android-e2e
+      - tests
       - desktop
     runs-on: ubuntu-latest
 

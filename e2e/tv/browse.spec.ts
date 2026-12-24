@@ -1,5 +1,6 @@
 import { expect, goTo, test } from '../support/fixtures';
-import { itemOf, setPlayed, startWatching } from '../support/jellyfin';
+import { CHANNEL } from '../support/global-setup';
+import { itemOf, librariesOf, setPlayed, startWatching } from '../support/jellyfin';
 import { expectTidy, layoutProblems } from '../support/tidy';
 import { expectFocusOn, holdOk, press, signInTv } from '../support/tv';
 
@@ -11,6 +12,8 @@ test('menu: opens on the left, the page follows the arrows, closes on the right'
   await expectFocusOn(page, 'Home');
   // Open, it covers the page on purpose: only its own words matter.
   await expect.poll(async () => (await layoutProblems(page, false)).filter((problem) => problem.endsWith('has its text cut'))).toEqual([]);
+  await press(page, 'down');
+  await expectFocusOn(page, 'Live TV');
   await press(page, 'down');
   await expectFocusOn(page, 'Movies');
   await expect(page.getByRole('heading', { name: 'Movies' })).toBeVisible();
@@ -41,7 +44,7 @@ test('home: rows, and Back on the same card', async ({ page, user }) => {
 test('library: sort, filter, scroll and come back', async ({ page, user }) => {
   await setPlayed(user.id, 'Alpha Test');
   await signInTv(page, user);
-  await press(page, 'left', 'down');
+  await press(page, 'left', 'down', 'down');
   await expect(page.getByRole('heading', { name: 'Movies' })).toBeVisible();
   await press(page, 'right');
   await expectFocusOn(page, 'Alpha Test');
@@ -69,7 +72,7 @@ test('library: sort, filter, scroll and come back', async ({ page, user }) => {
 
 test('series: seasons, episodes, watched and favorite', async ({ page, user }) => {
   await signInTv(page, user);
-  await press(page, 'left', 'down', 'down', 'right');
+  await press(page, 'left', 'down', 'down', 'down', 'right');
   await expectFocusOn(page, 'E2E Show');
   await press(page, 'ok');
   await expectFocusOn(page, 'Play S1E1');
@@ -90,7 +93,7 @@ test('series: seasons, episodes, watched and favorite', async ({ page, user }) =
 
 test('holding OK opens the actions, Back closes them on the same card', async ({ page, user }) => {
   await signInTv(page, user);
-  await press(page, 'left', 'down', 'right');
+  await press(page, 'left', 'down', 'down', 'right');
   await expectFocusOn(page, 'Alpha Test');
   await holdOk(page);
   const actions = page.getByRole('dialog');
@@ -154,4 +157,17 @@ test('settings are kept after a restart', async ({ page, user }) => {
   await page.reload();
   await expect(line('audio')).toHaveText(audio, { useInnerText: true });
   await expect(line('nextEpisode')).toHaveText(after, { useInnerText: true });
+});
+
+test('opens the guide from its tab, on what is on air', async ({ page, user }) => {
+  await signInTv(page, user);
+  const live = (await librariesOf(user.id)).find((library) => library.Name === 'Live TV');
+  await goTo(page, `/libraryItem/Live TV/${live?.Id}`);
+  await expectFocusOn(page, new RegExp(CHANNEL));
+  await press(page, 'up', 'right');
+  await expectFocusOn(page, 'Guide');
+  await expect(page.locator('[data-tv-grid]')).toBeVisible();
+  // Nothing is listed: the block is wider than the screen, and `press` asks for a whole one.
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('button', { name: `No programme listed, ${CHANNEL}, Live` })).toBeFocused();
 });

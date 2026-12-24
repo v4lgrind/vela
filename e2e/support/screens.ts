@@ -1,4 +1,5 @@
 import type { TestUser } from './fixtures';
+import { CHANNEL } from './global-setup';
 import { itemOf, librariesOf } from './jellyfin';
 
 const item = (name: string) => async (user: TestUser) => `/item/${(await itemOf(user.id, name)).Id}`;
@@ -20,6 +21,7 @@ export const SCREENS: Screen[] = [
   { name: 'movies', path: library('Movies'), loaded: 'Alpha Test' },
   { name: 'shows', path: library('Shows'), loaded: 'E2E Show' },
   { name: 'music', path: library('Music'), loaded: 'E2E Album', touchOnly: true },
+  { name: 'live TV', path: library('Live TV'), loaded: CHANNEL },
   { name: 'movie', path: item('E2E Movie'), loaded: 'Ada Example' },
   { name: 'show', path: item('E2E Show'), loaded: 'Season 1' },
   { name: 'season', path: item('Season 1'), loaded: 'E2E Pilot', touchOnly: true },

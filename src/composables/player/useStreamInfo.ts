@@ -32,7 +32,10 @@ export function useStreamInfo(session: PlayerSession) {
         const audio = activeAudioStream.value;
         const live = liveTranscodingInfo.value;
         const info: Record<string, string | number | boolean> = { playMethod: playMethod.value };
-        if (live?.transcodeReasons.length) info.transcodeReason = live.transcodeReasons[0];
+        // The server gives its reasons when it opens the stream, its live details only once it converts.
+        // All of them: the first is not always the one that matters.
+        const reasons = live?.transcodeReasons.length ? live.transcodeReasons : plan.value?.transcodeReasons;
+        if (reasons?.length) info.transcodeReason = reasons.join(', ');
         if (live?.width != null) info.resolution = `${live.width}×${live.height}`;
         else if (vs?.width) info.resolution = `${vs.width}×${vs.height}`;
         info.videoCodec = live?.videoCodec ?? vs?.codec ?? '';

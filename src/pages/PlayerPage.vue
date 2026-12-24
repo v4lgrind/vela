@@ -202,8 +202,8 @@
                             {{ playMethod }}
                         </span>
                         <span v-if="liveTranscodingInfo?.transcodeReasons?.length"
-                            class="text-xs text-white/40" :title="liveTranscodingInfo.transcodeReasons.join(', ')">
-                            {{ liveTranscodingInfo.transcodeReasons[0] }}
+                            class="text-xs text-white/40">
+                            {{ liveTranscodingInfo.transcodeReasons.join(', ') }}
                         </span>
                     </div>
 

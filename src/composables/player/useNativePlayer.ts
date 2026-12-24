@@ -319,6 +319,7 @@ export function useNativePlayer(
 
             await NativeVideo.addListener('tracksReady', async (data) => {
                 isLoading.value = false; // stream is ready — hide spinner now
+                if (playMethod.value !== 'DirectPlay') void refreshStreamInfo();
                 try {
                     const parsed = JSON.parse(data.tracks);
                     const nativeAudio: any[] = parsed.audioTracks ?? [];
@@ -536,6 +537,12 @@ export function useNativePlayer(
         }
     }
 
+    /** The server only knows what it converts once the stream runs: the player started without it. */
+    async function refreshStreamInfo() {
+        await streamInfo.fetchTranscodingInfo();
+        await NativeVideo.updateStreamInfo({ streamInfo: streamInfo.buildStreamInfoJson() });
+    }
+
     async function switchQualityNative(bitrate: number) {
         if (bitrate === selectedBitrate.value || isSwitching.value) return;
         isSwitching.value = true;
@@ -572,9 +579,7 @@ export function useNativePlayer(
             // Re-init native player with the new bitrate
             await initNativePlayer(resumeSeconds, selectedAudioIndex.value ?? undefined);
 
-            // Push updated stream info & presets to native after the switch
-            await streamInfo.fetchTranscodingInfo();
-            await NativeVideo.updateStreamInfo({ streamInfo: streamInfo.buildStreamInfoJson() });
+            // Push updated presets to native after the switch
             await NativeVideo.updateQualityPresets({
                 presets: JSON.stringify(availablePresets.value.map(p => ({ bitrate: p.bitrate, label: p.label }))),
                 selectedBitrate: selectedBitrate.value,

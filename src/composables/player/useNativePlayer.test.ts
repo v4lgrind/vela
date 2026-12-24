@@ -9,11 +9,13 @@ const native = vi.hoisted(() => ({
   handlers: {} as Record<string, Handler>,
   start: vi.fn(async (_options: object) => undefined),
   stop: vi.fn(async () => undefined),
+  updateStreamInfo: vi.fn(async (_options: { streamInfo: string }) => undefined),
 }));
 vi.mock('@/plugins/NativeVideoPlugin', () => ({
   NativeVideo: {
     start: native.start,
     stop: native.stop,
+    updateStreamInfo: native.updateStreamInfo,
     nativeLog: vi.fn(async () => undefined),
     addListener: vi.fn(async (event: string, handler: Handler) => { native.handlers[event] = handler; }),
     removeAllListeners: vi.fn(async () => { native.handlers = {}; }),
@@ -24,11 +26,12 @@ const back = vi.hoisted(() => vi.fn());
 const releases: string[] = [];
 const start = vi.fn(async () => undefined);
 const negotiate = vi.fn();
+const streamInfo = vi.fn();
 const backend = {
   capabilities: { trickplay: true },
   catalog: { item: vi.fn(async () => ({ kind: 'channel' })) },
   playback: {
-    negotiate, trickplay: vi.fn(async () => null),
+    negotiate, streamInfo, trickplay: vi.fn(async () => null),
     reporter: (plan: PlaybackPlan) => ({ start, progress: vi.fn(async () => undefined), stop: vi.fn(async () => undefined), release: async () => { releases.push(plan.liveStreamId!); } }),
   },
   authHeaders: () => ({}),
@@ -39,14 +42,14 @@ vi.mock('vue-router', () => ({ useRoute: () => ({ params: { id: 'c1' }, query: {
 import { useNativePlayer } from './useNativePlayer';
 import { usePlayerSession } from './usePlayerSession';
 import type { SkipIntro } from './useSkipIntro';
-import type { StreamInfo } from './useStreamInfo';
+import { useStreamInfo } from './useStreamInfo';
 
 function openPlayer() {
   const scope = effectScope();
   return scope.run(() => {
     const session = usePlayerSession(ref(null));
     session.item.value = { id: 'c1', kind: 'channel', title: 'Une HD' } as MediaItem;
-    const streamInfo = { buildStreamInfoJson: () => '{}' } as unknown as StreamInfo;
+    const streamInfo = useStreamInfo(session);
     const skipIntro = { introMs: ref(null), creditsStartMs: ref(null) } as unknown as SkipIntro;
     return { scope, session, player: useNativePlayer(session, streamInfo, skipIntro) };
   })!;
@@ -62,7 +65,7 @@ beforeEach(() => {
   let opened = 0;
   negotiate.mockReset().mockImplementation(async () => ({
     method: 'direct-play', url: 'u', startOffsetMs: 0, sessionId: 's', headers: {}, externalSubtitles: [],
-    liveStreamId: `ls${++opened}`, version: { id: 'v', video: [], audio: [], subtitles: [] },
+    liveStreamId: `ls${++opened}`, transcodeReasons: [], version: { id: 'v', video: [], audio: [], subtitles: [] },
   }));
 });
 
@@ -96,6 +99,20 @@ describe('native player on a TV channel', () => {
     await player.initNativePlayer();
     expect(native.start).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Une HD', nextEpisodeId: '', isLive: true }));
     expect(backend.catalog.item).not.toHaveBeenCalled();
+  });
+
+  it('says why the server converts: at once, then with the details once it runs', async () => {
+    negotiate.mockResolvedValue({
+      method: 'transcode', url: 'u.m3u8', startOffsetMs: 0, sessionId: 's', headers: {}, externalSubtitles: [], liveStreamId: 'ls1',
+      transcodeReasons: ['AudioCodecNotSupported', 'InterlacedVideoNotSupported'], version: { id: 'v', video: [{ id: '-1', codec: 'h264' }], audio: [], subtitles: [] },
+    });
+    streamInfo.mockResolvedValue({ videoCodec: 'h264', isVideoDirect: false, isAudioDirect: true, transcodeReasons: ['AudioCodecNotSupported', 'InterlacedVideoNotSupported'] });
+    await openPlayer().player.initNativePlayer();
+    const started = native.start.mock.calls[0][0] as { streamInfo: string };
+    expect(JSON.parse(started.streamInfo)).toMatchObject({ transcodeReason: 'AudioCodecNotSupported, InterlacedVideoNotSupported' });
+    await native.handlers.tracksReady({ tracks: '{}' });
+    await vi.waitFor(() => expect(native.updateStreamInfo).toHaveBeenCalled());
+    expect(JSON.parse(native.updateStreamInfo.mock.calls[0][0].streamInfo)).toMatchObject({ transcodeReason: 'AudioCodecNotSupported, InterlacedVideoNotSupported', isVideoDirect: false });
   });
 
   it('does not open over another page when left while starting', async () => {

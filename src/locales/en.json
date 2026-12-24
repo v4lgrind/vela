@@ -455,7 +455,12 @@
     "loadError": "Could not load the channels",
     "until": "until {time}",
     "previous": "Previous channel",
-    "next": "Next channel"
+    "next": "Next channel",
+    "channels": "Channels",
+    "guide": "Guide",
+    "guideError": "Could not load the guide",
+    "noProgram": "No programme listed",
+    "noSummary": "No summary"
   },
   "player": {
     "live": "Live",

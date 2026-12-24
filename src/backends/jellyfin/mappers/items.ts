@@ -103,7 +103,7 @@ function seriesStatus(status: string | null | undefined): 'continuing' | 'ended'
   return status === 'Ended' ? 'ended' : undefined;
 }
 
-function toProgram(dto: BaseItemDto | null | undefined): Program | undefined {
+export function toProgram(dto: BaseItemDto | null | undefined): Program | undefined {
   if (!dto?.StartDate || !dto.EndDate) return undefined;
   return { id: dto.Id ?? '', title: dto.Name ?? '', startAt: dto.StartDate, endAt: dto.EndDate };
 }

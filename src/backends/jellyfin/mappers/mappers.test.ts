@@ -164,3 +164,9 @@ describe('Jellyfin image URLs and ranges', () => {
     expect(videoRange({})).toBe('unknown');
   });
 });
+
+describe('Jellyfin → domain: live TV', () => {
+  it('recognises the live TV view', () => {
+    expect(toLibrary({ Id: 'tv', Name: 'Live TV', CollectionType: 'livetv' }).kind).toBe('livetv');
+  });
+});

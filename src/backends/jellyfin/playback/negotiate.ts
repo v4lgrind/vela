@@ -27,8 +27,10 @@ function legacyTerms(request: PlaybackRequest) {
   const isNative = request.target === 'native';
   return {
     isNative,
-    startTimeTicks: request.startMs === undefined ? undefined : msToTicks(request.startMs),
-    audioStreamIndex: request.audioStreamId === undefined ? undefined : Number(request.audioStreamId),
+    isLive: request.isLive === true,
+    startTimeTicks: request.isLive || request.startMs === undefined ? undefined : msToTicks(request.startMs),
+    // Jellyfin numbers every stream of a channel -1.
+    audioStreamIndex: request.isLive || request.audioStreamId === undefined ? undefined : Number(request.audioStreamId),
     subtitleStreamIndex: request.subtitle?.mode === 'burn-in' ? Number(request.subtitle.streamId) : undefined,
     forceTranscode: !request.constraints.allowDirectPlay,
     transcodeAudio: !request.constraints.allowAudioCopy,
@@ -86,7 +88,8 @@ function requestFor(terms: Terms, itemId: string) {
     ...(terms.transcodeAudio ? { AllowAudioStreamCopy: false } : {}),
     ...(shouldBurnSubtitle ? { AllowSubtitleStreamCopy: false, AlwaysBurnInSubtitleWhenTranscoding: true } : {}),
     DeviceProfile: profile,
-    MediaSourceId: itemId,
+    // A channel's source has its own id: sending the item's finds no source.
+    ...(terms.isLive ? {} : { MediaSourceId: itemId }),
     ...(terms.startTimeTicks !== undefined ? { StartTimeTicks: terms.startTimeTicks } : {}),
     ...(terms.audioStreamIndex !== undefined ? { AudioStreamIndex: terms.audioStreamIndex } : {}),
     ...(terms.subtitleStreamIndex !== undefined ? { SubtitleStreamIndex: terms.subtitleStreamIndex } : {}),
@@ -177,6 +180,7 @@ export async function negotiate(client: JellyfinClient, request: PlaybackRequest
     TranscodingUrl: source.TranscodingUrl ?? undefined,
   }, {
     serverUrl: client.serverUrl, itemId: request.itemId, accessToken: client.token, isNative: terms.isNative, playSessionId: sessionId,
+    liveStreamId: source.LiveStreamId ?? undefined,
   });
   const method = resolved?.method ?? METHOD[legacyMethod];
   const url = resolved?.url ?? legacyUrl;
@@ -191,6 +195,7 @@ export async function negotiate(client: JellyfinClient, request: PlaybackRequest
     startOffsetMs: startsAtResume ? Math.floor(request.startMs ?? 0) : 0,
     externalSubtitles: externalSubtitles(source, client.serverUrl, request.itemId),
     sessionId,
+    liveStreamId: source.LiveStreamId ?? undefined,
     transcodeReasons: transcodeReasons(source.TranscodingUrl),
   };
 }

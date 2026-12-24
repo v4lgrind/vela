@@ -128,3 +128,38 @@ describe('Jellyfin negotiate reproduces the pinned PlaybackInfo requests', () =>
     expect(manual.url).toBe('https://jf.example/Videos/item1/master.m3u8?mediaSourceId=item1&AudioStreamIndex=2&PlaySessionId=ps1');
   });
 });
+
+describe('Jellyfin negotiate: live TV', () => {
+  const source = {
+    Id: 'src1', LiveStreamId: 'ls1', SupportsDirectPlay: true, SupportsDirectStream: true, Container: 'ts',
+    MediaStreams: [{ Index: -1, Type: 'Video', Codec: 'h264' }, { Index: -1, Type: 'Audio', Codec: 'aac' }],
+  };
+  const answerWith = (extra: object) => vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    calls.push({ url, body: JSON.parse(String(init?.body)) });
+    return new Response(JSON.stringify({ PlaySessionId: 'ps1', MediaSources: [{ ...source, ...extra }] }));
+  }));
+  const open = (extra: Partial<PlaybackRequest> = {}) =>
+    negotiate(new JellyfinClient(connection, 'tok', identity), native({ itemId: 'c1', isLive: true, ...extra }));
+
+  it('lets the server pick the source: no source id, position or track', async () => {
+    answerWith({});
+    // Restarts (quality, decoder failure) pass the player position and the track they were on.
+    await open({ startMs: 60_000, audioStreamId: '-1' });
+    for (const key of ['MediaSourceId', 'StartTimeTicks']) expect(calls[0].body).not.toHaveProperty(key);
+    expect((calls[0].body as { AudioStreamIndex: unknown }).AudioStreamIndex).toBeNull();
+    expect(calls[0].url).not.toContain('StartTimeTicks');
+  });
+
+  it('plays the opened live stream directly', async () => {
+    answerWith({});
+    const plan = await open();
+    expect(plan).toMatchObject({ method: 'direct-play', liveStreamId: 'ls1' });
+    expect(plan.url).toBe('https://jf.example/Videos/c1/stream?static=true&mediaSourceId=src1&liveStreamId=ls1');
+  });
+
+  it('keeps the stream URL of a transcoded channel', async () => {
+    answerWith({ SupportsDirectPlay: false, SupportsDirectStream: false, TranscodingUrl: '/videos/c1/master.m3u8?LiveStreamId=ls1' });
+    const plan = await open();
+    expect(plan).toMatchObject({ method: 'transcode', liveStreamId: 'ls1', url: 'https://jf.example/videos/c1/master.m3u8?LiveStreamId=ls1' });
+  });
+});

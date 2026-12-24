@@ -1,6 +1,7 @@
 import type { DownloadPlan, DownloadRequest } from './download';
 import type {
   Album,
+  Channel,
   Episode,
   ItemId,
   ImageRef,
@@ -60,6 +61,11 @@ export interface MusicPort {
   reporter(trackId: ItemId): PlaybackReporter;
 }
 
+export interface LivePort {
+  /** In channel order, each with the programme on air. */
+  channels(): Promise<Channel[]>;
+}
+
 export interface OfflineProgress {
   itemId: ItemId;
   positionMs: number;
@@ -110,6 +116,8 @@ export interface MediaBackend {
   authHeaders(): Record<string, string>;
   catalog: CatalogPort;
   music: MusicPort;
+  /** Absent when Vela does not support this server's live TV. */
+  live?: LivePort;
   userData: UserDataPort;
   playback: PlaybackPort;
   downloads: DownloadPort;

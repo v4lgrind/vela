@@ -15,6 +15,7 @@ const PLACEHOLDER_ICONS: Record<ItemKind, Component> = {
   track: Music,
   artist: User,
   person: User,
+  channel: Tv,
   other: Clapperboard,
 };
 

@@ -24,6 +24,7 @@ export type ItemKind =
   | 'track'
   | 'playlist'
   | 'person'
+  | 'channel'
   | 'other';
 
 /**
@@ -168,6 +169,24 @@ export interface Person extends ItemBase {
   kind: 'person';
 }
 
+/** What a channel broadcasts during a time slot. */
+export interface Program {
+  id: string;
+  title: string;
+  overview?: string;
+  startAt: string;
+  endAt: string;
+}
+
+/** A live TV channel. */
+export interface Channel extends ItemBase {
+  kind: 'channel';
+  /** As shown by the server ("2", "5.1"). */
+  number?: string;
+  /** On air when the channel was fetched, when the server has a guide. */
+  program?: Program;
+}
+
 export interface OtherItem extends ItemBase {
   kind: 'other';
 }
@@ -183,11 +202,12 @@ export type MediaItem =
   | Track
   | Playlist
   | Person
+  | Channel
   | OtherItem;
 
 export type PlayableItem = Movie | Episode | Track;
 
-export type LibraryKind = 'movies' | 'shows' | 'music' | 'mixed' | 'other';
+export type LibraryKind = 'movies' | 'shows' | 'music' | 'livetv' | 'mixed' | 'other';
 
 export interface Library {
   id: string;

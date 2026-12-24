@@ -16,7 +16,17 @@ const subtitleIndex = (id: string | null | undefined) => (id === undefined ? und
 
 /** Sessions/Playing reporting and transcode release for one playback. */
 export function createReporter(client: JellyfinClient, plan: PlaybackPlan, itemId: string): PlaybackReporter {
-  const payload = (progress: PlaybackProgress) => ({
+  // Jellyfin counts one viewer less at each close, by a stop report or by /LiveStreams/Close:
+  // closing twice could cut off somebody else watching the same channel.
+  let openLiveStream = plan.liveStreamId;
+  function takeLiveStream() {
+    const id = openLiveStream;
+    openLiveStream = undefined;
+    return id;
+  }
+
+  const payload = (progress: PlaybackProgress, liveStreamId = openLiveStream) => ({
+    LiveStreamId: liveStreamId,
     ItemId: itemId,
     SessionId: plan.sessionId,
     MediaSourceId: plan.version.id || itemId,
@@ -31,7 +41,16 @@ export function createReporter(client: JellyfinClient, plan: PlaybackPlan, itemI
   });
   const post = (path: string, body: object) => client.send('POST', `/Sessions/Playing${path}`, {}, body);
 
+  async function closeLiveStream() {
+    const liveStreamId = takeLiveStream();
+    if (liveStreamId) await client.send('POST', '/LiveStreams/Close', { liveStreamId }, undefined, { keepalive: true });
+  }
+
   async function release() {
+    await Promise.all([closeLiveStream(), stopEncoding()]);
+  }
+
+  async function stopEncoding() {
     if (!plan.sessionId) return;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), RELEASE_TIMEOUT_MS);
@@ -47,7 +66,7 @@ export function createReporter(client: JellyfinClient, plan: PlaybackPlan, itemI
   return {
     start: (progress) => post('', { ...payload(progress), CanSeek: true }),
     progress: (progress) => post('/Progress', payload(progress)),
-    stop: (progress) => client.send('POST', '/Sessions/Playing/Stopped', {}, payload(progress), { keepalive: true }),
+    stop: (progress) => client.send('POST', '/Sessions/Playing/Stopped', {}, payload(progress, takeLiveStream()), { keepalive: true }),
     release,
   };
 }

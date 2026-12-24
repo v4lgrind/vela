@@ -5,6 +5,7 @@ import { planDownload } from './downloads';
 import { pushOfflineProgress } from './userData';
 import { JellyfinClient } from './client';
 import { jellyfinImageUrl } from './mappers';
+import { createJellyfinLive } from './live';
 import { createJellyfinMusic } from './music';
 import { negotiate } from './playback/negotiate';
 import { createReporter, fetchChapters, fetchMarkers, fetchStreamInfo, fetchTrickplay } from './playback/session';
@@ -38,6 +39,7 @@ export function createJellyfinBackend(connection: ServerConnection, token: strin
     authHeaders: () => ({ Authorization: client.authorization }),
     catalog,
     music: createJellyfinMusic(client),
+    live: createJellyfinLive(client),
     userData: {
       setPlayed: (id, played) => client.send(played ? 'POST' : 'DELETE', `/UserPlayedItems/${id}`, { userId: client.userId }),
       setFavorite: (id, favorite) => client.send(favorite ? 'POST' : 'DELETE', `/UserFavoriteItems/${id}`, { userId: client.userId }),

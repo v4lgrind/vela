@@ -1,4 +1,4 @@
-import { Clapperboard, Film, Folder, Music, Tv } from 'lucide-vue-next';
+import { Clapperboard, Film, Folder, Music, RadioTower, Tv } from 'lucide-vue-next';
 import { computed, type Component, type ComputedRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -6,7 +6,7 @@ import { useRoute } from 'vue-router';
 import type { LibraryKind } from '@/domain';
 import { useLibrariesStore } from '@/store/libraries-store';
 
-const KIND_ICONS: Record<LibraryKind, Component> = { movies: Film, shows: Tv, music: Music, mixed: Clapperboard, other: Folder };
+const KIND_ICONS: Record<LibraryKind, Component> = { movies: Film, shows: Tv, music: Music, livetv: RadioTower, mixed: Clapperboard, other: Folder };
 
 export type NavLibrary = { id: string; title: string; kind: LibraryKind; icon: Component; active: boolean };
 

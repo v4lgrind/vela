@@ -203,3 +203,53 @@ describe('Jellyfin backend: user data, music, images', () => {
     expect(backend().imageUrl('abc/Primary/t', { width: 100 })).toBe(`${SERVER}/Items/abc/Images/Primary?tag=t&quality=80&maxWidth=100`);
   });
 });
+
+describe('Jellyfin backend: live TV', () => {
+  const channel = {
+    Id: 'c1', Name: 'Une HD', Type: 'TvChannel', ChannelNumber: '1', ImageTags: { Primary: 'logo' },
+    CurrentProgram: {
+      Id: 'p1', Name: 'Le journal', Overview: 'Les titres', StartDate: '2026-12-24T11:05:00.0000000Z', EndDate: '2026-12-24T11:35:00.0000000Z',
+    },
+  };
+  const livePlan = (): PlaybackPlan => ({
+    method: 'transcode', url: '', headers: {}, mediaElementUrl: '', startOffsetMs: 0, externalSubtitles: [],
+    sessionId: 'ps1', liveStreamId: 'ls1', transcodeReasons: [], version: { id: 'v1', video: [], audio: [], subtitles: [] },
+  });
+  const now = { positionMs: 0, isPaused: false };
+  const sent = () => requests.map((r) => `${r.method} ${r.path}`);
+
+  it('lists the channels with the programme on air', async () => {
+    responses['/LiveTv/Channels'] = { body: { Items: [channel, { Id: 'c2', Name: 'Deux', Type: 'TvChannel' }] } };
+    const channels = await backend().live!.channels();
+    expect(channels[0]).toMatchObject({
+      id: 'c1', kind: 'channel', title: 'Une HD', number: '1', images: { poster: 'c1/Primary/logo' },
+      program: { id: 'p1', title: 'Le journal', overview: 'Les titres', startAt: channel.CurrentProgram.StartDate, endAt: channel.CurrentProgram.EndDate },
+    });
+    expect(channels[1].program).toBeUndefined();
+    expect(Object.fromEntries(requests[0].params)).toMatchObject({ userId: 'u1', addCurrentProgram: 'true' });
+  });
+
+  it('closes the live stream once, whichever of stop and release comes first', async () => {
+    // Jellyfin counts one viewer less per close: a second one could cut somebody else off.
+    const stopped = backend().playback.reporter(livePlan(), 'c1');
+    await stopped.start(now);
+    await Promise.all([stopped.stop(now), stopped.release()]);
+    await Promise.all([stopped.stop(now), stopped.release()]);
+    expect(requests.filter((r) => r.path === '/LiveStreams/Close')).toEqual([]);
+    const stops = requests.filter((r) => r.path.endsWith('/Stopped'));
+    expect(stops.map((r) => (r.body as { LiveStreamId?: string }).LiveStreamId)).toEqual(['ls1', undefined]);
+
+    requests = [];
+    const released = backend().playback.reporter(livePlan(), 'c1');
+    await released.release();
+    await released.release();
+    expect(sent().filter((r) => r === 'POST /LiveStreams/Close')).toHaveLength(1);
+    expect(requests.find((r) => r.path === '/LiveStreams/Close')?.params.get('liveStreamId')).toBe('ls1');
+  });
+
+  it('closes the live stream even when stopping the transcode fails', async () => {
+    responses['/Videos/ActiveEncodings'] = { status: 500 };
+    await backend().playback.reporter(livePlan(), 'c1').release().catch(() => undefined);
+    expect(sent()).toContain('POST /LiveStreams/Close');
+  });
+});

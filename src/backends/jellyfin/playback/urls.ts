@@ -15,6 +15,8 @@ export interface PlaybackUrlContext {
    *  uses <video>.src and must carry the token in the URL. */
   isNative: boolean;
   playSessionId: string;
+  /** Reads the tuner stream already open instead of opening another. */
+  liveStreamId?: string;
 }
 
 // HLS.js and ExoPlayer authenticate via headers. A server-supplied stream URL
@@ -66,7 +68,8 @@ export function buildPlaybackUrl(
 
   if (ms.SupportsDirectPlay) {
     const msId = ms.Id || itemId;
-    const url = `${serverUrl}/Videos/${encodeURIComponent(itemId)}/stream?static=true&mediaSourceId=${encodeURIComponent(msId)}`;
+    const url = `${serverUrl}/Videos/${encodeURIComponent(itemId)}/stream?static=true&mediaSourceId=${encodeURIComponent(msId)}`
+      + (ctx.liveStreamId ? `&liveStreamId=${encodeURIComponent(ctx.liveStreamId)}` : '');
     return {
       method: 'DirectPlay',
       url: isNative ? url : withPlaybackApiKey(url, accessToken),

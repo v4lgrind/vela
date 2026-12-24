@@ -2,7 +2,7 @@ import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base
 import type { BaseItemPerson } from '@jellyfin/sdk/lib/generated-client/models/base-item-person';
 import type { UserItemDataDto } from '@jellyfin/sdk/lib/generated-client/models/user-item-data-dto';
 
-import type { ArtistRef, Credit, CreditRole, ItemBase, ItemKind, MediaItem, UserState } from '@/domain';
+import type { ArtistRef, Credit, CreditRole, ItemBase, ItemKind, MediaItem, Program, UserState } from '@/domain';
 
 import { list, opt, ticksToMs } from './common';
 import { itemImages, jellyfinImageRef } from './images';
@@ -19,6 +19,7 @@ const KIND_BY_TYPE: Record<string, ItemKind> = {
   Audio: 'track',
   Playlist: 'playlist',
   Person: 'person',
+  TvChannel: 'channel',
 };
 
 const CREDIT_ROLE_BY_TYPE: Record<string, CreditRole> = {
@@ -95,6 +96,11 @@ function seriesStatus(status: string | null | undefined): 'continuing' | 'ended'
   return status === 'Ended' ? 'ended' : undefined;
 }
 
+function toProgram(dto: BaseItemDto | null | undefined): Program | undefined {
+  if (!dto?.StartDate || !dto.EndDate) return undefined;
+  return { id: dto.Id ?? '', title: dto.Name ?? '', overview: opt(dto.Overview), startAt: dto.StartDate, endAt: dto.EndDate };
+}
+
 type Builder = (dto: BaseItemDto, base: ItemBase) => MediaItem;
 
 const BUILDERS: Partial<Record<ItemKind, Builder>> = {
@@ -146,6 +152,7 @@ const BUILDERS: Partial<Record<ItemKind, Builder>> = {
   }),
   playlist: (dto, base) => ({ ...base, kind: 'playlist', mediaType: playlistMediaType(dto.MediaType), itemCount: opt(dto.ChildCount) }),
   person: (_dto, base) => ({ ...base, kind: 'person' }),
+  channel: (dto, base) => ({ ...base, kind: 'channel', number: opt(dto.ChannelNumber), program: toProgram(dto.CurrentProgram) }),
 };
 
 function playlistMediaType(mediaType: string | null | undefined): 'audio' | 'video' | 'mixed' {

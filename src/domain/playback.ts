@@ -41,6 +41,8 @@ export interface PlaybackRequest {
    */
   preferStream?: boolean;
   target: 'native' | 'web';
+  /** A TV channel: no position, no choice of version or audio track. */
+  isLive?: boolean;
 }
 
 /** The player's fallbacks, named. */
@@ -75,6 +77,8 @@ export interface PlaybackPlan {
   externalSubtitles: ExternalSubtitle[];
   /** Opaque session handle for reporting and stopping the transcode. */
   sessionId: string;
+  /** Tuner stream the server opened for this plan; the reporter closes it. */
+  liveStreamId?: string;
   /** Why the server transcodes, when it says (stream info panel). */
   transcodeReasons: string[];
 }
@@ -96,7 +100,7 @@ export interface PlaybackReporter {
   start(progress: PlaybackProgress): Promise<void>;
   progress(progress: PlaybackProgress): Promise<void>;
   stop(progress: PlaybackProgress): Promise<void>;
-  /** Kills the server transcode, if any (track switch, quality change, exit). */
+  /** Kills the server transcode and closes the live stream, if any (track switch, quality change, exit). */
   release(): Promise<void>;
 }
 

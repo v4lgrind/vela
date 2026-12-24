@@ -150,6 +150,25 @@ describe('Jellyfin negotiate: live TV', () => {
     expect(calls[0].url).not.toContain('StartTimeTicks');
   });
 
+  it('offers only the video codecs the device decodes: an MPEG-2 channel is converted elsewhere', async () => {
+    answerWith({});
+    const known: DeviceCapabilities = {
+      hardwareVideoCodecs: ['video/avc'], softwareVideoCodecs: ['video/hevc'], platformAudioCodecs: ['audio/mp4a-latm', 'audio/mpeg-l2'],
+      ffmpegAudioCodecs: [], ffmpegVideoCodecs: [], displayWidth: 1920, displayHeight: 1080, isKnown: true,
+    };
+    const tsCodecs = async (device: DeviceCapabilities) => {
+      await open({ device });
+      const { DeviceProfile } = calls[calls.length - 1].body as { DeviceProfile: { DirectPlayProfiles: Array<Record<string, string>> } };
+      return DeviceProfile.DirectPlayProfiles.filter((p) => p.Type === 'Video').map((p) => `${p.Container}:${p.VideoCodec}`);
+    };
+    const codecs = await tsCodecs(known);
+    expect(codecs).toContain('ts:h264,hevc');
+    // An empty list would mean "any codec" to Jellyfin.
+    expect(codecs.some((c) => c.startsWith('webm:'))).toBe(false);
+    expect(await tsCodecs({ ...known, softwareVideoCodecs: ['video/mpeg2'] })).toContain('ts:h264,mpeg2video');
+    expect(await tsCodecs({ ...known, isKnown: false })).toContain('ts:h264,hevc,mpeg2video');
+  });
+
   it('plays the opened live stream directly', async () => {
     answerWith({});
     const plan = await open();

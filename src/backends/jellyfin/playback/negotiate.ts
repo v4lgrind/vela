@@ -6,7 +6,7 @@ import type { DeviceCapabilities, ExternalSubtitle, PlayMethod, PlaybackPlan, Pl
 import type { JellyfinClient } from '../client';
 import { msToTicks, toMediaVersion } from '../mappers';
 
-import { deviceProfile, nativeAndroidDeviceProfile, withAacTranscodeAudio, withDeviceAudioCodecs } from './profiles';
+import { deviceProfile, nativeAndroidDeviceProfile, withAacTranscodeAudio, withDeviceAudioCodecs, withDeviceVideoCodecs } from './profiles';
 import { buildPlaybackUrl, withMaxVideoSize, withPlaybackApiKey, withoutPlaybackApiKey } from './urls';
 
 /** Caps used when a native request arrives without capabilities (they could not be read). */
@@ -44,6 +44,11 @@ type Terms = ReturnType<typeof legacyTerms>;
 
 const removeHevc = (csv: string) => csv.split(',').filter((c) => c !== 'hevc' && c !== 'h265').join(',');
 
+function nativeBase(device: DeviceCapabilities, isLive: boolean) {
+  const profile = withDeviceAudioCodecs(nativeAndroidDeviceProfile.DeviceProfile, device);
+  return { ...nativeAndroidDeviceProfile, DeviceProfile: isLive ? withDeviceVideoCodecs(profile, device) : profile };
+}
+
 /**
  * The DeviceProfile edits that express the player's fallbacks:
  * - stripHevc (video decode failure): no HEVC transcode target;
@@ -51,9 +56,7 @@ const removeHevc = (csv: string) => csv.split(',').filter((c) => c !== 'hevc' &&
  * - forced transcode / quality cap / burn-in: no DirectPlay profiles, capped bitrate.
  */
 function deviceProfileFor(terms: Terms, bitrateCap: number, shouldForce: boolean) {
-  const base = terms.device
-    ? { ...nativeAndroidDeviceProfile, DeviceProfile: withDeviceAudioCodecs(nativeAndroidDeviceProfile.DeviceProfile, terms.device) }
-    : deviceProfile;
+  const base = terms.device ? nativeBase(terms.device, terms.isLive) : deviceProfile;
   const patched = terms.stripHevc
     ? {
       ...base.DeviceProfile,

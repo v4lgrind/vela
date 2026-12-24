@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { effectScope, ref } from 'vue';
 
-import type { MediaItem, PlaybackPlan, PlaybackRequest } from '@/domain';
+import type { MediaItem, MediaVersion, PlaybackPlan, PlaybackRequest } from '@/domain';
 
 const release = vi.fn(async () => undefined);
 const negotiate = vi.fn();
@@ -37,6 +37,17 @@ describe('player session on a TV channel', () => {
     await session.negotiate({ native: false });
     expect(negotiate.mock.calls.map(([request]) => (request as PlaybackRequest).isLive)).toEqual([undefined, true, true]);
     expect(release).not.toHaveBeenCalled();
+  });
+
+  it('has a single audio choice: all the streams share one id', () => {
+    const { session } = openSession();
+    const audio = [{ id: '-1', codec: 'mp2', language: 'fre' }, { id: '-1', codec: 'ac3', language: 'eng' }];
+    const source = { id: 's', video: [], audio, subtitles: [] } as unknown as MediaVersion;
+    session.parseAudioStreams(source);
+    expect(session.audioList.value).toHaveLength(2);
+    session.item.value = channel;
+    session.parseAudioStreams(source);
+    expect(session.audioList.value).toHaveLength(1);
   });
 
   it('gives the tuner back when the player closes before the stream opens', async () => {

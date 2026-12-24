@@ -85,6 +85,20 @@ describe('channels page', () => {
     expect(document.querySelectorAll('[data-tv-line]')).toHaveLength(2);
   });
 
+  it('asks for nothing while the player is over it', async () => {
+    const { router } = await open();
+    await router.push('/play/1');
+    await vi.advanceTimersByTimeAsync(30 * 60_000);
+    expect(channels).toHaveBeenCalledTimes(1);
+    channels.mockRejectedValue(new Error('offline'));
+    await router.push('/libraryItem/Live TV/tv');
+    await flushPromises();
+    await router.push('/play/1');
+    const before = channels.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(channels).toHaveBeenCalledTimes(before);
+  });
+
   it('says when there are no channels, or when they cannot be loaded', async () => {
     channels.mockResolvedValueOnce([]);
     const { wrapper } = await open();
@@ -92,6 +106,27 @@ describe('channels page', () => {
     wrapper.unmount();
     channels.mockRejectedValueOnce(new Error('offline'));
     expect((await open()).wrapper.text()).toContain(i18n.global.t('live.loadError'));
+  });
+
+  it('on television, moves with the arrows, plays with OK and comes back to the same channel', async () => {
+    platform.isTv = true;
+    const { wrapper, router } = await open();
+    const lines = wrapper.findAll<HTMLElement>('[data-tv-line]');
+    lines.forEach((line, i) => {
+      line.element.getBoundingClientRect = () => new DOMRect(100, 100 + i * 90, 400, 80);
+      Object.defineProperty(line.element, 'offsetParent', { value: document.body, configurable: true });
+    });
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(lines[1].element);
+    // OK on a link is a click for the web view.
+    (document.activeElement as HTMLElement).click();
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe('/play/2');
+    // What the browser history holds after Back.
+    window.history.replaceState({ position: 1, forward: '/play/2' }, '');
+    await router.push('/libraryItem/Live TV/tv');
+    await flushPromises();
+    expect((document.activeElement as HTMLElement).textContent).toContain('Deux');
   });
 
   it('on television, starts on the first channel and always has something to focus', async () => {

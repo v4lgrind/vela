@@ -39,7 +39,7 @@
 <script setup lang="ts">
 import { useNow } from '@vueuse/core';
 import { RadioTower } from 'lucide-vue-next';
-import { computed, onActivated, onMounted, ref, watch } from 'vue';
+import { computed, onActivated, onDeactivated, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 
@@ -66,6 +66,8 @@ const title = String(useRoute().params.name);
 const channels = ref<Channel[]>([]);
 const loading = ref(true);
 const failed = ref(false);
+/** False while the page is kept behind the player. */
+const isShown = ref(true);
 const message = computed(() => t(failed.value ? 'live.loadError' : 'live.empty'));
 
 async function load() {
@@ -89,11 +91,15 @@ function progress({ startAt, endAt }: Program): number {
 }
 
 const hasEnded = ({ program }: Channel) => !!program && Date.parse(program.endAt) <= now.value.getTime();
-watch(now, () => { if (channels.value.some(hasEnded)) void load(); });
+watch(now, () => { if (isShown.value && channels.value.some(hasEnded)) void load(); });
 
 onMounted(load);
 // Back from the player: other programmes may be on.
-onActivated(() => { if (!loading.value) void load(); });
-useRetryWhileFailed(failed, load);
+onActivated(() => {
+  isShown.value = true;
+  if (!loading.value) void load();
+});
+onDeactivated(() => { isShown.value = false; });
+useRetryWhileFailed(computed(() => failed.value && isShown.value), load);
 useTvFocusRestore(computed(() => !loading.value));
 </script>

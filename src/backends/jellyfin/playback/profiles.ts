@@ -1,5 +1,5 @@
 import type { DeviceCapabilities } from '@/domain';
-import { isAudioCodecSupported } from '@/domain';
+import { CODEC_MIME, isAudioCodecSupported } from '@/domain';
 
 /**
  * Jellyfin DeviceProfiles (PlaybackInfo). Moved unchanged from the app's
@@ -620,6 +620,7 @@ export const deviceProfile = {
 interface CodecListProfile {
   Type?: string;
   AudioCodec?: string;
+  VideoCodec?: string;
 }
 
 function supportedAudioCodecs(codecList: string, device: DeviceCapabilities): string {
@@ -646,6 +647,23 @@ export function withDeviceAudioCodecs<T extends {
     ...profile,
     ...(directPlayProfiles ? { DirectPlayProfiles: directPlayProfiles } : {}),
     ...(transcodingProfiles ? { TranscodingProfiles: transcodingProfiles } : {}),
+  };
+}
+
+/**
+ * Keep only the video codecs the device decodes. For channels: their streams
+ * are not known before the server opens them, so nothing else can check that an
+ * MPEG-2 channel has a decoder here (without one: sound, no picture, no error).
+ */
+export function withDeviceVideoCodecs<T extends { DirectPlayProfiles?: CodecListProfile[] }>(profile: T, device: DeviceCapabilities): T {
+  if (!device.isKnown) return profile;
+  const decoded = [...device.hardwareVideoCodecs, ...device.softwareVideoCodecs, ...device.ffmpegVideoCodecs];
+  const supported = (list: string) => list.split(',').filter((codec) => decoded.includes(CODEC_MIME[codec])).join(',');
+  return {
+    ...profile,
+    DirectPlayProfiles: profile.DirectPlayProfiles
+      ?.map((p) => (p.Type === 'Video' && p.VideoCodec ? { ...p, VideoCodec: supported(p.VideoCodec) } : p))
+      .filter((p) => p.VideoCodec !== ''),
   };
 }
 

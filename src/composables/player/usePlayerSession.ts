@@ -170,8 +170,9 @@ export function usePlayerSession(videoEl: Ref<HTMLVideoElement | null>) {
 
     // ── Negotiation ────────────────────────────────────────────────────────────
 
-    let isClosed = false;
-    onScopeDispose(() => { isClosed = true; });
+    /** The page is gone: nothing may start any more. */
+    const isClosed = ref(false);
+    onScopeDispose(() => { isClosed.value = true; });
 
     async function negotiate(options: NegotiateOptions): Promise<PlaybackPlan> {
         if (!backend) throw new Error('No signed-in server');
@@ -194,7 +195,7 @@ export function usePlayerSession(videoEl: Ref<HTMLVideoElement | null>) {
         };
         debugLog(`[Playback] negotiate ${JSON.stringify({ ...request, device: request.device ? 'native' : undefined })}`);
         const result = await backend.playback.negotiate(request);
-        if (isClosed) {
+        if (isClosed.value) {
             // Left while the server was opening the stream: nobody else will give the tuner back.
             await backend.playback.reporter(result, itemId).release().catch((e) => logger.warn('[negotiate] release error:', e));
             throw new Error('The player was closed before the stream opened');
@@ -218,7 +219,8 @@ export function usePlayerSession(videoEl: Ref<HTMLVideoElement | null>) {
     }
 
     function parseAudioStreams(source: MediaVersion, preferredIndex?: number) {
-        audioList.value = source.audio.map((s) => ({
+        // Every stream of a channel has the same id: there is nothing to choose between.
+        audioList.value = (isLive.value ? source.audio.slice(0, 1) : source.audio).map((s) => ({
             index: Number(s.id),
             language: s.language || 'und',
             label: audioLabel(s.language || 'und', s.channelLayout, s.channels, s.codec),
@@ -300,6 +302,7 @@ export function usePlayerSession(videoEl: Ref<HTMLVideoElement | null>) {
         isSwitching,
         isOfflinePlayback,
         restartInProgress,
+        isClosed,
         videoStream,
         activeAudioStream,
         posterUrl,

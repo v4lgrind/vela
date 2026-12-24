@@ -46,6 +46,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.ForwardingSimpleBasePlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
@@ -340,7 +341,6 @@ class NativePlayerActivity : AppCompatActivity() {
     private var introSkipped = false
     private var nextEpisodeId = ""
     private var isLive = false
-    private var wasInBackground = false
     private var creditsStartMs = -1L
     private var durationHintMs = 0L
 
@@ -1023,7 +1023,7 @@ class NativePlayerActivity : AppCompatActivity() {
 
         // Create MediaSession for system media controls (lock screen, notification, Bluetooth)
         mediaSession?.release()
-        mediaSession = MediaSession.Builder(this, exo)
+        mediaSession = MediaSession.Builder(this, systemControlsPlayer(exo))
             .setId("NativePlayer_${System.currentTimeMillis()}")
             .build()
 
@@ -1047,6 +1047,18 @@ class NativePlayerActivity : AppCompatActivity() {
 
         scheduleHideControls()
         setupMediaNotification()
+    }
+
+    /** The player as the notification, lock screen and headset see it: a channel cannot be seeked. */
+    private fun systemControlsPlayer(exo: ExoPlayer): Player = if (!isLive) exo else object : ForwardingSimpleBasePlayer(exo) {
+        override fun getState(): State {
+            val state = super.getState()
+            val commands = state.availableCommands.buildUpon().removeAll(
+                Player.COMMAND_SEEK_BACK, Player.COMMAND_SEEK_FORWARD, Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
+                Player.COMMAND_SEEK_TO_PREVIOUS, Player.COMMAND_SEEK_TO_NEXT, Player.COMMAND_SEEK_TO_DEFAULT_POSITION,
+            ).build()
+            return state.buildUpon().setAvailableCommands(commands).build()
+        }
     }
 
     private fun setupMediaNotification() {
@@ -1078,7 +1090,7 @@ class NativePlayerActivity : AppCompatActivity() {
             .build()
             .also { mgr ->
                 mgr.setMediaSessionToken(mediaSession!!.sessionCompatToken)
-                mgr.setPlayer(exo)
+                mgr.setPlayer(systemControlsPlayer(exo))
             }
     }
 
@@ -2337,22 +2349,17 @@ class NativePlayerActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         player?.pause()
-        wasInBackground = true
+    }
+
+    /** Out of sight, a channel would keep one of the server's few tuners busy: it closes. */
+    override fun onStop() {
+        super.onStop()
+        if (isLive && !isChangingConfigurations) finish()
     }
 
     override fun onResume() {
         super.onResume()
-        if (isLive && wasInBackground) rejoinLive()
-        wasInBackground = false
         player?.play()
-    }
-
-    /** Reloads the channel at the live picture instead of where it was left. */
-    private fun rejoinLive() {
-        val p = player ?: return
-        val item = p.currentMediaItem ?: return
-        p.setMediaItem(item)
-        p.prepare()
     }
 
     override fun onDestroy() {

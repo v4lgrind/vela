@@ -131,6 +131,15 @@ describe('useHomeData', () => {
   });
 });
 
+describe('useHomeData with a live TV library', () => {
+  it('has no row of latest channels', async () => {
+    refresh.mockResolvedValue([{ id: 'lib', title: 'Films', kind: 'movies' }, { id: 'live', title: 'TV', kind: 'livetv' }]);
+    const home = await open();
+    expect(ids(home.libraries.value)).toEqual(['lib']);
+    expect(catalog.latest).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('useHomeData on a television', () => {
   it('leaves music and channels aside', async () => {
     platform.isTv = true;

@@ -39,7 +39,7 @@ export function useNativePlayer(
         audioList, selectedAudioIndex, subtitleList, selectedSubtitleIndex,
         activeBurnInSubtitleIndex,
         selectedBitrate, availablePresets, nativeResumeOffsetMs,
-        isSwitching, restartInProgress,
+        isSwitching, restartInProgress, isClosed,
         reportPlaybackStart, reportPlaybackProgress, reportPlaybackStopped,
         deleteActiveEncodings, negotiate, applyPlan,
         parseAudioStreams, parseSubtitleStreams,
@@ -304,6 +304,7 @@ export function useNativePlayer(
                 if (data.reason === 'dolby_vision_unsupported' || data.reason === 'video_codec_unsupported') {
                     debugLog('[VideoFallback] Restarting with video transcoding (stripHevc=true)...');
                     await NativeVideo.removeAllListeners();
+                    await deleteActiveEncodings();
                     const resumeSec = data.positionMs / 1000;
                     // forceTranscodeVideo + stripHevc: forces re-encode and removes HEVC
                     // from TranscodingProfiles so Jellyfin picks H.264 instead
@@ -486,6 +487,13 @@ export function useNativePlayer(
                 preferencesStore.subtitleSize = data.scale;
             });
 
+            const trickplayJson = await buildTrickplayJson();
+            if (isClosed.value) {
+                // Left during the calls above: the player would open over another page.
+                await NativeVideo.removeAllListeners();
+                await deleteActiveEncodings();
+                return;
+            }
             debugLog(`[NativePlayer] calling NativeVideo.start: startPositionMs=${finalStartPositionMs} playMethod=${playMethod.value} subtitleTracks=${subtitleTracks.length} nextEpisodeId=${resolvedNextEpisodeId}`);
             await NativeVideo.start({
                 url: hlsUrl.value,
@@ -511,7 +519,7 @@ export function useNativePlayer(
                 autoplayNext: preferencesStore.autoplayNextEpisode,
                 chaptersJson: chapters?.length ? JSON.stringify(chapters) : undefined,
                 ...toStreamMarkers(skipIntro.introMs.value, skipIntro.creditsStartMs.value, finalResumeOffsetMs),
-                trickplayJson: await buildTrickplayJson(),
+                trickplayJson,
             });
 
             // Don't clear isLoading here — keep the spinner until tracksReady fires,

@@ -15,12 +15,12 @@
       </button>
       <div class="min-w-0">
         <div class="truncate text-[15px] font-semibold text-text-heading">{{ track?.name }}</div>
-        <div class="truncate text-caption text-text-muted">
-          <RouterLink v-if="artist" :to="{ name: 'ItemDetails', params: { id: artist.id } }" class="hover:text-text-heading hover:underline">{{ artist.name }}</RouterLink>
+        <div class="-my-3.5 truncate py-3.5 text-caption text-text-muted">
+          <RouterLink v-if="artist" :to="{ name: 'ItemDetails', params: { id: artist.id } }" class="relative hover:text-text-heading hover:underline after:absolute after:inset-x-0 after:-inset-y-3.5 after:content-['']">{{ artist.name }}</RouterLink>
           <span v-else>{{ track?.artist }}</span>
           <template v-if="track?.albumName">
             ·
-            <RouterLink v-if="track.albumId" :to="{ name: 'ItemDetails', params: { id: track.albumId } }" class="hover:text-text-heading hover:underline">{{ track.albumName }}</RouterLink>
+            <RouterLink v-if="track.albumId" :to="{ name: 'ItemDetails', params: { id: track.albumId } }" class="relative hover:text-text-heading hover:underline after:absolute after:inset-x-0 after:-inset-y-3.5 after:content-['']">{{ track.albumName }}</RouterLink>
             <span v-else>{{ track.albumName }}</span>
           </template>
         </div>
@@ -134,7 +134,7 @@ const showAirPlay = ref(false);
 const showSleepTimer = ref(false);
 
 function iconButton(active: boolean): string {
-  return `flex size-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-surface-hover ${
+  return `relative flex size-10 after:absolute after:-inset-0.5 after:content-[''] shrink-0 items-center justify-center rounded-full transition-colors hover:bg-surface-hover ${
     active ? 'text-accent-purple' : 'text-text-muted hover:text-text-heading'}`;
 }
 

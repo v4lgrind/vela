@@ -18,7 +18,7 @@
         @click="audioStore.jumpTo(entry.index)"
       >
         <button v-if="!panel || entry.index !== audioStore.currentIndex" data-no-swipe :aria-label="t('audio.dragToReorder')"
-          class="size-10 flex items-center justify-center text-text-subtle touch-none cursor-grab shrink-0"
+          class="relative size-10 after:absolute after:-inset-0.5 after:content-[''] flex items-center justify-center text-text-subtle touch-none cursor-grab shrink-0"
           @click.stop @pointerdown="onDragStart($event, entry.index)" @pointermove="onDragMove" @pointerup="onDragEnd" @pointercancel="onDragEnd">
           <GripVertical class="size-5" />
         </button>
@@ -30,7 +30,7 @@
         </div>
         <span v-if="panel" class="shrink-0 text-caption tabular-nums text-text-muted">{{ formatTime(entry.track.duration) }}</span>
         <Button v-if="entry.index !== audioStore.currentIndex" variant="ghost" size="icon" :aria-label="t('audio.removeFromQueue')"
-          class="size-10 rounded-full text-text-subtle hover:bg-white/10 shrink-0"
+          class="relative size-10 rounded-full after:absolute after:-inset-[3px] after:content-[''] text-text-subtle hover:bg-white/10 shrink-0"
           @click.stop="audioStore.removeFromQueue(entry.index)">
           <X class="size-5" />
         </Button>

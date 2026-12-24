@@ -95,8 +95,12 @@ jobs:
       apk-artifact: vela-apk
       apk-file: vela.apk
 
+  # Tests unitaires et parcours dans un navigateur (téléphone, tablette, télévision).
+  tests:
+    uses: ./.github/workflows/tests.yml
+
   publish:
-    needs: [build, e2e]
+    needs: [build, e2e, tests]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

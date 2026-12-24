@@ -43,7 +43,7 @@
             </button>
           </div>
           <Separator />
-          <button class="text-sm text-accent-purple hover:underline text-center py-1" @click="showNewServer = true">
+          <button class="text-sm text-accent-purple hover:underline text-center min-h-11" @click="showNewServer = true">
             + {{ t('login.addServer') }}
           </button>
         </CardContent>

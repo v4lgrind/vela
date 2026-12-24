@@ -7,14 +7,14 @@
     <div class="flex shrink-0 items-center gap-1 pb-2 pl-4 pr-3 pt-4">
       <div class="flex flex-1 gap-1 rounded-full bg-surface-hover p-1" role="group">
         <button v-for="tab in TABS" :key="tab.value" :aria-pressed="panel === tab.value"
-          class="h-9 flex-1 rounded-full text-caption font-medium transition-colors"
+          class="relative h-9 after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] flex-1 rounded-full text-caption font-medium transition-colors"
           :class="panel === tab.value ? 'bg-accent-purple text-accent-ink' : 'text-text-muted hover:text-text-heading'"
           @click="panel = tab.value">
           {{ t(tab.label) }}
         </button>
       </div>
       <button :aria-label="t('common.close')" :title="t('common.close')"
-        class="flex size-10 items-center justify-center rounded-full text-text-muted hover:bg-surface-hover hover:text-text-heading"
+        class="relative flex size-10 after:absolute after:-inset-0.5 after:content-[''] items-center justify-center rounded-full text-text-muted hover:bg-surface-hover hover:text-text-heading"
         @click="close">
         <X class="size-5" :stroke-width="1.8" />
       </button>

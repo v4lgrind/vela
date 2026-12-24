@@ -11,7 +11,7 @@
       </span>
       <button data-sidebar-toggle :aria-label="t(sidebarWide ? 'desktop.collapseSidebar' : 'desktop.expandSidebar')"
         :title="t(sidebarWide ? 'desktop.collapseSidebar' : 'desktop.expandSidebar')"
-        class="flex size-10 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-hover hover:text-text-heading"
+        class="relative flex size-10 after:absolute after:-inset-0.5 after:content-[''] items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-hover hover:text-text-heading"
         @click="toggleSidebar">
         <PanelLeft class="size-5" :stroke-width="1.8" />
       </button>

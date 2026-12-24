@@ -2,7 +2,7 @@ name: Android E2E (Maestro)
 
 # Workflow réutilisable : installe l'APK donné sur un émulateur Android et
 # joue les parcours Maestro (.maestro/) contre un Jellyfin de test, répartis
-# sur 3 téléphones et un téléviseur émulés en parallèle. Appelé par android-build.yml et release.yml
+# sur 3 téléphones, une tablette et un téléviseur émulés en parallèle. Appelé par android-build.yml et release.yml
 # avant toute publication. N'utilise aucun secret (PR de forks comprises).
 #
 # Lancer en local : docs/testing-android-e2e.md
@@ -38,12 +38,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Profil et image de l'émulateur : téléphone, puis téléviseur.
+        # Profil et image de l'émulateur : téléphone, téléviseur, puis tablette.
         include:
           - { shard: 1, target: google_apis, profile: pixel_6 }
           - { shard: 2, target: google_apis, profile: pixel_6 }
           - { shard: 3, target: google_apis, profile: pixel_6 }
           - { shard: tv, target: android-tv, profile: tv_1080p }
+          - { shard: tablet, target: google_apis, profile: pixel_tablet }
 
     steps:
       - uses: actions/checkout@v4

@@ -1,0 +1,4 @@
+# Shard tablet : lecteur vidéo natif sur une tablette. Le reste de l'interface
+# tablette est couvert dans un navigateur (docs/testing-interactions.md).
+video/play-movie.yaml
+video/resume.yaml

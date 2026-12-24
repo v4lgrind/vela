@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col h-dvh bg-background">
     <!-- Header: pill search field + cancel -->
-    <div class="flex items-center gap-2.5 px-gutter pb-3 md:px-gutter-wide"
+    <div class="flex items-center gap-2.5 px-gutter pb-1.5 md:px-gutter-wide"
       style="padding-top: calc(12px + var(--sat, env(safe-area-inset-top, 0px)))">
       <div class="flex-1 flex items-center gap-2.5 bg-surface border border-border-default rounded-2xl px-4 py-3 focus-within:border-accent-purple transition-colors">
         <Search class="size-[19px] text-text-muted shrink-0" :stroke-width="1.9" />
@@ -22,7 +22,7 @@
 
     <!-- Filter tabs -->
     <ToggleGroup type="single" variant="outline" size="sm" :model-value="activeTab"
-      class="flex shrink-0 justify-start gap-2 overflow-x-auto px-gutter pb-3 scrollbar-hide md:px-gutter-wide"
+      class="flex shrink-0 justify-start gap-2 overflow-x-auto px-gutter pb-3 pt-1.5 scrollbar-hide md:px-gutter-wide"
       @update:model-value="(v) => v && (activeTab = v as typeof activeTab)">
       <ToggleGroupItem v-for="tab in tabs" :key="tab.value" :value="tab.value" class="shrink-0">
         {{ t(tab.label) }}
@@ -75,7 +75,7 @@
               @click.stop="toggleWatched(item)"
               :disabled="watchingId === item.id"
               :aria-label="item.user.played ? t('common.markUnwatched') : t('common.markWatched')"
-              class="absolute top-1 right-1 size-9 rounded-full flex items-center justify-center shadow transition-all active:scale-95 disabled:opacity-60"
+              class="absolute top-1 right-1 size-9 rounded-full after:absolute after:-inset-1 after:content-[''] flex items-center justify-center shadow transition-all active:scale-95 disabled:opacity-60"
               :class="item.user.played ? 'bg-accent-purple text-accent-ink' : 'bg-black/50 text-white/60 hover:bg-black/75 hover:text-white'">
               <Loader2 v-if="watchingId === item.id" class="size-3.5 animate-spin" />
               <Check v-else class="size-3.5" :stroke-width="3" />
@@ -87,7 +87,7 @@
             </div>
             <!-- Episode label -->
             <div v-if="item.kind === 'episode' && (item.seasonNumber || item.episodeNumber)"
-              class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent px-2 py-1.5">
+              class="pointer-events-none absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent px-2 py-1.5">
               <p class="text-white text-xs font-semibold">
                 S{{ item.seasonNumber }}E{{ item.episodeNumber }}
               </p>

@@ -108,6 +108,9 @@ class NativePlayerActivity : AppCompatActivity() {
         const val EXTRA_STREAM_INFO = "streamInfo"
         const val EXTRA_SUBTITLE_TEXT_SIZE = "subtitleTextSize"
         const val EXTRA_NEXT_EPISODE_ID = "nextEpisodeId"
+        const val EXTRA_IS_LIVE = "isLive"
+        /** The first playlist of a transcoded channel takes up to 10 s; ExoPlayer gives up after 8. */
+        private const val LIVE_READ_TIMEOUT_MS = 30_000
         const val EXTRA_CHAPTERS_JSON = "chaptersJson"
         const val EXTRA_INTRO_START_MS = "introStartMs"
         const val EXTRA_INTRO_END_MS = "introEndMs"
@@ -245,8 +248,9 @@ class NativePlayerActivity : AppCompatActivity() {
         }
     }
 
-    /** Return player duration, falling back to durationHintMs for transcoded files with no container duration. */
+    /** Return player duration (0 for a TV channel), falling back to durationHintMs for transcoded files with no container duration. */
     private fun effectiveDuration(): Long {
+        if (isLive) return 0L
         val dur = player?.duration ?: -1L
         return if (dur > 0) dur else durationHintMs
     }
@@ -256,6 +260,7 @@ class NativePlayerActivity : AppCompatActivity() {
      * seek indices), re-prepare the player at the target position.
      */
     private fun safeSeekTo(positionMs: Long) {
+        if (isLive) return
         val p = player ?: return
         if (p.isCurrentMediaItemSeekable) {
             p.seekTo(positionMs)
@@ -334,6 +339,8 @@ class NativePlayerActivity : AppCompatActivity() {
     private var introEndMs = -1L
     private var introSkipped = false
     private var nextEpisodeId = ""
+    private var isLive = false
+    private var wasInBackground = false
     private var creditsStartMs = -1L
     private var durationHintMs = 0L
 
@@ -445,7 +452,7 @@ class NativePlayerActivity : AppCompatActivity() {
                 return true
             }
             override fun onDoubleTap(e: MotionEvent): Boolean {
-                if (isTapOnInteractiveView(e.rawX.toInt(), e.rawY.toInt())) return true
+                if (isLive || isTapOnInteractiveView(e.rawX.toInt(), e.rawY.toInt())) return true
                 val isForward = e.x > controlsOverlay.width / 2f
                 val deltaMs = if (isForward) 10_000L else -10_000L
                 player?.let { safeSeekTo(maxOf(0L, it.currentPosition + deltaMs)) }
@@ -453,7 +460,7 @@ class NativePlayerActivity : AppCompatActivity() {
                 return true
             }
             override fun onLongPress(e: MotionEvent) {
-                if (isTapOnInteractiveView(e.rawX.toInt(), e.rawY.toInt())) return
+                if (isLive || isTapOnInteractiveView(e.rawX.toInt(), e.rawY.toInt())) return
                 isScrubbing = true
                 scrubStartX = e.x
                 scrubStartPositionMs = player?.currentPosition ?: 0L
@@ -514,6 +521,7 @@ class NativePlayerActivity : AppCompatActivity() {
         android.util.Log.d("NativePlayer", "selectedJellyfinAudioIndex=$selectedJellyfinAudioIndex jellyfinAudioTracks=${jellyfinAudioTracks.map { "(${it.first},${it.third})" }}")
         if (jellyfinAudioTracks.size > 1) btnAudio.visibility = View.VISIBLE
 
+        isLive = intent.getBooleanExtra(EXTRA_IS_LIVE, false)
         nextEpisodeId = intent.getStringExtra(EXTRA_NEXT_EPISODE_ID) ?: ""
         autoplayNext = intent.getBooleanExtra(EXTRA_AUTOPLAY_NEXT, true)
         introStartMs = intent.getLongExtra(EXTRA_INTRO_START_MS, -1L)
@@ -704,7 +712,16 @@ class NativePlayerActivity : AppCompatActivity() {
             startNextEpisode(finished = isTv)
         }
 
+        if (isLive) showLiveBadge()
         if (isTv) setupTvControls()
+    }
+
+    /** A TV channel has no position: the badge takes the place of the seek bar and times. */
+    private fun showLiveBadge() {
+        (seekBar.parent as View).visibility = View.GONE
+        findViewById<View?>(R.id.tv_time_separator)?.visibility = View.GONE
+        tvTotalTime.visibility = View.GONE
+        tvCurrentTime.text = getString(R.string.player_live)
     }
 
     @Suppress("DEPRECATION")
@@ -737,6 +754,7 @@ class NativePlayerActivity : AppCompatActivity() {
 
         val httpFactory = DefaultHttpDataSource.Factory()
             .setDefaultRequestProperties(headers)
+        if (isLive) httpFactory.setReadTimeoutMs(LIVE_READ_TIMEOUT_MS)
         val dataFactory = DefaultDataSource.Factory(this, httpFactory)
 
         val audioAttr = AudioAttributes.Builder()
@@ -871,7 +889,7 @@ class NativePlayerActivity : AppCompatActivity() {
                         // Every seek comes back here: keep a single loop of each.
                         handler.removeCallbacks(seekBarUpdateRunnable)
                         handler.removeCallbacks(progressRunnable)
-                        handler.post(seekBarUpdateRunnable)
+                        if (!isLive) handler.post(seekBarUpdateRunnable)
                         handler.post(progressRunnable)
                     }
                     Player.STATE_ENDED -> {
@@ -1859,6 +1877,7 @@ class NativePlayerActivity : AppCompatActivity() {
     }
 
     private fun updateTimeUI(posMs: Long, durMs: Long) {
+        if (isLive) return
         tvTotalTime.text = formatTime(durMs)
         if (!isUserSeeking) {
             tvCurrentTime.text = formatTime(posMs)
@@ -2147,14 +2166,14 @@ class NativePlayerActivity : AppCompatActivity() {
             }
             KeyEvent.KEYCODE_DPAD_UP -> if (down && event.repeatCount == 0) when {
                 !controlsVisible -> showTvControls()
-                inButtons -> seekBar.requestFocus()
+                inButtons && !isLive -> seekBar.requestFocus()
                 seekBar.isFocused -> tvPrompt()?.requestFocus() ?: hideTvControls()
                 else -> hideTvControls()
             }
             KeyEvent.KEYCODE_DPAD_DOWN -> if (down && event.repeatCount == 0) when {
                 !controlsVisible -> showTvControls()
                 seekBar.isFocused -> btnPlayPause.requestFocus()
-                !inButtons -> seekBar.requestFocus()
+                !inButtons -> tvFirstControl.requestFocus()
             }
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
                 if (inButtons || tvPrompt()?.isFocused == true) return false // a normal click
@@ -2171,11 +2190,13 @@ class NativePlayerActivity : AppCompatActivity() {
         buttons.getOrNull(buttons.indexOfFirst { it.isFocused } + step)?.requestFocus()
     }
 
+    private val tvFirstControl: View get() = if (isLive) btnPlayPause else seekBar
+
     private fun showTvControls() {
         controlsOverlay.visibility = View.VISIBLE
         controlsOverlay.animate().alpha(1f).setDuration(150).start()
         controlsVisible = true
-        seekBar.requestFocus()
+        tvFirstControl.requestFocus()
     }
 
     private fun hideTvControls() {
@@ -2316,11 +2337,22 @@ class NativePlayerActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         player?.pause()
+        wasInBackground = true
     }
 
     override fun onResume() {
         super.onResume()
+        if (isLive && wasInBackground) rejoinLive()
+        wasInBackground = false
         player?.play()
+    }
+
+    /** Reloads the channel at the live picture instead of where it was left. */
+    private fun rejoinLive() {
+        val p = player ?: return
+        val item = p.currentMediaItem ?: return
+        p.setMediaItem(item)
+        p.prepare()
     }
 
     override fun onDestroy() {

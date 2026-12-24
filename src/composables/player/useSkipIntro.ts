@@ -12,7 +12,7 @@ export function useSkipIntro(
     videoEl: Ref<HTMLVideoElement | null>,
     isNative: boolean,
 ) {
-    const { backend, currentTime, itemId, nativeResumeOffsetMs, reportPlaybackProgress } = session;
+    const { backend, currentTime, isLive, itemId, nativeResumeOffsetMs, reportPlaybackProgress } = session;
 
     const introEnd = ref<number | null>(null);
     const skipPromptStart = ref<number | null>(null);
@@ -36,7 +36,7 @@ export function useSkipIntro(
     }, { throttle: 500 });
 
     async function fetchIntroTimestamps() {
-        if (!backend?.capabilities.markers) return;
+        if (!backend?.capabilities.markers || isLive.value) return;
         try {
             const markers = await backend.playback.markers(itemId);
             const intro = markers.find((m) => m.kind === 'intro');

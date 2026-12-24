@@ -132,9 +132,9 @@ describe('useHomeData', () => {
 });
 
 describe('useHomeData on a television', () => {
-  it('leaves music aside', async () => {
+  it('leaves music and channels aside', async () => {
     platform.isTv = true;
-    refresh.mockResolvedValue([{ id: 'lib', title: 'Films', kind: 'movies' }, { id: 'songs', title: 'Musique', kind: 'music' }]);
+    refresh.mockResolvedValue([{ id: 'lib', title: 'Films', kind: 'movies' }, { id: 'songs', title: 'Musique', kind: 'music' }, { id: 'live', title: 'TV', kind: 'livetv' }]);
     const home = await open();
     expect(ids(home.libraries.value)).toEqual(['lib']);
     expect(catalog.latest).toHaveBeenCalledTimes(1);

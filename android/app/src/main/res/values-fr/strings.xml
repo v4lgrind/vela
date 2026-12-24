@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="player_stream_info">Infos du flux</string>
+    <string name="player_live">● En direct</string>
     <string name="player_close">Fermer</string>
     <string name="player_selected">Sélectionné</string>
     <string name="player_back">Retour</string>

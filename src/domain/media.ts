@@ -89,6 +89,8 @@ export interface ItemBase {
 
 export interface Movie extends ItemBase {
   kind: 'movie';
+  /** TV recording still under way: it has no end yet, and plays like a channel. */
+  isRecording?: boolean;
   versions: MediaVersion[];
   credits: Credit[];
 }

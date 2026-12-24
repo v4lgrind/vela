@@ -219,7 +219,7 @@ describe('Jellyfin backend: live TV', () => {
   const sent = () => requests.map((r) => `${r.method} ${r.path}`);
 
   it('lists the channels with the programme on air', async () => {
-    responses['/LiveTv/Channels'] = { body: { Items: [channel, { Id: 'c2', Name: 'Deux', Type: 'TvChannel' }] } };
+    responses['/LiveTv/Channels'] = { body: { Items: [channel, { Id: 'c2', Name: 'Deux', Type: 'TvChannel', CurrentProgram: { Id: 'p2', Name: 'Sans horaire' } }] } };
     const channels = await backend().live!.channels();
     expect(channels[0]).toMatchObject({
       id: 'c1', kind: 'channel', title: 'Une HD', number: '1', images: { poster: 'c1/Primary/logo' },
@@ -245,6 +245,21 @@ describe('Jellyfin backend: live TV', () => {
     await released.release();
     expect(sent().filter((r) => r === 'POST /LiveStreams/Close')).toHaveLength(1);
     expect(requests.find((r) => r.path === '/LiveStreams/Close')?.params.get('liveStreamId')).toBe('ls1');
+  });
+
+  it('names the live stream in the start and progress reports, so the server closes it if Vela dies', async () => {
+    const reporter = backend().playback.reporter(livePlan(), 'c1');
+    await reporter.start(now);
+    await reporter.progress(now);
+    expect(requests.map((r) => (r.body as { LiveStreamId?: string }).LiveStreamId)).toEqual(['ls1', 'ls1']);
+  });
+
+  it('leaves the closing to release when the server never got the start', async () => {
+    // Such a stop report is ignored by the server when somebody else watches the channel.
+    const reporter = backend().playback.reporter(livePlan(), 'c1');
+    await Promise.all([reporter.stop(now), reporter.release()]);
+    expect((requests.find((r) => r.path.endsWith('/Stopped'))?.body as { LiveStreamId?: string }).LiveStreamId).toBeUndefined();
+    expect(sent().filter((r) => r === 'POST /LiveStreams/Close')).toHaveLength(1);
   });
 
   it('closes the live stream even when stopping the transcode fails', async () => {

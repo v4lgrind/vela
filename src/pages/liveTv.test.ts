@@ -1,0 +1,106 @@
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createMemoryHistory, createRouter } from 'vue-router';
+
+import { useDpadNavigation } from '@/composables/useDpadNavigation';
+import { i18n } from '@/i18n';
+
+import LibraryPage from './LibraryPage.vue';
+
+const platform = vi.hoisted(() => ({ isTv: false }));
+vi.mock('@/composables/usePlatform', async (original) => ({ ...await original<object>(), usePlatform: () => platform }));
+vi.mock('./LibraryItemsPage.vue', () => ({ default: { name: 'LibraryItemsPage', template: '<p>grid</p>' } }));
+const libraries = [{ id: 'tv', title: 'Live TV', kind: 'livetv' }, { id: 'films', title: 'Films', kind: 'movies' }];
+vi.mock('@/store/libraries-store', () => ({ useLibrariesStore: () => ({ libraries }) }));
+
+const NOW = new Date('2026-12-24T11:20:00Z');
+const channel = (id: string, title: string, program?: object) => ({ id, kind: 'channel', number: id, title, images: {}, user: {}, program });
+const news = { id: 'p1', title: 'Le journal', startAt: '2026-12-24T11:05:00Z', endAt: '2026-12-24T11:35:00Z' };
+const channels = vi.fn();
+vi.mock('@/composables/useBackend', () => ({ useBackend: () => ({ value: { live: { channels } } }), useImageUrl: () => () => '' }));
+
+async function open(id = 'tv') {
+  const Blank = { template: '<div />' };
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/libraryItem/:name/:id', name: 'libraryItem', component: Blank }, { path: '/play/:id', name: 'Player', component: Blank }],
+  });
+  await router.push(`/libraryItem/Live TV/${id}`);
+  const App = {
+    components: { LibraryPage }, setup: () => useDpadNavigation(),
+    template: '<keep-alive><LibraryPage v-if="$route.name === \'libraryItem\'" /></keep-alive>',
+  };
+  const wrapper = mount(App, { attachTo: document.body, global: { plugins: [router, i18n] } });
+  await flushPromises();
+  return { wrapper, router };
+}
+
+enableAutoUnmount(afterEach);
+beforeEach(() => {
+  setActivePinia(createPinia());
+  vi.useFakeTimers({ now: NOW, toFake: ['Date', 'setInterval', 'clearInterval'] });
+  platform.isTv = false;
+  channels.mockReset().mockResolvedValue([channel('1', 'Une HD', news), channel('2', 'Deux')]);
+  vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} });
+  Element.prototype.scrollIntoView = vi.fn();
+  window.history.replaceState({ position: 1, forward: null }, '');
+  document.body.innerHTML = '';
+});
+afterEach(() => { vi.useRealTimers(); });
+
+describe('channels page', () => {
+  it('opens for the live TV library only', async () => {
+    expect((await open('films')).wrapper.text()).toBe('grid');
+    expect(channels).not.toHaveBeenCalled();
+  });
+
+  it('lists the channels with the programme on air, and plays the one chosen', async () => {
+    const { wrapper, router } = await open();
+    const lines = wrapper.findAll('[data-tv-line]');
+    expect(lines.map((line) => line.text())).toEqual([expect.stringContaining('Le journal'), expect.stringMatching(/^2\s*Deux$/)]);
+    expect(lines[0].find('[data-progress]').attributes('style')).toContain('width: 50%');
+    await lines[1].trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe('/play/2');
+  });
+
+  it('asks for the channels again when a programme ends, not before', async () => {
+    await open();
+    await vi.advanceTimersByTimeAsync(14 * 60_000);
+    expect(channels).toHaveBeenCalledTimes(1);
+    channels.mockResolvedValue([channel('1', 'Une HD', { ...news, title: 'Le film', endAt: '2026-12-24T13:00:00Z' })]);
+    await vi.advanceTimersByTimeAsync(2 * 60_000);
+    expect(channels).toHaveBeenCalledTimes(2);
+    expect(document.body.textContent).toContain('Le film');
+  });
+
+  it('keeps the channels on screen when a refresh fails', async () => {
+    const { router } = await open();
+    channels.mockRejectedValue(new Error('offline'));
+    await router.push('/play/1');
+    await router.push('/libraryItem/Live TV/tv');
+    await flushPromises();
+    expect(channels).toHaveBeenCalledTimes(2);
+    expect(document.querySelectorAll('[data-tv-line]')).toHaveLength(2);
+  });
+
+  it('says when there are no channels, or when they cannot be loaded', async () => {
+    channels.mockResolvedValueOnce([]);
+    const { wrapper } = await open();
+    expect(wrapper.text()).toContain(i18n.global.t('live.empty'));
+    wrapper.unmount();
+    channels.mockRejectedValueOnce(new Error('offline'));
+    expect((await open()).wrapper.text()).toContain(i18n.global.t('live.loadError'));
+  });
+
+  it('on television, starts on the first channel and always has something to focus', async () => {
+    platform.isTv = true;
+    const { wrapper } = await open();
+    expect(document.activeElement).toBe(wrapper.find('[data-tv-line]').element);
+    wrapper.unmount();
+    channels.mockRejectedValueOnce(new Error('offline'));
+    await open();
+    expect(document.activeElement?.textContent?.trim()).toBe(i18n.global.t('tv.retry'));
+  });
+});

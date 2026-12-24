@@ -82,7 +82,7 @@
                 @click.self="handleVideoTap">
 
                 <!-- The range input owns the entire track, including its unplayed portion. -->
-                <input type="range" min="0" :max="duration > 0 ? duration : 1" step="any"
+                <input v-if="!isLive" type="range" min="0" :max="duration > 0 ? duration : 1" step="any"
                     :value="seekPreview ?? currentTime" :disabled="!Number.isFinite(duration) || duration <= 0"
                     :style="{ '--seek-progress': `${seekProgress}%` }"
                     class="player-seek w-full h-6 mb-2 cursor-pointer disabled:cursor-default"
@@ -93,7 +93,8 @@
 
                 <!-- Bottom controls: time (left) + actions (right) -->
                 <div class="flex justify-between items-center">
-                    <div class="text-[0.9rem] text-white tabular-nums">
+                    <Badge v-if="isLive">{{ t('player.live') }}</Badge>
+                    <div v-else class="text-[0.9rem] text-white tabular-nums">
                         {{ formatTime(seekPreview ?? currentTime) }} / {{ formatTime(duration) }}
                     </div>
 
@@ -302,6 +303,7 @@ import { logger } from '@/utils/logger';
 import { isBurnInSubtitleStream, parseSavedBurnInSubtitleIndex } from '@/utils/subtitleTracks';
 import { ArrowLeft, Play, Pause, AudioLines, Captions, Gauge, Info, Maximize, Minimize, Loader2 } from 'lucide-vue-next';
 import PlayerBottomSheet from '@/components/PlayerBottomSheet.vue';
+import { Badge } from '@/components/ui/badge';
 
 const route = useRoute();
 const { t } = useI18n();
@@ -318,7 +320,7 @@ const videoEl = ref<HTMLVideoElement | null>(null);
 const session = usePlayerSession(videoEl);
 const {
     itemId,
-    isLoading, isPlaying, currentTime, duration, error, mediaTitle,
+    isLoading, isPlaying, currentTime, duration, error, mediaTitle, isLive,
     playMethod, audioList, selectedAudioIndex, subtitleList, selectedSubtitleIndex,
     activeBurnInSubtitleIndex,
     selectedBitrate, availablePresets, currentQualityLabel,
@@ -527,7 +529,7 @@ onMounted(async () => {
     if (isNative) {
         const [{ forceTranscodeAudio, forceTranscodeVideo, stripHevc }, serverChapters] = await Promise.all([
             nativePlayer.detectCodecFallbacks(source?.video[0], preferred),
-            session.backend?.capabilities.chapters ? session.backend.playback.chapters(itemId).catch(() => []) : [],
+            session.backend?.capabilities.chapters && !isLive.value ? session.backend.playback.chapters(itemId).catch(() => []) : [],
             fetchIntroTimestamps(), // before the player starts: it receives them with the stream
         ]);
         const chapters = serverChapters.map((chapter) => ({ name: chapter.title || '', startMs: Math.floor(chapter.startMs) }));

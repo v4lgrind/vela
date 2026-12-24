@@ -1,4 +1,4 @@
-import { ref, computed, type Ref } from 'vue';
+import { ref, computed, onScopeDispose, type Ref } from 'vue';
 import { useRoute } from 'vue-router';
 
 import type { MediaItem, MediaVersion, PlaybackPlan, PlaybackReporter, PlaybackRequest, PlayMethod } from '@/domain';
@@ -61,6 +61,8 @@ export function usePlayerSession(videoEl: Ref<HTMLVideoElement | null>) {
     const mediaTitle = ref('');
     /** The item being played (title, artwork); set by the page once loaded. */
     const item = ref<MediaItem | null>(null);
+    /** A TV channel, or a recording under way: no position, no duration, nothing to resume. */
+    const isLive = computed(() => item.value?.kind === 'channel' || (item.value?.kind === 'movie' && item.value.isRecording === true));
 
     const plan = ref<PlaybackPlan | null>(null);
     const version = ref<MediaVersion | null>(null);
@@ -168,6 +170,9 @@ export function usePlayerSession(videoEl: Ref<HTMLVideoElement | null>) {
 
     // ── Negotiation ────────────────────────────────────────────────────────────
 
+    let isClosed = false;
+    onScopeDispose(() => { isClosed = true; });
+
     async function negotiate(options: NegotiateOptions): Promise<PlaybackPlan> {
         if (!backend) throw new Error('No signed-in server');
         const startMs = options.startSeconds && options.startSeconds > 0 ? Math.floor(options.startSeconds * 1000) : undefined;
@@ -185,9 +190,15 @@ export function usePlayerSession(videoEl: Ref<HTMLVideoElement | null>) {
             },
             preferStream: options.preferStream,
             target: options.native ? 'native' : 'web',
+            isLive: isLive.value || undefined,
         };
         debugLog(`[Playback] negotiate ${JSON.stringify({ ...request, device: request.device ? 'native' : undefined })}`);
         const result = await backend.playback.negotiate(request);
+        if (isClosed) {
+            // Left while the server was opening the stream: nobody else will give the tuner back.
+            await backend.playback.reporter(result, itemId).release().catch((e) => logger.warn('[negotiate] release error:', e));
+            throw new Error('The player was closed before the stream opened');
+        }
         debugLog(`[Playback] plan method=${result.method} startOffsetMs=${result.startOffsetMs} url=${result.url}`);
         return result;
     }
@@ -225,7 +236,7 @@ export function usePlayerSession(videoEl: Ref<HTMLVideoElement | null>) {
     }
 
     function parseSubtitleStreams(source: MediaVersion, external = plan.value?.externalSubtitles ?? []) {
-        subtitleList.value = createSubtitleTracks(source, external);
+        subtitleList.value = isLive.value ? [] : createSubtitleTracks(source, external);
 
         // Per-item saved choice (null = never set) → global language preference → off
         // Stored value: 'off' = explicitly off, numeric string = exact stream index
@@ -270,6 +281,7 @@ export function usePlayerSession(videoEl: Ref<HTMLVideoElement | null>) {
         error,
         mediaTitle,
         item,
+        isLive,
         plan,
         playSessionId,
         version,

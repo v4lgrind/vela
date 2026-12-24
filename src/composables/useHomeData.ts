@@ -81,8 +81,8 @@ export function useHomeData() {
         backend.value.catalog.resumeItems(RESUME_LIMIT),
         backend.value.catalog.upNext(UP_NEXT_LIMIT),
       ]);
-      // No music on television yet.
-      const libs = isTv ? allLibraries.filter((lib) => lib.kind !== 'music') : allLibraries;
+      // Channels are not « recently added »; no music on television yet.
+      const libs = allLibraries.filter((lib) => lib.kind !== 'livetv' && !(isTv && lib.kind === 'music'));
       void offlineStore.cacheLibraryArtwork();
       libraries.value = libs;
       resumeItems.value = resume;

@@ -21,6 +21,8 @@ export interface NativeVideoStartOptions {
     headers: Record<string, string>;
     startPositionMs?: number;
     title?: string;
+    /** A TV channel: no seek bar, returns to the live picture after the background. */
+    isLive?: boolean;
     playMethod?: 'DirectPlay' | 'DirectStream' | 'Transcode';
     subtitleTracks?: SubtitleTrack[];
     burnInSubtitleTracks?: BurnInSubtitleTrack[];

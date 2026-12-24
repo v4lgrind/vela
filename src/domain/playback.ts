@@ -41,7 +41,7 @@ export interface PlaybackRequest {
    */
   preferStream?: boolean;
   target: 'native' | 'web';
-  /** A TV channel: no position, no choice of version or audio track. */
+  /** A TV channel or a recording under way: no position, no choice of version or track. */
   isLive?: boolean;
 }
 

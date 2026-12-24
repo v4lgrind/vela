@@ -35,7 +35,7 @@ export function useNativePlayer(
     const {
         backend, itemId, nextEpisodeId, requestHeaders,
         isLoading, isPlaying, currentTime, duration, progressPct, error,
-        version, hlsUrl, playMethod,
+        version, hlsUrl, playMethod, isLive,
         audioList, selectedAudioIndex, subtitleList, selectedSubtitleIndex,
         activeBurnInSubtitleIndex,
         selectedBitrate, availablePresets, nativeResumeOffsetMs,
@@ -140,7 +140,7 @@ export function useNativePlayer(
 
     /** Seek-bar thumbnails in the native player's JSON shape: tile sheets (Jellyfin) or one BIF file (Plex). */
     async function buildTrickplayJson(): Promise<string | undefined> {
-        if (!backend?.capabilities.trickplay || !version.value) return undefined;
+        if (!backend?.capabilities.trickplay || !version.value || isLive.value) return undefined;
         try {
             const sheets = await backend.playback.trickplay(itemId, version.value.id);
             if (sheets?.format === 'bif') return JSON.stringify({ format: 'bif', url: sheets.url });
@@ -170,6 +170,8 @@ export function useNativePlayer(
         subtitleStreamIndex: number | undefined = activeBurnInSubtitleIndex.value ?? undefined,
     ) {
         isLoading.value = true;
+        // Restarts pass the position of the player: a channel always restarts live.
+        if (isLive.value) resumeSeconds = undefined;
         requestedJellyfinAudioIndex = preferredAudioIndex;
         activeNativeTranscodeAudio = transcodeAudio;
         activeNativeForceTranscodeVideo = forceTranscodeVideo;
@@ -490,6 +492,7 @@ export function useNativePlayer(
                 headers: requestHeaders.value,
                 startPositionMs: finalStartPositionMs,
                 title: title || version.value?.name || '',
+                isLive: isLive.value,
                 playMethod: playMethod.value,
                 subtitleTracks,
                 burnInSubtitleTracks,

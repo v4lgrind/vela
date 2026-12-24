@@ -29,9 +29,9 @@ function legacyTerms(request: PlaybackRequest) {
     isNative,
     isLive: request.isLive === true,
     startTimeTicks: request.isLive || request.startMs === undefined ? undefined : msToTicks(request.startMs),
-    // Jellyfin numbers every stream of a channel -1.
+    // Jellyfin numbers every stream of a channel -1: no track can be asked for.
     audioStreamIndex: request.isLive || request.audioStreamId === undefined ? undefined : Number(request.audioStreamId),
-    subtitleStreamIndex: request.subtitle?.mode === 'burn-in' ? Number(request.subtitle.streamId) : undefined,
+    subtitleStreamIndex: !request.isLive && request.subtitle?.mode === 'burn-in' ? Number(request.subtitle.streamId) : undefined,
     forceTranscode: !request.constraints.allowDirectPlay,
     transcodeAudio: !request.constraints.allowAudioCopy,
     stripHevc: request.constraints.excludeVideoCodecs.includes('hevc'),

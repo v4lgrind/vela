@@ -10,6 +10,8 @@ import { toMediaVersions } from './streams';
 
 const KIND_BY_TYPE: Record<string, ItemKind> = {
   Movie: 'movie',
+  // Being recorded; once finished, the server makes it a movie or an episode.
+  Recording: 'movie',
   Series: 'series',
   Season: 'season',
   Episode: 'episode',
@@ -104,7 +106,7 @@ function toProgram(dto: BaseItemDto | null | undefined): Program | undefined {
 type Builder = (dto: BaseItemDto, base: ItemBase) => MediaItem;
 
 const BUILDERS: Partial<Record<ItemKind, Builder>> = {
-  movie: (dto, base) => ({ ...base, kind: 'movie', versions: toMediaVersions(dto), credits: credits(dto) }),
+  movie: (dto, base) => ({ ...base, kind: 'movie', isRecording: dto.Type === 'Recording' || undefined, versions: toMediaVersions(dto), credits: credits(dto) }),
   series: (dto, base) => ({
     ...base,
     kind: 'series',

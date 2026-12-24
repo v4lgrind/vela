@@ -169,4 +169,8 @@ describe('Jellyfin → domain: live TV', () => {
   it('recognises the live TV view', () => {
     expect(toLibrary({ Id: 'tv', Name: 'Live TV', CollectionType: 'livetv' }).kind).toBe('livetv');
   });
+
+  it('opens a recording in progress like a movie', () => {
+    expect(toMediaItem({ Id: 'r', Name: 'Le journal', Type: 'Recording' })).toMatchObject({ kind: 'movie', isRecording: true });
+  });
 });

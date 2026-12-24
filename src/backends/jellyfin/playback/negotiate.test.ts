@@ -144,9 +144,9 @@ describe('Jellyfin negotiate: live TV', () => {
   it('lets the server pick the source: no source id, position or track', async () => {
     answerWith({});
     // Restarts (quality, decoder failure) pass the player position and the track they were on.
-    await open({ startMs: 60_000, audioStreamId: '-1' });
-    for (const key of ['MediaSourceId', 'StartTimeTicks']) expect(calls[0].body).not.toHaveProperty(key);
-    expect((calls[0].body as { AudioStreamIndex: unknown }).AudioStreamIndex).toBeNull();
+    await open({ startMs: 60_000, audioStreamId: '-1', subtitle: { streamId: '-1', mode: 'burn-in' } });
+    for (const key of ['MediaSourceId', 'StartTimeTicks', 'AllowVideoStreamCopy']) expect(calls[0].body).not.toHaveProperty(key);
+    expect(calls[0].body).toMatchObject({ AudioStreamIndex: null, SubtitleStreamIndex: null });
     expect(calls[0].url).not.toContain('StartTimeTicks');
   });
 

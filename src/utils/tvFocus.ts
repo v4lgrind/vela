@@ -5,6 +5,7 @@
  * - an open dialog keeps the focus;
  * - `data-tv-start`: the content the focus starts on; without it, the first row;
  * - `data-tv-current`: the card a row is entered by the first time, instead of its first one;
+ * - `data-tv-grid`: lines side by side in time, entered by the first element they show;
  * - `data-tv-item`: a focusable block, whose inner buttons are skipped.
  * On a page with rows, everything the remote must reach goes in a row, the menu or a dialog.
  * Elsewhere the layout decides (`nearest`): left and right stay on the line, up and down go line by line.
@@ -216,9 +217,19 @@ function neighbour(items: HTMLElement[], focused: Element, direction: Direction)
   return onClosestLine(reachable.filter((place) => !zone || zone.contains(place.zone)), from) ?? onClosestLine(reachable, from);
 }
 
+/** What stays put on the left of the grid (`scroll-padding`) hides what is under it. */
+function firstShownOnLine(items: HTMLElement[], on: HTMLElement, grid: Element): HTMLElement {
+  const line = on.getBoundingClientRect();
+  const edge = grid.getBoundingClientRect().left + (Number.parseFloat(getComputedStyle(grid).scrollPaddingLeft) || 0);
+  const shown = items.map((el) => ({ el, box: el.getBoundingClientRect() })).filter(({ box }) => sameLine(line, box) && box.right > edge + 1);
+  return shown.sort((a, b) => a.box.left - b.box.left)[0]?.el ?? on;
+}
+
 /** Tabs and filters are entered by the active one: the closest one could change what the page shows. */
 function nearest(items: HTMLElement[], focused: Element, direction: Direction): HTMLElement | null {
   const next = neighbour(items, focused, direction);
+  const grid = next?.closest('[data-tv-grid]');
+  if (grid && !grid.contains(focused)) return firstShownOnLine(items.filter((el) => grid.contains(el)), next!, grid);
   const group = next?.closest('[role="radiogroup"], [role="tablist"], [role="group"]:has([aria-pressed="true"])');
   if (!group || group.contains(focused)) return next;
   return items.find((el) => group.contains(el) && el.matches('[data-state="on"], [data-state="active"], [aria-pressed="true"]')) ?? next;

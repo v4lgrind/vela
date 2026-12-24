@@ -15,7 +15,7 @@
       </template>
     </section>
 
-    <div ref="scroller" data-tv-start data-guide class="relative min-h-0 flex-1 overflow-auto overscroll-contain scrollbar-hide" @scroll.passive="onScroll"
+    <div ref="scroller" data-tv-start data-tv-grid class="relative min-h-0 flex-1 overflow-auto overscroll-contain scrollbar-hide" @scroll.passive="onScroll"
       :style="{ scrollPadding: `${HOURS_HEIGHT}px 0 0 ${channelWidth}px` }">
       <div class="relative" :style="{ width: `${channelWidth + x(end)}px` }">
         <div class="sticky top-0 z-20 bg-background" :style="{ height: `${HOURS_HEIGHT}px` }" aria-hidden="true">
@@ -25,16 +25,16 @@
         </div>
 
         <ul class="m-0 list-none p-0">
-          <li v-for="{ channel, slots } in rows" :key="channel.id" class="relative mb-1.5 flex" :class="isTv ? 'h-[66px]' : 'h-[58px]'">
+          <li v-for="{ channel, slots } in rows" :key="channel.id" class="relative flex" :class="isTv ? 'h-[72px]' : 'h-16'">
             <component :is="isTv ? 'div' : 'router-link'" :to="isTv ? undefined : playerOf(channel)" :aria-label="channel.title"
-              class="sticky left-0 z-10 flex shrink-0 items-center gap-2 overflow-hidden bg-background pr-2 font-semibold text-text-heading"
+              class="sticky left-0 z-10 flex shrink-0 items-center gap-2 overflow-hidden bg-background pb-1.5 pr-2 font-semibold text-text-heading"
               :class="isTv ? 'text-xl' : 'text-caption md:text-body'" :style="{ width: `${channelWidth}px` }">
               <span v-if="channel.number" class="hidden w-8 shrink-0 font-normal tabular-nums text-text-muted md:block">{{ channel.number }}</span>
               <LazyImg v-if="!isWide && channel.images.poster" :src="imageUrl(channel.images.poster, LOGO)" alt="" kind="channel" class="h-10 w-full rounded-md object-contain" />
               <span v-else class="line-clamp-2 min-w-0 break-words">{{ channel.title }}</span>
             </component>
             <button v-for="program in slots" :key="program.id" type="button" :data-tv-button="isTv ? '' : undefined" :data-focus-key="program.id"
-              class="absolute inset-y-0 overflow-clip rounded-lg text-left transition-colors"
+              class="absolute bottom-1.5 top-0 overflow-clip rounded-lg text-left transition-colors"
               :class="isOnAir(program) ? 'bg-accent-purple/20 hover:bg-accent-purple/30' : 'bg-surface hover:bg-surface-raised'"
               :style="{ left: `${channelWidth + x(startOf(program))}px`, width: `${Math.max(x(endOf(program)) - x(startOf(program)) - GAP, 2)}px` }"
               :aria-label="`${program.title}, ${describe({ channel, program })}`"

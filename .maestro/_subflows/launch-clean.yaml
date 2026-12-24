@@ -1,11 +1,20 @@
 # Lance l'app vierge et attend l'écran de connexion (texte EXPECT, défaut
-# « Sign in »). Au premier lancement après une installation ou un redémarrage
-# d'Android, la WebView n'est parfois pas encore exposée à l'accessibilité :
-# on relance alors l'app une fois.
+# « Sign in »).
+#
+# La pause après chaque lancement est voulue : si Maestro interroge l'écran
+# pendant que la WebView charge sa page, l'arbre d'accessibilité de la WebView
+# reste vide pour toute la durée de ce lancement (seul le nœud « Vela »
+# apparaît, alors que la page est affichée). Mesuré sur un émulateur à 1 cœur :
+# interroger tout de suite échoue 4 fois sur 4, attendre 10 s passe 4 fois
+# sur 4. La relance reste en filet de sécurité.
 appId: cloud.valgrind.vela
 ---
 - launchApp:
     clearState: true
+- runScript:
+    file: ../scripts/sleep.js
+    env:
+      SECONDS: "10"
 - extendedWaitUntil:
     visible: "${typeof EXPECT === 'undefined' ? 'Sign in' : EXPECT}"
     timeout: 20000
@@ -16,6 +25,10 @@ appId: cloud.valgrind.vela
     commands:
       - launchApp:
           stopApp: true
+      - runScript:
+          file: ../scripts/sleep.js
+          env:
+            SECONDS: "10"
       - extendedWaitUntil:
           visible: "${typeof EXPECT === 'undefined' ? 'Sign in' : EXPECT}"
           timeout: 30000

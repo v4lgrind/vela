@@ -10,8 +10,6 @@ import { toMediaVersions } from './streams';
 
 const KIND_BY_TYPE: Record<string, ItemKind> = {
   Movie: 'movie',
-  // Being recorded; once finished, the server makes it a movie or an episode.
-  Recording: 'movie',
   Series: 'series',
   Season: 'season',
   Episode: 'episode',
@@ -66,10 +64,17 @@ function toArtistRefs(dto: BaseItemDto, preferAlbumArtists = false): ArtistRef[]
   return list(dto.Artists).map((name) => ({ name }));
 }
 
+/** The server hides the type of what it is recording: an episode still names its series. */
+function recordingKind(dto: BaseItemDto): ItemKind {
+  return dto.SeriesId ? 'episode' : 'movie';
+}
+
 function toBase(dto: BaseItemDto): ItemBase {
+  const isRecording = dto.Type === 'Recording';
   return {
     id: dto.Id ?? '',
-    kind: itemKind(dto.Type),
+    kind: isRecording ? recordingKind(dto) : itemKind(dto.Type),
+    isRecording: isRecording || undefined,
     title: dto.Name ?? '',
     sortTitle: opt(dto.SortName),
     originalTitle: opt(dto.OriginalTitle),
@@ -100,13 +105,13 @@ function seriesStatus(status: string | null | undefined): 'continuing' | 'ended'
 
 function toProgram(dto: BaseItemDto | null | undefined): Program | undefined {
   if (!dto?.StartDate || !dto.EndDate) return undefined;
-  return { id: dto.Id ?? '', title: dto.Name ?? '', overview: opt(dto.Overview), startAt: dto.StartDate, endAt: dto.EndDate };
+  return { id: dto.Id ?? '', title: dto.Name ?? '', startAt: dto.StartDate, endAt: dto.EndDate };
 }
 
 type Builder = (dto: BaseItemDto, base: ItemBase) => MediaItem;
 
 const BUILDERS: Partial<Record<ItemKind, Builder>> = {
-  movie: (dto, base) => ({ ...base, kind: 'movie', isRecording: dto.Type === 'Recording' || undefined, versions: toMediaVersions(dto), credits: credits(dto) }),
+  movie: (dto, base) => ({ ...base, kind: 'movie', versions: toMediaVersions(dto), credits: credits(dto) }),
   series: (dto, base) => ({
     ...base,
     kind: 'series',

@@ -62,7 +62,7 @@ export function usePlayerSession(videoEl: Ref<HTMLVideoElement | null>) {
     /** The item being played (title, artwork); set by the page once loaded. */
     const item = ref<MediaItem | null>(null);
     /** A TV channel, or a recording under way: no position, no duration, nothing to resume. */
-    const isLive = computed(() => item.value?.kind === 'channel' || (item.value?.kind === 'movie' && item.value.isRecording === true));
+    const isLive = computed(() => item.value?.kind === 'channel' || item.value?.isRecording === true);
 
     const plan = ref<PlaybackPlan | null>(null);
     const version = ref<MediaVersion | null>(null);

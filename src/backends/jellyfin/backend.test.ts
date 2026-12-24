@@ -208,7 +208,7 @@ describe('Jellyfin backend: live TV', () => {
   const channel = {
     Id: 'c1', Name: 'Une HD', Type: 'TvChannel', ChannelNumber: '1', ImageTags: { Primary: 'logo' },
     CurrentProgram: {
-      Id: 'p1', Name: 'Le journal', Overview: 'Les titres', StartDate: '2026-12-24T11:05:00.0000000Z', EndDate: '2026-12-24T11:35:00.0000000Z',
+      Id: 'p1', Name: 'Le journal', StartDate: '2026-12-24T11:05:00.0000000Z', EndDate: '2026-12-24T11:35:00.0000000Z',
     },
   };
   const livePlan = (): PlaybackPlan => ({
@@ -223,7 +223,7 @@ describe('Jellyfin backend: live TV', () => {
     const channels = await backend().live!.channels();
     expect(channels[0]).toMatchObject({
       id: 'c1', kind: 'channel', title: 'Une HD', number: '1', images: { poster: 'c1/Primary/logo' },
-      program: { id: 'p1', title: 'Le journal', overview: 'Les titres', startAt: channel.CurrentProgram.StartDate, endAt: channel.CurrentProgram.EndDate },
+      program: { id: 'p1', title: 'Le journal', startAt: channel.CurrentProgram.StartDate, endAt: channel.CurrentProgram.EndDate },
     });
     expect(channels[1].program).toBeUndefined();
     expect(Object.fromEntries(requests[0].params)).toMatchObject({ userId: 'u1', addCurrentProgram: 'true' });
@@ -252,6 +252,25 @@ describe('Jellyfin backend: live TV', () => {
     await reporter.start(now);
     await reporter.progress(now);
     expect(requests.map((r) => (r.body as { LiveStreamId?: string }).LiveStreamId)).toEqual(['ls1', 'ls1']);
+  });
+
+  it('frees the tuner before a restart: release waits for the stop report under way', async () => {
+    const reporter = backend().playback.reporter(livePlan(), 'c1');
+    await reporter.start(now);
+    let answer!: () => void;
+    const real = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url).includes('/Stopped')) await new Promise<void>((resolve) => { answer = resolve; });
+      return real(url, init);
+    }));
+    const order: string[] = [];
+    const stopping = reporter.stop(now).then(() => order.push('stopped'));
+    const releasing = reporter.release().then(() => order.push('released'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(order).toEqual([]);
+    answer();
+    await Promise.all([stopping, releasing]);
+    expect(order).toEqual(['stopped', 'released']);
   });
 
   it('leaves the closing to release when the server never got the start', async () => {

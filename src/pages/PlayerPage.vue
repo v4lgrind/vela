@@ -444,6 +444,12 @@ function openInfoModal() {
 
 function goBack() { router.back(); }
 
+/** Closing the window does not unmount the page: the server would keep the stream (and its tuner) for minutes. */
+function leaveServer() {
+    session.stopProgressReporting();
+    session.deleteActiveEncodings();
+}
+
 function resolveInitialBurnInSubtitleIndex(streams: SubtitleStream[]): number | null {
     const preferenceKey = isNative
         ? `msplayer-subtitle-native-${itemId}`
@@ -515,7 +521,7 @@ onMounted(async () => {
 
     // Restore a saved/global bitmap subtitle before negotiation so the server
     // returns a video stream with the subtitle burned in from the start.
-    activeBurnInSubtitleIndex.value = resolveInitialBurnInSubtitleIndex(source?.subtitles ?? []);
+    activeBurnInSubtitleIndex.value = isLive.value ? null : resolveInitialBurnInSubtitleIndex(source?.subtitles ?? []);
 
     // Preferred audio: saved user choice → global preferred lang → marked default → first track;
     // within the preferred language, the track this device decodes best.
@@ -543,6 +549,7 @@ onMounted(async () => {
         document.addEventListener('fullscreenchange', onFullscreenChange);
         document.addEventListener('webkitfullscreenchange', onFullscreenChange);
         document.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('pagehide', leaveServer);
         fetchIntroTimestamps();
     }
 });
@@ -568,6 +575,7 @@ onBeforeUnmount(() => {
     document.removeEventListener('fullscreenchange', onFullscreenChange);
     document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
     document.removeEventListener('keydown', handleKeyDown);
+    window.removeEventListener('pagehide', leaveServer);
 
     controls.dispose();
     streamInfo.stopPolling();

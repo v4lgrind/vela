@@ -154,6 +154,7 @@ export const useDownloadStore = defineStore('downloads', {
   actions: {
     /** Enqueue a download. Starts immediately if a slot is free, otherwise waits. */
     async startDownload(itemId: string, item: MediaItem, transcodeOptions?: TranscodeOptions) {
+      if (item.isRecording) throw new Error('Still being recorded: the file would stop halfway');
       const existing = this.tasks.get(itemId);
       if (existing) {
         if (existing.status === 'cancelled' || existing.status === 'failed') {

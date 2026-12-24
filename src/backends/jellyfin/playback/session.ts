@@ -30,6 +30,8 @@ export function createReporter(client: JellyfinClient, plan: PlaybackPlan, itemI
   // closing twice could cut off somebody else watching the same channel.
   let openLiveStream = plan.liveStreamId;
   let isStarted = false;
+  /** The stop report under way: it is what frees the tuner, so a restart must not overtake it. */
+  let stopping: Promise<unknown> = Promise.resolve();
   function takeLiveStream() {
     const id = openLiveStream;
     openLiveStream = undefined;
@@ -59,7 +61,8 @@ export function createReporter(client: JellyfinClient, plan: PlaybackPlan, itemI
   }
 
   async function release() {
-    await Promise.all([closeLiveStream(), stopEncoding()]);
+    const stopped = Promise.race([stopping, new Promise((resolve) => setTimeout(resolve, RELEASE_TIMEOUT_MS))]);
+    await Promise.all([stopped, closeLiveStream(), stopEncoding()]);
   }
 
   async function stopEncoding() {
@@ -76,9 +79,13 @@ export function createReporter(client: JellyfinClient, plan: PlaybackPlan, itemI
     },
     progress: (progress) => post('/Progress', payload(progress)),
     // The server ignores the live stream of a stop report whose start it never got: release() closes it then.
-    stop: (progress) => client.send('POST', '/Sessions/Playing/Stopped', {}, {
-      ...payload(progress), LiveStreamId: isStarted ? takeLiveStream() : undefined,
-    }, { keepalive: true }),
+    stop: (progress) => {
+      const sent = client.send('POST', '/Sessions/Playing/Stopped', {}, {
+        ...payload(progress), LiveStreamId: isStarted ? takeLiveStream() : undefined,
+      }, { keepalive: true });
+      stopping = sent.catch(() => undefined);
+      return sent;
+    },
     release,
   };
 }

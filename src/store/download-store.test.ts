@@ -45,6 +45,15 @@ describe('download queue', () => {
   });
 });
 
+describe('a recording still under way', () => {
+  it('cannot be downloaded: the copy would stop halfway', async () => {
+    setActivePinia(createPinia());
+    const store = useDownloadStore();
+    await expect(store.startDownload('r1', { ...movie('r1', 'Le journal'), isRecording: true })).rejects.toThrow('recorded');
+    expect(store.tasks.size).toBe(0);
+  });
+});
+
 describe('download retry', () => {
   beforeEach(() => {
     setActivePinia(createPinia());

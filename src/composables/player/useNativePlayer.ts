@@ -57,6 +57,7 @@ export function useNativePlayer(
     let activeNativeTranscodeAudio = false;
     let activeNativeForceTranscodeVideo = false;
     let activeNativeStripHevc = false;
+    let activeNativeTitle: string | undefined;
     let activeNativeChapters: Array<{ name: string; startMs: number }> | undefined;
     // Jellyfin audio stream requested for the current session; in DirectPlay
     // the matching ExoPlayer group is selected once tracks are known.
@@ -159,10 +160,16 @@ export function useNativePlayer(
         }
     }
 
+    /** Out of the app. On a restart, the page only shows again a moment after the native player closes. */
+    async function isAppAway(): Promise<boolean> {
+        if (document.visibilityState === 'hidden') await new Promise((resolve) => setTimeout(resolve, 1000));
+        return document.visibilityState === 'hidden';
+    }
+
     async function initNativePlayer(
         resumeSeconds?: number,
         preferredAudioIndex?: number,
-        title?: string,
+        title = activeNativeTitle,
         transcodeAudio = activeNativeTranscodeAudio,
         forceTranscodeVideo = activeNativeForceTranscodeVideo,
         chapters = activeNativeChapters,
@@ -177,6 +184,7 @@ export function useNativePlayer(
         activeNativeForceTranscodeVideo = forceTranscodeVideo;
         activeNativeChapters = chapters;
         activeNativeStripHevc = stripHevc;
+        activeNativeTitle = title;
 
         try {
             const [nextPlan, resolvedNextEpisodeId] = await Promise.all([
@@ -184,7 +192,7 @@ export function useNativePlayer(
                     native: true, startSeconds: resumeSeconds, audioIndex: preferredAudioIndex,
                     forceTranscode: forceTranscodeVideo, transcodeAudio, stripHevc, burnInSubtitleIndex: subtitleStreamIndex,
                 }),
-                nextEpisodeId ? Promise.resolve(nextEpisodeId) : fetchNextEpisodeForItem(itemId),
+                isLive.value ? '' : nextEpisodeId || fetchNextEpisodeForItem(itemId),
             ]);
             applyPlan(nextPlan);
             parseAudioStreams(nextPlan.version, preferredAudioIndex);
@@ -488,10 +496,12 @@ export function useNativePlayer(
             });
 
             const trickplayJson = await buildTrickplayJson();
-            if (isClosed.value) {
-                // Left during the calls above: the player would open over another page.
+            const isAway = isLive.value && await isAppAway();
+            if (isClosed.value || isAway) {
+                // Left during the calls above: the player would open over another page, or not at all.
                 await NativeVideo.removeAllListeners();
                 await deleteActiveEncodings();
+                if (!isClosed.value) router.back();
                 return;
             }
             debugLog(`[NativePlayer] calling NativeVideo.start: startPositionMs=${finalStartPositionMs} playMethod=${playMethod.value} subtitleTracks=${subtitleTracks.length} nextEpisodeId=${resolvedNextEpisodeId}`);

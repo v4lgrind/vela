@@ -10,7 +10,7 @@ export function createJellyfinLive(client: JellyfinClient): LivePort {
     channels: async () => {
       // Jellyfin builds a channel's sort name from its number.
       const page = await client.get<{ Items?: BaseItemDto[] }>('/LiveTv/Channels', {
-        userId: client.userId, addCurrentProgram: true, fields: ['Overview'], sortBy: ['SortName'], sortOrder: 'Ascending',
+        userId: client.userId, addCurrentProgram: true, sortBy: ['SortName'], sortOrder: 'Ascending',
       });
       return (page.Items ?? []).map(toMediaItem) as Channel[];
     },

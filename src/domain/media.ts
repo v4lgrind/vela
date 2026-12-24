@@ -66,6 +66,8 @@ export interface Credit {
 export interface ItemBase {
   id: ItemId;
   kind: ItemKind;
+  /** TV recording still under way (movie or episode): it has no end yet, and plays like a channel. */
+  isRecording?: boolean;
   title: string;
   sortTitle?: string;
   originalTitle?: string;
@@ -89,8 +91,6 @@ export interface ItemBase {
 
 export interface Movie extends ItemBase {
   kind: 'movie';
-  /** TV recording still under way: it has no end yet, and plays like a channel. */
-  isRecording?: boolean;
   versions: MediaVersion[];
   credits: Credit[];
 }
@@ -175,7 +175,6 @@ export interface Person extends ItemBase {
 export interface Program {
   id: string;
   title: string;
-  overview?: string;
   startAt: string;
   endAt: string;
 }

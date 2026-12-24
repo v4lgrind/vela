@@ -27,6 +27,7 @@ const releases: string[] = [];
 const start = vi.fn(async () => undefined);
 const negotiate = vi.fn();
 const streamInfo = vi.fn();
+const zap = vi.fn();
 const backend = {
   capabilities: { trickplay: true },
   catalog: { item: vi.fn(async () => ({ kind: 'channel' })) },
@@ -41,6 +42,7 @@ vi.mock('vue-router', () => ({ useRoute: () => ({ params: { id: 'c1' }, query: {
 
 import { useNativePlayer } from './useNativePlayer';
 import { usePlayerSession } from './usePlayerSession';
+import type { ChannelZapping } from './useChannelZapping';
 import type { SkipIntro } from './useSkipIntro';
 import { useStreamInfo } from './useStreamInfo';
 
@@ -50,8 +52,9 @@ function openPlayer() {
     const session = usePlayerSession(ref(null));
     session.item.value = { id: 'c1', kind: 'channel', title: 'Une HD' } as MediaItem;
     const streamInfo = useStreamInfo(session);
+    const zapping = { canZap: ref(true), zap } as unknown as ChannelZapping;
     const skipIntro = { introMs: ref(null), creditsStartMs: ref(null) } as unknown as SkipIntro;
-    return { scope, session, player: useNativePlayer(session, streamInfo, skipIntro) };
+    return { scope, session, player: useNativePlayer(session, streamInfo, skipIntro, zapping) };
   })!;
 }
 
@@ -99,6 +102,14 @@ describe('native player on a TV channel', () => {
     await player.initNativePlayer();
     expect(native.start).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Une HD', nextEpisodeId: '', isLive: true }));
     expect(backend.catalog.item).not.toHaveBeenCalled();
+  });
+
+  it('hands the change of channel over to the page', async () => {
+    await openPlayer().player.initNativePlayer();
+    expect(native.start).toHaveBeenLastCalledWith(expect.objectContaining({ canChangeChannel: true }));
+    await native.handlers.channelStep({ step: -1 });
+    expect(zap).toHaveBeenCalledWith(-1);
+    expect(native.handlers).toEqual({});
   });
 
   it('says why the server converts: at once, then with the details once it runs', async () => {

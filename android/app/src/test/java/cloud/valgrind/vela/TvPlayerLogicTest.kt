@@ -1,5 +1,6 @@
 package cloud.valgrind.vela
 
+import android.view.KeyEvent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -75,5 +76,17 @@ class TvPlayerLogicTest {
     fun `unknown duration never starts the next episode`() {
         assertNull(NextEpisodeCountdown(creditsStartMs = -1).secondsLeft(5_000, 0))
         assertNull(NextEpisodeCountdown(creditsStartMs = 0).secondsLeft(5_000, 0))
+    }
+
+    @Test
+    fun `channel keys work everywhere, the arrows on television only`() {
+        for (isTv in listOf(true, false)) {
+            assertEquals(1, channelStep(KeyEvent.KEYCODE_CHANNEL_UP, isTv))
+            assertEquals(-1, channelStep(KeyEvent.KEYCODE_PAGE_DOWN, isTv))
+            assertEquals(0, channelStep(KeyEvent.KEYCODE_DPAD_CENTER, isTv))
+        }
+        assertEquals(1, channelStep(KeyEvent.KEYCODE_DPAD_UP, true))
+        assertEquals(-1, channelStep(KeyEvent.KEYCODE_DPAD_DOWN, true))
+        assertEquals(0, channelStep(KeyEvent.KEYCODE_DPAD_UP, false))
     }
 }

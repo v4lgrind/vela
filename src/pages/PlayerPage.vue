@@ -20,13 +20,20 @@
                     @click="goBack" :aria-label="t('common.back')">
                     <ArrowLeft class="size-5" />
                 </button>
-                <span v-if="mediaTitle" class="text-white text-[0.95rem] font-medium truncate">{{ mediaTitle }}</span>
+                <span v-if="mediaTitle" class="min-w-0 flex-1 text-white text-[0.95rem] font-medium truncate">{{ isLoading && isLive ? '' : mediaTitle }}</span>
+                <template v-if="canZap && !isTv">
+                    <button v-for="{ step, label, icon } in channelButtons" :key="step"
+                        class="bg-black/40 text-white border-none cursor-pointer size-11 rounded-lg flex items-center justify-center transition-colors hover:bg-white/15 shrink-0"
+                        @click="zap(step)" :aria-label="label" :title="label">
+                        <component :is="icon" class="size-5" />
+                    </button>
+                </template>
             </div>
 
             <!-- Loading overlay -->
             <div v-if="isLoading" class="absolute inset-0 bg-black/90 flex flex-col items-center justify-center z-50">
                 <Loader2 class="size-15 animate-spin text-accent-purple" />
-                <p class="mt-5 text-white text-base font-medium">{{ t('common.loading') }}</p>
+                <p class="mt-5 px-6 text-center text-white font-medium" :class="isTv ? 'text-2xl' : 'text-base'">{{ isLive && mediaTitle ? mediaTitle : t('common.loading') }}</p>
             </div>
 
             <!-- Double-tap seek feedback (web player) -->
@@ -287,6 +294,7 @@ import { fromStartRequested } from '@/utils/detailView';
 import { offlineResumeSeconds } from '@/utils/watchProgress';
 import { NativeVideo } from '@/plugins/NativeVideoPlugin';
 import { usePlatform } from '@/composables/usePlatform';
+import { useChannelZapping } from '@/composables/player/useChannelZapping';
 import { usePlayerSession } from '@/composables/player/usePlayerSession';
 import { usePlayerControls } from '@/composables/player/usePlayerControls';
 import { useSkipIntro } from '@/composables/player/useSkipIntro';
@@ -301,7 +309,7 @@ import { buildMediaTitle } from '@/utils/mediaTitle';
 import { lockLandscape, unlockOrientation } from '@/utils/orientation';
 import { logger } from '@/utils/logger';
 import { isBurnInSubtitleStream, parseSavedBurnInSubtitleIndex } from '@/utils/subtitleTracks';
-import { ArrowLeft, Play, Pause, AudioLines, Captions, Gauge, Info, Maximize, Minimize, Loader2 } from 'lucide-vue-next';
+import { ArrowLeft, Play, Pause, AudioLines, Captions, Gauge, Info, Maximize, Minimize, Loader2, SkipBack, SkipForward } from 'lucide-vue-next';
 import PlayerBottomSheet from '@/components/PlayerBottomSheet.vue';
 import { Badge } from '@/components/ui/badge';
 
@@ -311,7 +319,7 @@ const router = useRouter();
 const audioPlayerStore = useAudioPlayerStore();
 const preferencesStore = usePreferencesStore();
 const offlineStore = useOfflineStore();
-const { isNative } = usePlatform();
+const { isNative, isTv } = usePlatform();
 
 const videoEl = ref<HTMLVideoElement | null>(null);
 
@@ -337,6 +345,13 @@ const {
     toggleAudioMenu, toggleSubtitleMenu, toggleQualityMenu,
 } = controls;
 
+const zapping = useChannelZapping(session);
+const { canZap, zap } = zapping;
+const channelButtons = computed(() => [
+    { step: -1, label: t('live.previous'), icon: SkipBack },
+    { step: 1, label: t('live.next'), icon: SkipForward },
+]);
+
 const skipIntroCtl = useSkipIntro(session, videoEl, isNative);
 const { showSkipIntroButton, skipIntro, fetchIntroTimestamps } = skipIntroCtl;
 
@@ -347,11 +362,11 @@ const webPlayer = useWebPlayer(session, controls, videoEl, isNative);
 const {
     activeTrackBlobUrl, activeTrackLang, activeTrackLabel, isFullscreen,
     onLoadStart, onCanPlay, onWaiting, onPlaying, onPause, onTimeUpdate, onLoadedMetadata, onEnded,
-    onFullscreenChange, togglePlayPause, seek, toggleFullscreen,
+    onFullscreenChange, togglePlayPause, seek, toggleFullscreen, leaveFullscreen,
     switchSubtitle, adjustSubtitleSize, switchAudio, switchQuality,
 } = webPlayer;
 
-const nativePlayer = useNativePlayer(session, streamInfo, skipIntroCtl);
+const nativePlayer = useNativePlayer(session, streamInfo, skipIntroCtl, zapping);
 const offlinePlayer = useOfflinePlayer(session, skipIntroCtl, videoEl, isNative);
 
 // ── Bottom-sheet item lists (shared PlayerBottomSheet component) ────────────────
@@ -501,13 +516,18 @@ onMounted(async () => {
         return;
     }
 
+    if (!await zapping.settle()) return;
+
     // Always fetch fresh details: a cached item may carry a stale resume point.
     const details = await session.backend?.catalog.item(itemId).catch((e) => {
         logger.warn('[Player] Failed to load item details:', e);
         return null;
     }) ?? null;
-    session.item.value = details;
-    mediaTitle.value = buildMediaTitle(details);
+    if (details) {
+        session.item.value = details;
+        mediaTitle.value = buildMediaTitle(details);
+    }
+    await zapping.loadChannels();
 
     // Prefer the position passed by the calling page (it has live data), then the server's.
     // `startTicks` remains for callers not migrated yet.
@@ -546,6 +566,7 @@ onMounted(async () => {
             preferredAudioIndex,
             activeBurnInSubtitleIndex.value ?? undefined,
         );
+        if (session.isClosed.value) return;
         document.addEventListener('fullscreenchange', onFullscreenChange);
         document.addEventListener('webkitfullscreenchange', onFullscreenChange);
         document.addEventListener('keydown', handleKeyDown);
@@ -555,7 +576,11 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
-    unlockOrientation();
+    // The next channel or episode keeps the screen as it is.
+    if (router.currentRoute.value.name !== 'Player') {
+        unlockOrientation();
+        leaveFullscreen();
+    }
     // Resume position / next-up changed: home refetches behind its snapshot.
     useHomeStore().markStale();
 

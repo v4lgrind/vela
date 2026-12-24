@@ -18,6 +18,7 @@ class NativeVideoPlugin : Plugin() {
 
     private var eventReceiver: BroadcastReceiver? = null
     private var isLive = false
+    private var openings = 0
 
     @PluginMethod
     fun start(call: PluginCall) {
@@ -58,6 +59,7 @@ class NativeVideoPlugin : Plugin() {
         val chaptersJson = call.getString("chaptersJson") ?: "[]"
 
         isLive = call.data.optBoolean("isLive", false)
+        NativePlayerActivity.wantedOpening = ++openings
         val intent = Intent(activity, NativePlayerActivity::class.java).apply {
             putExtra(NativePlayerActivity.EXTRA_URL, url)
             putExtra(NativePlayerActivity.EXTRA_HEADERS, headersJson)
@@ -65,6 +67,8 @@ class NativeVideoPlugin : Plugin() {
             putExtra(NativePlayerActivity.EXTRA_TITLE, title)
             putExtra(NativePlayerActivity.EXTRA_PLAY_METHOD, playMethod)
             putExtra(NativePlayerActivity.EXTRA_IS_LIVE, isLive)
+            putExtra(NativePlayerActivity.EXTRA_OPENING, NativePlayerActivity.wantedOpening)
+            putExtra(NativePlayerActivity.EXTRA_CAN_CHANGE_CHANNEL, call.data.optBoolean("canChangeChannel", false))
             putExtra(NativePlayerActivity.EXTRA_SUBTITLE_TRACKS, subtitleTracksJson)
             putExtra(NativePlayerActivity.EXTRA_BURN_IN_SUBTITLE_TRACKS, burnInSubtitleTracksJson)
             putExtra(
@@ -110,6 +114,7 @@ class NativeVideoPlugin : Plugin() {
 
     @PluginMethod
     fun stop(call: PluginCall) {
+        NativePlayerActivity.wantedOpening = 0
         sendCommand(NativePlayerActivity.CMD_STOP)
         call.resolve()
     }
@@ -573,6 +578,8 @@ class NativeVideoPlugin : Plugin() {
                         data.put("nextEpisodeId", intent.getStringExtra("nextEpisodeId") ?: "")
                         notifyListeners("nextEpisode", data)
                     }
+                    NativePlayerActivity.ACTION_CHANNEL_STEP ->
+                        notifyListeners("channelStep", JSObject().put("step", intent.getIntExtra("step", 1)))
                     NativePlayerActivity.ACTION_DEBUG_LOG -> {
                         val data = JSObject()
                         data.put("message", intent.getStringExtra("message") ?: "")
@@ -600,6 +607,7 @@ class NativeVideoPlugin : Plugin() {
             addAction(NativePlayerActivity.ACTION_AUDIO_SWITCH_JELLYFIN)
             addAction(NativePlayerActivity.ACTION_VIDEO_ERROR)
             addAction(NativePlayerActivity.ACTION_NEXT_EPISODE)
+            addAction(NativePlayerActivity.ACTION_CHANNEL_STEP)
             addAction(NativePlayerActivity.ACTION_DEBUG_LOG)
             addAction(NativePlayerActivity.ACTION_SUBTITLE_SIZE_CHANGED)
         }

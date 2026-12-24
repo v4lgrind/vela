@@ -19,6 +19,15 @@ const PLAY_METHOD_NAME: Record<PlayMethod, PlayMethodName> = {
     'direct-play': 'DirectPlay', 'direct-stream': 'DirectStream', transcode: 'Transcode',
 };
 const PROGRESS_INTERVAL_MS = 10_000;
+const TUNER_WAIT_MS = 10_000;
+
+/**
+ * Channels being opened or closed on the server. It may own a single tuner, so the next channel waits until
+ * the previous one is closed. Shared by all players: each channel is a new one.
+ */
+let tunerBusy: Promise<unknown> = Promise.resolve();
+const holdTuner = (until: Promise<unknown>) => { tunerBusy = Promise.allSettled([tunerBusy, until]); };
+const tunerFree = () => Promise.race([tunerBusy, new Promise((resolve) => setTimeout(resolve, TUNER_WAIT_MS))]);
 
 /** One negotiation, in the player's terms (seconds, numeric track indexes). */
 export interface NegotiateOptions {
@@ -147,8 +156,10 @@ export function usePlayerSession(videoEl: Ref<HTMLVideoElement | null>) {
 
     /** Kills the server transcode of the current plan (track switch, quality change, exit). */
     async function deleteActiveEncodings() {
+        const released = reporter?.release();
+        if (released && isLive.value) holdTuner(released);
         try {
-            await reporter?.release();
+            await released;
         } catch (e) {
             logger.warn('[deleteActiveEncodings] error:', e);
         }
@@ -175,6 +186,15 @@ export function usePlayerSession(videoEl: Ref<HTMLVideoElement | null>) {
     onScopeDispose(() => { isClosed.value = true; });
 
     async function negotiate(options: NegotiateOptions): Promise<PlaybackPlan> {
+        if (!isLive.value) return openStream(options);
+        await tunerFree();
+        if (isClosed.value) throw new Error('The player was closed before the stream opened');
+        const opening = openStream(options);
+        holdTuner(opening);
+        return opening;
+    }
+
+    async function openStream(options: NegotiateOptions): Promise<PlaybackPlan> {
         if (!backend) throw new Error('No signed-in server');
         const startMs = options.startSeconds && options.startSeconds > 0 ? Math.floor(options.startSeconds * 1000) : undefined;
         const request: PlaybackRequest = {

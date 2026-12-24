@@ -56,9 +56,45 @@ describe('player session on a TV channel', () => {
     const { scope, session } = openSession();
     session.item.value = channel;
     const opening = session.negotiate({ native: false });
+    await vi.waitFor(() => expect(negotiate).toHaveBeenCalled());
     scope.stop();
     answer(plan);
     await expect(opening).rejects.toThrow('closed');
     expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the next channel only once the previous one has given its tuner back', async () => {
+    let closed!: () => void;
+    const previous = openSession();
+    previous.session.item.value = channel;
+    previous.session.applyPlan(await previous.session.negotiate({ native: false }));
+    release.mockReturnValueOnce(new Promise((resolve) => { closed = () => resolve(undefined); }));
+    void previous.session.deleteActiveEncodings();
+
+    const next = openSession();
+    next.session.item.value = channel;
+    const opening = next.session.negotiate({ native: false });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(negotiate).toHaveBeenCalledTimes(1);
+    closed();
+    await opening;
+    expect(negotiate).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks for nothing when the player closes while it waits for the tuner', async () => {
+    let closed!: () => void;
+    const previous = openSession();
+    previous.session.item.value = channel;
+    previous.session.applyPlan(await previous.session.negotiate({ native: false }));
+    release.mockReturnValueOnce(new Promise((resolve) => { closed = () => resolve(undefined); }));
+    void previous.session.deleteActiveEncodings();
+
+    const skipped = openSession();
+    skipped.session.item.value = channel;
+    const opening = skipped.session.negotiate({ native: false });
+    skipped.scope.stop();
+    closed();
+    await expect(opening).rejects.toThrow('closed');
+    expect(negotiate).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,5 +1,7 @@
 package cloud.valgrind.vela
 
+import android.view.KeyEvent
+
 /** Remote control rules of the TV player that need no Android view. */
 
 /** Step of a held arrow at its [repeat]th key event, about 20 a second: 5 s, then a fraction of the video. */
@@ -42,4 +44,13 @@ class NextEpisodeCountdown(private val creditsStartMs: Long) {
     private companion object {
         const val COUNTDOWN_MS = 10_000L
     }
+}
+
+/** 1: next channel, -1: previous one, 0: the key has another use. */
+fun channelStep(keyCode: Int, isTv: Boolean): Int = when (keyCode) {
+    KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP -> 1
+    KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> -1
+    KeyEvent.KEYCODE_DPAD_UP -> if (isTv) 1 else 0
+    KeyEvent.KEYCODE_DPAD_DOWN -> if (isTv) -1 else 0
+    else -> 0
 }

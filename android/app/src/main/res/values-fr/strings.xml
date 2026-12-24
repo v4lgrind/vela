@@ -2,6 +2,9 @@
 <resources>
     <string name="player_stream_info">Infos du flux</string>
     <string name="player_live">● En direct</string>
+    <string name="player_live_change_channel">● En direct\u2003▲▼ Changer de chaîne</string>
+    <string name="player_previous_channel">Chaîne précédente</string>
+    <string name="player_next_channel">Chaîne suivante</string>
     <string name="player_close">Fermer</string>
     <string name="player_selected">Sélectionné</string>
     <string name="player_back">Retour</string>

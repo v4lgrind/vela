@@ -22,6 +22,21 @@
         android:layout_gravity="center"
         android:indeterminateTint="#2f9bff" />
 
+    <!-- Channel being opened: its picture takes seconds. -->
+    <TextView
+        android:id="@+id/tv_loading_channel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginHorizontal="48dp"
+        android:translationY="60dp"
+        android:ellipsize="end"
+        app:fontFamily="@font/outfit_medium"
+        android:maxLines="1"
+        android:textColor="#FFFFFF"
+        android:textSize="24sp"
+        android:visibility="gone" />
+
     <!-- Invisible, not gone: the seek preview needs the position of the bar before the first display. -->
     <FrameLayout
         android:id="@+id/controls_overlay"

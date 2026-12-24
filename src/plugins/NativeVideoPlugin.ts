@@ -23,6 +23,8 @@ export interface NativeVideoStartOptions {
     title?: string;
     /** A TV channel: no seek bar, closes when the app leaves the screen. */
     isLive?: boolean;
+    /** Buttons and keys for the next and previous channel, answered by `channelStep`. */
+    canChangeChannel?: boolean;
     playMethod?: 'DirectPlay' | 'DirectStream' | 'Transcode';
     subtitleTracks?: SubtitleTrack[];
     burnInSubtitleTracks?: BurnInSubtitleTrack[];
@@ -153,6 +155,8 @@ export interface NativeVideoPlugin {
     addListener(event: 'audioError', handler: (data: NativeVideoAudioErrorEvent) => void): Promise<PluginListenerHandle>;
     addListener(event: 'videoError', handler: (data: NativeVideoVideoErrorEvent) => void): Promise<PluginListenerHandle>;
     addListener(event: 'audioSwitchJellyfin', handler: (data: NativeVideoAudioSwitchJellyfinEvent) => void): Promise<PluginListenerHandle>;
+    /** The player closes: the next (1) or previous (-1) channel is to be opened. */
+    addListener(event: 'channelStep', handler: (data: { step: number }) => void): Promise<PluginListenerHandle>;
     addListener(event: 'nextEpisode', handler: (data: { nextEpisodeId: string }) => void): Promise<PluginListenerHandle>;
     addListener(event: 'debugLog', handler: (data: { message: string }) => void): Promise<PluginListenerHandle>;
     addListener(event: 'subtitleSizeChanged', handler: (data: { scale: number }) => void): Promise<PluginListenerHandle>;

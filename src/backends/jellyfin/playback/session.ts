@@ -62,7 +62,10 @@ export function createReporter(client: JellyfinClient, plan: PlaybackPlan, itemI
 
   async function release() {
     const stopped = Promise.race([stopping, new Promise((resolve) => setTimeout(resolve, RELEASE_TIMEOUT_MS))]);
-    await Promise.all([stopped, closeLiveStream(), stopEncoding()]);
+    const encodingStopped = stopEncoding();
+    // The server takes up to 5 s to stop the conversion of a channel, well after its tuner is free.
+    if (plan.liveStreamId) encodingStopped.catch(() => undefined);
+    await Promise.all([stopped, closeLiveStream(), plan.liveStreamId ? undefined : encodingStopped]);
   }
 
   async function stopEncoding() {

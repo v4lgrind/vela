@@ -12,6 +12,7 @@ import type { AudioStream, VideoStream } from '@/domain';
 import { canHardwareDecodeVideo, getDeviceCapabilities, toDeviceCapabilities } from '@/utils/codecDetection';
 import { toStreamMarkers } from './streamMarkers';
 import type { PlayerSession } from './usePlayerSession';
+import type { ChannelZapping } from './useChannelZapping';
 import type { StreamInfo } from './useStreamInfo';
 import type { SkipIntro } from './useSkipIntro';
 
@@ -31,6 +32,7 @@ export function useNativePlayer(
     session: PlayerSession,
     streamInfo: StreamInfo,
     skipIntro: SkipIntro,
+    zapping: ChannelZapping,
 ) {
     const {
         backend, itemId, nextEpisodeId, requestHeaders,
@@ -486,6 +488,12 @@ export function useNativePlayer(
                 router.replace({ name: 'Player', params: { id: data.nextEpisodeId } });
             });
 
+            await NativeVideo.addListener('channelStep', async (data) => {
+                isLoading.value = true;
+                await NativeVideo.removeAllListeners();
+                zapping.zap(data.step);
+            });
+
             await NativeVideo.addListener('subtitleSizeChanged', (data) => {
                 preferencesStore.subtitleSize = data.scale;
             });
@@ -507,6 +515,7 @@ export function useNativePlayer(
                 startPositionMs: finalStartPositionMs,
                 title: title || version.value?.name || '',
                 isLive: isLive.value,
+                canChangeChannel: zapping.canZap.value,
                 playMethod: playMethod.value,
                 subtitleTracks,
                 burnInSubtitleTracks,

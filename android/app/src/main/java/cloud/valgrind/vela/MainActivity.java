@@ -1,5 +1,6 @@
 package cloud.valgrind.vela;
 
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -43,6 +44,13 @@ public class MainActivity extends BridgeActivity {
             // returning from NativePlayerActivity and any orientation change.
             getWindow().getDecorView().postDelayed(this::injectSafeAreaInsets, 100);
         }
+    }
+
+    /** Turning the screen moves the camera cutout and the bars, without any change of focus. */
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        getWindow().getDecorView().postDelayed(this::injectSafeAreaInsets, 100);
     }
 
     private void injectSafeAreaInsets() {

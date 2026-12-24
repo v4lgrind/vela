@@ -921,9 +921,7 @@ class NativePlayerActivity : AppCompatActivity() {
                         playerView.visibility = View.VISIBLE
                         loadingSpinner.visibility = View.GONE
                         tvLoadingChannel?.visibility = View.GONE
-                        // Reveal the center play/pause only once the spinner is gone,
-                        // so the two never show at once (their centers differ because the
-                        // controls overlay is inset-padded for cutouts/system bars).
+                        // The play/pause button takes the place of the spinner.
                         btnPlayPause.visibility = View.VISIBLE
                         if (!tracksReported) {
                             tracksReported = true

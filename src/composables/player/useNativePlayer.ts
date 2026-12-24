@@ -83,7 +83,7 @@ export function useNativePlayer(
             debugLog(`[AudioCrash] restartWithAudio: removing listeners...`);
             await NativeVideo.removeAllListeners();
             debugLog(`[AudioCrash] restartWithAudio: stopping native player...`);
-            await NativeVideo.stop();
+            await NativeVideo.stop({ keepLandscape: true });
             debugLog(`[AudioCrash] restartWithAudio: deleting active encodings...`);
             await deleteActiveEncodings();
             debugLog(`[AudioCrash] restartWithAudio: calling initNativePlayer...`);
@@ -125,7 +125,7 @@ export function useNativePlayer(
             activeBurnInSubtitleIndex.value = subtitleStreamIndex;
             selectedSubtitleIndex.value = subtitleStreamIndex;
             await NativeVideo.removeAllListeners();
-            await NativeVideo.stop();
+            await NativeVideo.stop({ keepLandscape: true });
             await deleteActiveEncodings();
             await initNativePlayer(resumeSeconds, selectedAudioIndex.value ?? undefined, title);
         } catch (e) {
@@ -571,7 +571,7 @@ export function useNativePlayer(
                 resolveStopPos((data.positionMs + nativeResumeOffsetMs.value) / 1000);
             });
 
-            await NativeVideo.stop();
+            await NativeVideo.stop({ keepLandscape: true });
 
             // Wait up to 2 s for the stopped event; fall back to last known position.
             const resumeSeconds = await Promise.race([

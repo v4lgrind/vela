@@ -14,9 +14,32 @@ const MIN_TRICKPLAY_WIDTH = 300;
 /** Jellyfin's -1 means subtitles off. */
 const subtitleIndex = (id: string | null | undefined) => (id === undefined ? undefined : id === null ? -1 : Number(id));
 
+async function withTimeout(send: (signal: AbortSignal) => Promise<void>): Promise<void> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), RELEASE_TIMEOUT_MS);
+  try {
+    await send(controller.signal);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Sessions/Playing reporting and transcode release for one playback. */
 export function createReporter(client: JellyfinClient, plan: PlaybackPlan, itemId: string): PlaybackReporter {
+  // Jellyfin counts one viewer less at each close, by a stop report or by /LiveStreams/Close:
+  // closing twice could cut off somebody else watching the same channel.
+  let openLiveStream = plan.liveStreamId;
+  let isStarted = false;
+  /** The stop report under way: it is what frees the tuner, so a restart must not overtake it. */
+  let stopping: Promise<unknown> = Promise.resolve();
+  function takeLiveStream() {
+    const id = openLiveStream;
+    openLiveStream = undefined;
+    return id;
+  }
+
   const payload = (progress: PlaybackProgress) => ({
+    LiveStreamId: openLiveStream,
     ItemId: itemId,
     SessionId: plan.sessionId,
     MediaSourceId: plan.version.id || itemId,
@@ -31,23 +54,38 @@ export function createReporter(client: JellyfinClient, plan: PlaybackPlan, itemI
   });
   const post = (path: string, body: object) => client.send('POST', `/Sessions/Playing${path}`, {}, body);
 
+  async function closeLiveStream() {
+    const liveStreamId = takeLiveStream();
+    if (!liveStreamId) return;
+    await withTimeout((signal) => client.send('POST', '/LiveStreams/Close', { liveStreamId }, undefined, { signal, keepalive: true }));
+  }
+
   async function release() {
+    const stopped = Promise.race([stopping, new Promise((resolve) => setTimeout(resolve, RELEASE_TIMEOUT_MS))]);
+    await Promise.all([stopped, closeLiveStream(), stopEncoding()]);
+  }
+
+  async function stopEncoding() {
     if (!plan.sessionId) return;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), RELEASE_TIMEOUT_MS);
-    try {
-      await client.send('DELETE', '/Videos/ActiveEncodings', {
-        deviceId: client.connection.deviceId, playSessionId: plan.sessionId,
-      }, undefined, { signal: controller.signal, keepalive: true });
-    } finally {
-      clearTimeout(timer);
-    }
+    await withTimeout((signal) => client.send('DELETE', '/Videos/ActiveEncodings', {
+      deviceId: client.connection.deviceId, playSessionId: plan.sessionId,
+    }, undefined, { signal, keepalive: true }));
   }
 
   return {
-    start: (progress) => post('', { ...payload(progress), CanSeek: true }),
+    start: async (progress) => {
+      await post('', { ...payload(progress), CanSeek: true });
+      isStarted = true;
+    },
     progress: (progress) => post('/Progress', payload(progress)),
-    stop: (progress) => client.send('POST', '/Sessions/Playing/Stopped', {}, payload(progress), { keepalive: true }),
+    // The server ignores the live stream of a stop report whose start it never got: release() closes it then.
+    stop: (progress) => {
+      const sent = client.send('POST', '/Sessions/Playing/Stopped', {}, {
+        ...payload(progress), LiveStreamId: isStarted ? takeLiveStream() : undefined,
+      }, { keepalive: true });
+      stopping = sent.catch(() => undefined);
+      return sent;
+    },
     release,
   };
 }

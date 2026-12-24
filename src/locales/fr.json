@@ -448,7 +448,13 @@
     "original": "Télécharger l'original (peut ne pas se lire)",
     "unknown": "Inconnue"
   },
+  "live": {
+    "empty": "Aucune chaîne sur ce serveur",
+    "loadError": "Impossible de charger les chaînes",
+    "until": "jusqu'à {time}"
+  },
   "player": {
+    "live": "En direct",
     "playPause": "Lecture/Pause",
     "position": "Position de lecture",
     "audioTrack": "Piste audio",

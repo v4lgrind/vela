@@ -164,3 +164,15 @@ describe('Jellyfin image URLs and ranges', () => {
     expect(videoRange({})).toBe('unknown');
   });
 });
+
+describe('Jellyfin → domain: live TV', () => {
+  it('recognises the live TV view', () => {
+    expect(toLibrary({ Id: 'tv', Name: 'Live TV', CollectionType: 'livetv' }).kind).toBe('livetv');
+  });
+
+  it('keeps a recording in progress a movie or an episode', () => {
+    expect(toMediaItem({ Id: 'r', Name: 'Le journal', Type: 'Recording' })).toMatchObject({ kind: 'movie', isRecording: true });
+    expect(toMediaItem({ Id: 'e', Name: 'E8', Type: 'Recording', SeriesId: 's', IndexNumber: 8 })).toMatchObject({ kind: 'episode', isRecording: true, episodeNumber: 8 });
+    expect(toMediaItem({ Id: 'm', Name: 'Film', Type: 'Movie' }).isRecording).toBeUndefined();
+  });
+});

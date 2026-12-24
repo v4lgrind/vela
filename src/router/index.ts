@@ -39,7 +39,7 @@ const routes = [
     path: "/libraryItem/:name/:id",
     name: "libraryItem",
     meta: { requiresAuth: true },
-    component: () => import("@/pages/LibraryItemsPage.vue"),
+    component: () => import("@/pages/LibraryPage.vue"),
   },
   {
     path: "/item/:id",

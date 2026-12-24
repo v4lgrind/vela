@@ -48,7 +48,7 @@ export function useWebPlayer(
     isNative: boolean,
 ) {
     const {
-        itemId, requestHeaders, plan,
+        itemId, requestHeaders, plan, isLive,
         isLoading, isPlaying, currentTime, duration, progressPct, error,
         hlsUrl, playMethod,
         audioList, selectedAudioIndex, subtitleList, selectedSubtitleIndex,
@@ -112,7 +112,7 @@ export function useWebPlayer(
 
     function seek(time: number) {
         const video = videoEl.value;
-        if (!video || !Number.isFinite(duration.value) || duration.value <= 0) return;
+        if (!video || isLive.value || !Number.isFinite(duration.value) || duration.value <= 0) return;
         video.currentTime = Math.max(0, Math.min(duration.value, time));
         currentTime.value = video.currentTime;
         progressPct.value = (currentTime.value / duration.value) * 100;
@@ -121,7 +121,7 @@ export function useWebPlayer(
 
     function doubleTapSeek(deltaSec: number) {
         const video = videoEl.value;
-        if (!video) return;
+        if (!video || isLive.value) return;
         video.currentTime = Math.max(0, Math.min(video.duration || Infinity, video.currentTime + deltaSec));
         if (!isOfflinePlayback.value) reportPlaybackProgress();
         controls.showSeekFeedback(deltaSec);
@@ -270,7 +270,8 @@ export function useWebPlayer(
                 // Jellyfin always serves the full VOD stream starting from t=0.
                 // Seek to the resume/switch position here so HLS.js loads the
                 // correct segment directly instead of starting from the beginning.
-                if (startSeconds && startSeconds > 0) video.currentTime = startSeconds;
+                // A channel starts near its live edge, where HLS.js puts it.
+                if (startSeconds && startSeconds > 0 && !isLive.value) video.currentTime = startSeconds;
                 video.play().catch(() => { });
                 startProgressReporting();
                 applySubtitleTracks();

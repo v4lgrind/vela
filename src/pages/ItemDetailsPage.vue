@@ -18,7 +18,7 @@
                                 <ChevronLeft class="size-5" />
                             </button>
                             <div class="flex gap-2">
-                                <button v-if="isPlayable(item) && castState !== 'NO_DEVICES_AVAILABLE'" @click="castItem"
+                                <button v-if="isPlayable(item) && !item?.isRecording && castState !== 'NO_DEVICES_AVAILABLE'" @click="castItem"
                                     :aria-label="castState === 'CONNECTED' ? t('detail.casting') : t('detail.castToTv')"
                                     class="size-11 rounded-full backdrop-blur-md flex items-center justify-center active:scale-95 transition cursor-pointer"
                                     :class="castState === 'CONNECTED' ? 'bg-accent-purple text-accent-ink' : 'bg-black/35 text-white'">
@@ -1273,7 +1273,7 @@ const fileSizeHuman = computed(() => formatBytes(firstSource.value?.sizeBytes));
 const DOWNLOADABLE_KINDS = new Set<MediaItem['kind']>(['movie', 'episode', 'track', 'album']);
 
 function canDownload(media: MediaItem | null): boolean {
-    return !!media && DOWNLOADABLE_KINDS.has(media.kind) && (session.backend?.capabilities.downloads ?? false);
+    return !!media && !media.isRecording && DOWNLOADABLE_KINDS.has(media.kind) && (session.backend?.capabilities.downloads ?? false);
 }
 
 // A server can't serve an album as one file: an album download is its tracks.

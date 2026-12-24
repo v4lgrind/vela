@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.media.MediaCodecInfo.CodecProfileLevel
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -16,6 +17,7 @@ import com.getcapacitor.annotation.CapacitorPlugin
 class NativeVideoPlugin : Plugin() {
 
     private var eventReceiver: BroadcastReceiver? = null
+    private var isLive = false
 
     @PluginMethod
     fun start(call: PluginCall) {
@@ -55,12 +57,14 @@ class NativeVideoPlugin : Plugin() {
         val nextEpisodeId = call.getString("nextEpisodeId") ?: ""
         val chaptersJson = call.getString("chaptersJson") ?: "[]"
 
+        isLive = call.data.optBoolean("isLive", false)
         val intent = Intent(activity, NativePlayerActivity::class.java).apply {
             putExtra(NativePlayerActivity.EXTRA_URL, url)
             putExtra(NativePlayerActivity.EXTRA_HEADERS, headersJson)
             putExtra(NativePlayerActivity.EXTRA_START_MS, startPositionMs)
             putExtra(NativePlayerActivity.EXTRA_TITLE, title)
             putExtra(NativePlayerActivity.EXTRA_PLAY_METHOD, playMethod)
+            putExtra(NativePlayerActivity.EXTRA_IS_LIVE, isLive)
             putExtra(NativePlayerActivity.EXTRA_SUBTITLE_TRACKS, subtitleTracksJson)
             putExtra(NativePlayerActivity.EXTRA_BURN_IN_SUBTITLE_TRACKS, burnInSubtitleTracksJson)
             putExtra(
@@ -84,7 +88,24 @@ class NativeVideoPlugin : Plugin() {
             putExtra(NativePlayerActivity.EXTRA_AUTOPLAY_NEXT, call.data.optBoolean("autoplayNext", true))
         }
         activity.startActivity(intent)
+        if (!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) closeUnopenedChannel()
         call.resolve()
+    }
+
+    override fun handleOnStop() {
+        super.handleOnStop()
+        closeUnopenedChannel()
+    }
+
+    /**
+     * Android refuses to open the player when the app has just been left. Nothing else would then
+     * tell the page, and the server would keep the channel's tuner.
+     */
+    private fun closeUnopenedChannel() {
+        if (!isLive || NativePlayerActivity.openCount > 0) return
+        isLive = false
+        notifyListeners("stopped", JSObject().apply { put("positionMs", 0L); put("durationMs", 0L) })
+        unregisterEventReceiver()
     }
 
     @PluginMethod

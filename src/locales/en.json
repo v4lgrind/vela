@@ -448,7 +448,13 @@
     "original": "Download original (may not play)",
     "unknown": "Unknown"
   },
+  "live": {
+    "empty": "No channels on this server",
+    "loadError": "Could not load the channels",
+    "until": "until {time}"
+  },
   "player": {
+    "live": "Live",
     "playPause": "Play/Pause",
     "position": "Playback position",
     "audioTrack": "Audio track",

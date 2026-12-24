@@ -6,7 +6,7 @@ import type { DeviceCapabilities, ExternalSubtitle, PlayMethod, PlaybackPlan, Pl
 import type { JellyfinClient } from '../client';
 import { msToTicks, toMediaVersion } from '../mappers';
 
-import { deviceProfile, nativeAndroidDeviceProfile, withAacTranscodeAudio, withDeviceAudioCodecs } from './profiles';
+import { deviceProfile, nativeAndroidDeviceProfile, withAacTranscodeAudio, withDeviceAudioCodecs, withDeviceVideoCodecs } from './profiles';
 import { buildPlaybackUrl, withMaxVideoSize, withPlaybackApiKey, withoutPlaybackApiKey } from './urls';
 
 /** Caps used when a native request arrives without capabilities (they could not be read). */
@@ -27,9 +27,11 @@ function legacyTerms(request: PlaybackRequest) {
   const isNative = request.target === 'native';
   return {
     isNative,
-    startTimeTicks: request.startMs === undefined ? undefined : msToTicks(request.startMs),
-    audioStreamIndex: request.audioStreamId === undefined ? undefined : Number(request.audioStreamId),
-    subtitleStreamIndex: request.subtitle?.mode === 'burn-in' ? Number(request.subtitle.streamId) : undefined,
+    isLive: request.isLive === true,
+    startTimeTicks: request.isLive || request.startMs === undefined ? undefined : msToTicks(request.startMs),
+    // Jellyfin numbers every stream of a channel -1: no track can be asked for.
+    audioStreamIndex: request.isLive || request.audioStreamId === undefined ? undefined : Number(request.audioStreamId),
+    subtitleStreamIndex: !request.isLive && request.subtitle?.mode === 'burn-in' ? Number(request.subtitle.streamId) : undefined,
     forceTranscode: !request.constraints.allowDirectPlay,
     transcodeAudio: !request.constraints.allowAudioCopy,
     stripHevc: request.constraints.excludeVideoCodecs.includes('hevc'),
@@ -42,6 +44,11 @@ type Terms = ReturnType<typeof legacyTerms>;
 
 const removeHevc = (csv: string) => csv.split(',').filter((c) => c !== 'hevc' && c !== 'h265').join(',');
 
+function nativeBase(device: DeviceCapabilities, isLive: boolean) {
+  const profile = withDeviceAudioCodecs(nativeAndroidDeviceProfile.DeviceProfile, device);
+  return { ...nativeAndroidDeviceProfile, DeviceProfile: isLive ? withDeviceVideoCodecs(profile, device) : profile };
+}
+
 /**
  * The DeviceProfile edits that express the player's fallbacks:
  * - stripHevc (video decode failure): no HEVC transcode target;
@@ -49,9 +56,7 @@ const removeHevc = (csv: string) => csv.split(',').filter((c) => c !== 'hevc' &&
  * - forced transcode / quality cap / burn-in: no DirectPlay profiles, capped bitrate.
  */
 function deviceProfileFor(terms: Terms, bitrateCap: number, shouldForce: boolean) {
-  const base = terms.device
-    ? { ...nativeAndroidDeviceProfile, DeviceProfile: withDeviceAudioCodecs(nativeAndroidDeviceProfile.DeviceProfile, terms.device) }
-    : deviceProfile;
+  const base = terms.device ? nativeBase(terms.device, terms.isLive) : deviceProfile;
   const patched = terms.stripHevc
     ? {
       ...base.DeviceProfile,
@@ -86,7 +91,8 @@ function requestFor(terms: Terms, itemId: string) {
     ...(terms.transcodeAudio ? { AllowAudioStreamCopy: false } : {}),
     ...(shouldBurnSubtitle ? { AllowSubtitleStreamCopy: false, AlwaysBurnInSubtitleWhenTranscoding: true } : {}),
     DeviceProfile: profile,
-    MediaSourceId: itemId,
+    // A channel's source has its own id: sending the item's finds no source.
+    ...(terms.isLive ? {} : { MediaSourceId: itemId }),
     ...(terms.startTimeTicks !== undefined ? { StartTimeTicks: terms.startTimeTicks } : {}),
     ...(terms.audioStreamIndex !== undefined ? { AudioStreamIndex: terms.audioStreamIndex } : {}),
     ...(terms.subtitleStreamIndex !== undefined ? { SubtitleStreamIndex: terms.subtitleStreamIndex } : {}),
@@ -177,6 +183,7 @@ export async function negotiate(client: JellyfinClient, request: PlaybackRequest
     TranscodingUrl: source.TranscodingUrl ?? undefined,
   }, {
     serverUrl: client.serverUrl, itemId: request.itemId, accessToken: client.token, isNative: terms.isNative, playSessionId: sessionId,
+    liveStreamId: source.LiveStreamId ?? undefined,
   });
   const method = resolved?.method ?? METHOD[legacyMethod];
   const url = resolved?.url ?? legacyUrl;
@@ -191,6 +198,7 @@ export async function negotiate(client: JellyfinClient, request: PlaybackRequest
     startOffsetMs: startsAtResume ? Math.floor(request.startMs ?? 0) : 0,
     externalSubtitles: externalSubtitles(source, client.serverUrl, request.itemId),
     sessionId,
+    liveStreamId: source.LiveStreamId ?? undefined,
     transcodeReasons: transcodeReasons(source.TranscodingUrl),
   };
 }

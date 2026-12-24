@@ -35,11 +35,11 @@ export function useNativePlayer(
     const {
         backend, itemId, nextEpisodeId, requestHeaders,
         isLoading, isPlaying, currentTime, duration, progressPct, error,
-        version, hlsUrl, playMethod,
+        version, hlsUrl, playMethod, isLive,
         audioList, selectedAudioIndex, subtitleList, selectedSubtitleIndex,
         activeBurnInSubtitleIndex,
         selectedBitrate, availablePresets, nativeResumeOffsetMs,
-        isSwitching, restartInProgress,
+        isSwitching, restartInProgress, isClosed,
         reportPlaybackStart, reportPlaybackProgress, reportPlaybackStopped,
         deleteActiveEncodings, negotiate, applyPlan,
         parseAudioStreams, parseSubtitleStreams,
@@ -57,6 +57,7 @@ export function useNativePlayer(
     let activeNativeTranscodeAudio = false;
     let activeNativeForceTranscodeVideo = false;
     let activeNativeStripHevc = false;
+    let activeNativeTitle: string | undefined;
     let activeNativeChapters: Array<{ name: string; startMs: number }> | undefined;
     // Jellyfin audio stream requested for the current session; in DirectPlay
     // the matching ExoPlayer group is selected once tracks are known.
@@ -140,7 +141,7 @@ export function useNativePlayer(
 
     /** Seek-bar thumbnails in the native player's JSON shape: tile sheets (Jellyfin) or one BIF file (Plex). */
     async function buildTrickplayJson(): Promise<string | undefined> {
-        if (!backend?.capabilities.trickplay || !version.value) return undefined;
+        if (!backend?.capabilities.trickplay || !version.value || isLive.value) return undefined;
         try {
             const sheets = await backend.playback.trickplay(itemId, version.value.id);
             if (sheets?.format === 'bif') return JSON.stringify({ format: 'bif', url: sheets.url });
@@ -162,7 +163,7 @@ export function useNativePlayer(
     async function initNativePlayer(
         resumeSeconds?: number,
         preferredAudioIndex?: number,
-        title?: string,
+        title = activeNativeTitle,
         transcodeAudio = activeNativeTranscodeAudio,
         forceTranscodeVideo = activeNativeForceTranscodeVideo,
         chapters = activeNativeChapters,
@@ -170,11 +171,14 @@ export function useNativePlayer(
         subtitleStreamIndex: number | undefined = activeBurnInSubtitleIndex.value ?? undefined,
     ) {
         isLoading.value = true;
+        // Restarts pass the position of the player: a channel always restarts live.
+        if (isLive.value) resumeSeconds = undefined;
         requestedJellyfinAudioIndex = preferredAudioIndex;
         activeNativeTranscodeAudio = transcodeAudio;
         activeNativeForceTranscodeVideo = forceTranscodeVideo;
         activeNativeChapters = chapters;
         activeNativeStripHevc = stripHevc;
+        activeNativeTitle = title;
 
         try {
             const [nextPlan, resolvedNextEpisodeId] = await Promise.all([
@@ -182,7 +186,7 @@ export function useNativePlayer(
                     native: true, startSeconds: resumeSeconds, audioIndex: preferredAudioIndex,
                     forceTranscode: forceTranscodeVideo, transcodeAudio, stripHevc, burnInSubtitleIndex: subtitleStreamIndex,
                 }),
-                nextEpisodeId ? Promise.resolve(nextEpisodeId) : fetchNextEpisodeForItem(itemId),
+                isLive.value ? '' : nextEpisodeId || fetchNextEpisodeForItem(itemId),
             ]);
             applyPlan(nextPlan);
             parseAudioStreams(nextPlan.version, preferredAudioIndex);
@@ -302,6 +306,7 @@ export function useNativePlayer(
                 if (data.reason === 'dolby_vision_unsupported' || data.reason === 'video_codec_unsupported') {
                     debugLog('[VideoFallback] Restarting with video transcoding (stripHevc=true)...');
                     await NativeVideo.removeAllListeners();
+                    await deleteActiveEncodings();
                     const resumeSec = data.positionMs / 1000;
                     // forceTranscodeVideo + stripHevc: forces re-encode and removes HEVC
                     // from TranscodingProfiles so Jellyfin picks H.264 instead
@@ -314,6 +319,7 @@ export function useNativePlayer(
 
             await NativeVideo.addListener('tracksReady', async (data) => {
                 isLoading.value = false; // stream is ready — hide spinner now
+                if (playMethod.value !== 'DirectPlay') void refreshStreamInfo();
                 try {
                     const parsed = JSON.parse(data.tracks);
                     const nativeAudio: any[] = parsed.audioTracks ?? [];
@@ -484,12 +490,23 @@ export function useNativePlayer(
                 preferencesStore.subtitleSize = data.scale;
             });
 
+            const trickplayJson = await buildTrickplayJson();
+            // The native player is translucent: the page only hides when the app is left.
+            const isAway = isLive.value && document.visibilityState === 'hidden';
+            if (isClosed.value || isAway) {
+                // Left during the calls above: the player would open over another page, or not at all.
+                await NativeVideo.removeAllListeners();
+                await deleteActiveEncodings();
+                if (!isClosed.value) router.back();
+                return;
+            }
             debugLog(`[NativePlayer] calling NativeVideo.start: startPositionMs=${finalStartPositionMs} playMethod=${playMethod.value} subtitleTracks=${subtitleTracks.length} nextEpisodeId=${resolvedNextEpisodeId}`);
             await NativeVideo.start({
                 url: hlsUrl.value,
                 headers: requestHeaders.value,
                 startPositionMs: finalStartPositionMs,
                 title: title || version.value?.name || '',
+                isLive: isLive.value,
                 playMethod: playMethod.value,
                 subtitleTracks,
                 burnInSubtitleTracks,
@@ -508,7 +525,7 @@ export function useNativePlayer(
                 autoplayNext: preferencesStore.autoplayNextEpisode,
                 chaptersJson: chapters?.length ? JSON.stringify(chapters) : undefined,
                 ...toStreamMarkers(skipIntro.introMs.value, skipIntro.creditsStartMs.value, finalResumeOffsetMs),
-                trickplayJson: await buildTrickplayJson(),
+                trickplayJson,
             });
 
             // Don't clear isLoading here — keep the spinner until tracksReady fires,
@@ -518,6 +535,12 @@ export function useNativePlayer(
             error.value = i18n.global.t('player.errors.nativeInitFailed');
             isLoading.value = false;
         }
+    }
+
+    /** The server only knows what it converts once the stream runs: the player started without it. */
+    async function refreshStreamInfo() {
+        await streamInfo.fetchTranscodingInfo();
+        await NativeVideo.updateStreamInfo({ streamInfo: streamInfo.buildStreamInfoJson() });
     }
 
     async function switchQualityNative(bitrate: number) {
@@ -556,9 +579,7 @@ export function useNativePlayer(
             // Re-init native player with the new bitrate
             await initNativePlayer(resumeSeconds, selectedAudioIndex.value ?? undefined);
 
-            // Push updated stream info & presets to native after the switch
-            await streamInfo.fetchTranscodingInfo();
-            await NativeVideo.updateStreamInfo({ streamInfo: streamInfo.buildStreamInfoJson() });
+            // Push updated presets to native after the switch
             await NativeVideo.updateQualityPresets({
                 presets: JSON.stringify(availablePresets.value.map(p => ({ bitrate: p.bitrate, label: p.label }))),
                 selectedBitrate: selectedBitrate.value,

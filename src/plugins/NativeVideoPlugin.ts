@@ -21,6 +21,8 @@ export interface NativeVideoStartOptions {
     headers: Record<string, string>;
     startPositionMs?: number;
     title?: string;
+    /** A TV channel: no seek bar, closes when the app leaves the screen. */
+    isLive?: boolean;
     playMethod?: 'DirectPlay' | 'DirectStream' | 'Transcode';
     subtitleTracks?: SubtitleTrack[];
     burnInSubtitleTracks?: BurnInSubtitleTrack[];

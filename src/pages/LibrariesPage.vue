@@ -38,7 +38,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Download, Film, Folder, Music, Tv } from 'lucide-vue-next';
+import { Download, Film, Folder, Music, RadioTower, Tv } from 'lucide-vue-next';
 import type { Library, LibraryKind } from '@/domain';
 import LazyImg from '@/components/LazyImg.vue';
 import { AppPage, EmptyState, PageHeader } from '@/components/layout';
@@ -71,6 +71,7 @@ const ICONS: Record<LibraryKind, typeof Film> = {
   movies: Film,
   shows: Tv,
   music: Music,
+  livetv: RadioTower,
   mixed: Folder,
   other: Folder,
 };

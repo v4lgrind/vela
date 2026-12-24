@@ -12,6 +12,7 @@ const LIBRARY_KIND_BY_COLLECTION: Record<string, LibraryKind> = {
   movies: 'movies',
   tvshows: 'shows',
   music: 'music',
+  livetv: 'livetv',
   mixed: 'mixed',
 };
 

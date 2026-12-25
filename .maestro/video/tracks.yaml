@@ -16,7 +16,7 @@ name: Choix de la piste audio et des sous-titres dans le lecteur natif
     env:
       EXPECT_ITEM: "E2E Movie"
 # Libellé « fr (1ch) » en lecture directe, « FRA (mono) » en conversion par le
-# serveur (émulateur Android 17 : aucun décodeur vidéo matériel).
+# serveur (émulateur sans décodeur vidéo matériel, ex. image API 37.2).
 # La piste par défaut est la française : on passe à l'anglaise. Lecture en
 # pause pendant les choix (sinon le film avance beaucoup pendant les taps).
 - pressKey: "Remote Media Play Pause"

@@ -67,10 +67,10 @@ l'appareil en ligne, en en-US (langue de l'app comprise) et avec l'accès au ser
 | tv | interface Android TV à la télécommande, sur un émulateur TV (image `android-tv`, API 36) | ~2 min |
 | tablet | lecteur vidéo natif sur une tablette (`pixel_tablet`) : lecture, reprise | |
 
-En CI, les shards 1, 2, 3 et tablet passent chacun sous Android 16 (API 36) et Android 17 (API 37.2) ; tv sous Android 16
+En CI, les shards 1, 2, 3 et tablet passent chacun sous Android 16 (API 36) et Android 17 (API 37.0) ; tv sous Android 16
 seulement (pas d'image `android-tv` en API 37).
-L'image API 37.2 n'a aucun décodeur vidéo matériel : Vela y demande toujours une conversion au serveur. La lecture
-directe n'est donc testée que sous Android 16.
+Ne pas passer à l'image API 37.2 : elle n'a aucun décodeur vidéo matériel, Vela y demande toujours une conversion au
+serveur et la lecture directe n'est plus testée.
 
 ## Tests des scripts
 

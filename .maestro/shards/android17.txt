@@ -1,0 +1,5 @@
+# Shard android17 : lecteurs natifs sur un téléphone Android 17, dont le système
+# refuse des appels qu'Android 16 accepte (crash du lecteur vidéo de la 1.9.0).
+video/play-movie.yaml
+video/resume.yaml
+music/background.yaml

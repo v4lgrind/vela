@@ -17,5 +17,8 @@
 - Homelab emulators (API 36), direct play of a film: TV detected with the TV player, phone detected with the touch player.
 - Confirmed fixed by the user on the Pixel 10 (local build 1090006).
 
-## Next
-- Release 1.9.1 (1.9.0 and the nightlies up to 3d6f521 have the bug).
+## Then
+- Released in 1.9.1 (2026-12-25).
+- Reproduced on Android 17 emulators (API 37.0 and 37.2): 1.9.0 crashes, the fix plays. API 36 and 36.1 never crash.
+- New E2E shard `android17` (API 37.2): video and background music on every Android build. No `android-tv` image exists
+  for API 37, so the TV shard stays on API 36.

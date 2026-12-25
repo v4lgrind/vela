@@ -66,6 +66,7 @@ l'appareil en ligne, en en-US (langue de l'app comprise) et avec l'accès au ser
 | 3 | musique, téléchargement, hors ligne, serveur injoignable, pochettes sans réponse | ~20 min |
 | tv | interface Android TV à la télécommande, sur un émulateur TV (image `android-tv`, API 36) | ~2 min |
 | tablet | lecteur vidéo natif sur une tablette (`pixel_tablet`) : lecture, reprise | |
+| android17 | lecteurs vidéo et audio natifs sur un téléphone Android 17 (API 37.2 ; les autres shards sont en API 36) | |
 
 ## Tests des scripts
 

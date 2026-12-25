@@ -2,7 +2,7 @@ name: Android E2E (Maestro)
 
 # Workflow réutilisable : installe l'APK donné sur un émulateur Android et
 # joue les parcours Maestro (.maestro/) contre un Jellyfin de test, répartis
-# sur 3 téléphones, une tablette et un téléviseur émulés en parallèle. Appelé par android-build.yml et release.yml
+# sur 4 téléphones, une tablette et un téléviseur émulés en parallèle. Appelé par android-build.yml et release.yml
 # avant toute publication. N'utilise aucun secret (PR de forks comprises).
 #
 # Lancer en local : docs/testing-android-e2e.md
@@ -25,7 +25,6 @@ env:
   MAESTRO_VERSION: 2.13.0
   # Dernière stable sur Docker Hub (majeure épinglée).
   JF_IMAGE: jellyfin/jellyfin:12
-  API_LEVEL: 36
   MAESTRO_CLI_NO_ANALYTICS: "1"
   MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true"
 
@@ -38,13 +37,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Profil et image de l'émulateur : téléphone, téléviseur, puis tablette.
+        # Profil et image de l'émulateur : téléphone, téléviseur, tablette, puis
+        # téléphone sous Android 17 (pas d'image android-tv pour cette version).
         include:
           - { shard: 1, target: google_apis, profile: pixel_6 }
           - { shard: 2, target: google_apis, profile: pixel_6 }
           - { shard: 3, target: google_apis, profile: pixel_6 }
           - { shard: tv, target: android-tv, profile: tv_1080p }
           - { shard: tablet, target: google_apis, profile: pixel_tablet }
+          - { shard: android17, target: google_apis, profile: pixel_6, api: '37.2' }
+    env:
+      API_LEVEL: ${{ matrix.api || '36' }}
 
     steps:
       - uses: actions/checkout@v4

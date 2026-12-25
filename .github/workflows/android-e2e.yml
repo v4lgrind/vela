@@ -2,7 +2,7 @@ name: Android E2E (Maestro)
 
 # Workflow réutilisable : installe l'APK donné sur un émulateur Android et
 # joue les parcours Maestro (.maestro/) contre un Jellyfin de test, répartis
-# sur 3 téléphones, une tablette et un téléviseur émulés en parallèle. Appelé par android-build.yml et release.yml
+# sur des téléphones, tablettes (Android 16 et 17) et un téléviseur émulés en parallèle. Appelé par android-build.yml et release.yml
 # avant toute publication. N'utilise aucun secret (PR de forks comprises).
 #
 # Lancer en local : docs/testing-android-e2e.md
@@ -25,26 +25,30 @@ env:
   MAESTRO_VERSION: 2.13.0
   # Dernière stable sur Docker Hub (majeure épinglée).
   JF_IMAGE: jellyfin/jellyfin:12
-  API_LEVEL: 36
   MAESTRO_CLI_NO_ANALYTICS: "1"
   MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true"
 
 jobs:
   e2e:
-    name: e2e (shard ${{ matrix.shard }})
+    name: e2e (shard ${{ matrix.shard }}, API ${{ matrix.api }})
     runs-on: ubuntu-latest
     # Un shard dure ~18 min ; sa relance éventuelle double ce temps.
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        # Profil et image de l'émulateur : téléphone, téléviseur, puis tablette.
+        # Téléphone et tablette sous Android 16 et 17 : certains crashs n'existent
+        # que sur une version. Pas d'image android-tv pour Android 17.
         include:
-          - { shard: 1, target: google_apis, profile: pixel_6 }
-          - { shard: 2, target: google_apis, profile: pixel_6 }
-          - { shard: 3, target: google_apis, profile: pixel_6 }
-          - { shard: tv, target: android-tv, profile: tv_1080p }
-          - { shard: tablet, target: google_apis, profile: pixel_tablet }
+          - { shard: 1, api: '36', target: google_apis, profile: pixel_6 }
+          - { shard: 2, api: '36', target: google_apis, profile: pixel_6 }
+          - { shard: 3, api: '36', target: google_apis, profile: pixel_6 }
+          - { shard: tablet, api: '36', target: google_apis, profile: pixel_tablet }
+          - { shard: tv, api: '36', target: android-tv, profile: tv_1080p }
+          - { shard: 1, api: '37.2', target: google_apis, profile: pixel_6 }
+          - { shard: 2, api: '37.2', target: google_apis, profile: pixel_6 }
+          - { shard: 3, api: '37.2', target: google_apis, profile: pixel_6 }
+          - { shard: tablet, api: '37.2', target: google_apis, profile: pixel_tablet }
 
     steps:
       - uses: actions/checkout@v4
@@ -77,13 +81,13 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-${{ env.API_LEVEL }}-${{ matrix.target }}-x86_64-${{ matrix.profile }}
+          key: avd-${{ matrix.api }}-${{ matrix.target }}-x86_64-${{ matrix.profile }}
 
       - name: Create the AVD snapshot
         if: steps.avd-cache.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ env.API_LEVEL }}
+          api-level: ${{ matrix.api }}
           target: ${{ matrix.target }}
           arch: x86_64
           profile: ${{ matrix.profile }}
@@ -98,7 +102,7 @@ jobs:
         timeout-minutes: 50
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ env.API_LEVEL }}
+          api-level: ${{ matrix.api }}
           target: ${{ matrix.target }}
           arch: x86_64
           profile: ${{ matrix.profile }}
@@ -120,7 +124,7 @@ jobs:
         if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-shard-${{ matrix.shard }}
+          name: e2e-shard-${{ matrix.shard }}-api${{ matrix.api }}
           path: .e2e/out/
           retention-days: 7
           if-no-files-found: ignore

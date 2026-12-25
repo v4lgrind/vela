@@ -354,16 +354,15 @@
                             class="flex gap-3 sm:gap-4 p-2.5 rounded-xl cursor-pointer transition-all duration-200 border border-transparent hover:bg-surface-raised hover:border-border-default active:opacity-75"
                             @click="goToItem(ep.id)">
                             <!-- Thumbnail -->
-                            <div class="relative group w-[100px] h-[56px] sm:w-[180px] sm:h-[101px] rounded-lg overflow-hidden shrink-0 bg-black/40"
+                            <div class="relative w-[100px] h-[56px] sm:w-[180px] sm:h-[101px] rounded-lg overflow-hidden shrink-0 bg-black/40"
                                 :class="ep.user.played && 'opacity-60'">
                                 <LazyImg :src="artUrl(ep.id, ep.images.thumb ?? ep.images.poster, EPISODE_STILL)" :alt="ep.title"
                                     kind="episode" class="w-full h-full object-cover" />
-                                <div class="absolute inset-0 bg-black/50 flex items-center justify-center pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 transition-opacity pointer-events-none">
-                                    <button @click.stop="playEpisode(ep)" :aria-label="t('common.play')"
-                                        class="relative flex size-10 after:absolute after:-inset-0.5 after:content-[''] items-center justify-center bg-white/90 text-black rounded-full shadow-lg pointer-events-auto active:scale-95 cursor-pointer">
-                                        <Play class="size-4 fill-black stroke-none" />
-                                    </button>
-                                </div>
+                                <!-- In the corner: centred, it hides a still this small. -->
+                                <button @click.stop="playEpisode(ep)" :aria-label="t('common.play')"
+                                    class="absolute bottom-2 left-2 flex size-7 after:absolute after:-inset-2 after:content-[''] items-center justify-center bg-black/60 text-white rounded-full active:scale-95 cursor-pointer">
+                                    <Play class="size-3.5 fill-current stroke-none" />
+                                </button>
                                 <!-- Progress bar -->
                                 <div v-if="playedPercent(ep) > 0 && playedPercent(ep) < 100"
                                     class="absolute bottom-0 left-0 right-0 h-0.5 bg-white/20">

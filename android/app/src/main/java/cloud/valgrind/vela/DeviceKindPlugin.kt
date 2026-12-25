@@ -1,6 +1,5 @@
 package cloud.valgrind.vela
 
-import android.app.UiModeManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -11,9 +10,10 @@ import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 
 fun Context.isTelevision(): Boolean {
-    val uiMode = getSystemService(Context.UI_MODE_SERVICE) as UiModeManager
+    // Not UiModeManager: recent Android versions crash when it is asked from attachBaseContext (see withTvSize).
+    val uiModeType = resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK
     // Some boxes report a normal UI mode but still ship the TV launcher.
-    return uiMode.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
+    return uiModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
         packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
 }
 

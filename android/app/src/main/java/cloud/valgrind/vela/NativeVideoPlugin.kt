@@ -65,6 +65,7 @@ class NativeVideoPlugin : Plugin() {
             putExtra(NativePlayerActivity.EXTRA_URL, url)
             putExtra(NativePlayerActivity.EXTRA_HEADERS, headersJson)
             putExtra(NativePlayerActivity.EXTRA_START_MS, startPositionMs)
+            putExtra(NativePlayerActivity.EXTRA_START_PAUSED, call.data.optBoolean("startPaused", false))
             putExtra(NativePlayerActivity.EXTRA_TITLE, title)
             putExtra(NativePlayerActivity.EXTRA_PLAY_METHOD, playMethod)
             putExtra(NativePlayerActivity.EXTRA_IS_LIVE, isLive)

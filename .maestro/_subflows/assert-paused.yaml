@@ -1,0 +1,12 @@
+# Échoue si Jellyfin voit la position d'EXPECT_ITEM avancer pendant 25 s, ou ne
+# le voit pas en pause à la fin. Laisse le temps au lecteur de se rouvrir.
+appId: cloud.valgrind.vela
+---
+- runScript:
+    file: ../scripts/waitPlaying.js
+    env:
+      EXPECT_ITEM: ${EXPECT_ITEM}
+      TIMEOUT_S: "25"
+- assertTrue:
+    condition: ${!output.playing && output.session.found && output.session.isPaused}
+    label: "Jellyfin voit « ${EXPECT_ITEM} » en pause"

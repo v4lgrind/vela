@@ -1,0 +1,40 @@
+appId: cloud.valgrind.vela
+name: Changer de qualité ou de piste audio garde la pause
+---
+- runFlow: ../_subflows/login.yaml
+- runScript:
+    file: ../scripts/itemInfo.js
+    env:
+      ITEM: "E2E Movie"
+- runFlow:
+    file: ../_subflows/open-item.yaml
+    env:
+      ITEM: "E2E Movie"
+- tapOn: "Play"
+- runFlow:
+    file: ../_subflows/assert-playing.yaml
+    env:
+      EXPECT_ITEM: "E2E Movie"
+- pressKey: "Remote Media Play Pause"
+# Le lecteur se ferme et se rouvre avec l'autre qualité.
+- runFlow: ../_subflows/player-controls.yaml
+- tapOn: "Quality"
+- tapOn: "360p.*"
+- runFlow:
+    file: ../_subflows/assert-paused.yaml
+    env:
+      EXPECT_ITEM: "E2E Movie"
+# Changer de piste audio ne le rouvre qu'en conversion par le serveur.
+- runFlow: ../_subflows/player-controls.yaml
+- tapOn: "Audio track"
+- tapOn: "(?i)eng? \\(.*"
+- runFlow:
+    file: ../_subflows/assert-paused.yaml
+    env:
+      EXPECT_ITEM: "E2E Movie"
+- assertTrue: ${output.session.audioIndex == output.item.audio.eng}
+- pressKey: "Remote Media Play Pause"
+- runFlow:
+    file: ../_subflows/assert-playing.yaml
+    env:
+      EXPECT_ITEM: "E2E Movie"

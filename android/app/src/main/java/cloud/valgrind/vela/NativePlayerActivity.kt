@@ -78,6 +78,7 @@ class NativePlayerActivity : AppCompatActivity() {
         const val EXTRA_URL = "url"
         const val EXTRA_HEADERS = "headers"
         const val EXTRA_START_MS = "startPositionMs"
+        const val EXTRA_START_PAUSED = "startPaused"
         const val EXTRA_TITLE = "title"
         const val EXTRA_PLAY_METHOD = "playMethod"
         const val EXTRA_SUBTITLE_TRACKS = "subtitleTracks"
@@ -142,6 +143,8 @@ class NativePlayerActivity : AppCompatActivity() {
     }
 
     private var player: ExoPlayer? = null
+    /** Opens on pause; false once the player is on screen. */
+    private var startPaused = false
     private var mediaSession: MediaSession? = null
     private var playerNotificationManager: PlayerNotificationManager? = null
     private lateinit var playerView: PlayerView
@@ -512,6 +515,7 @@ class NativePlayerActivity : AppCompatActivity() {
         }
         val headers = parseHeaders(intent.getStringExtra(EXTRA_HEADERS))
         val startMs = intent.getLongExtra(EXTRA_START_MS, 0L)
+        startPaused = intent.getBooleanExtra(EXTRA_START_PAUSED, false)
         android.util.Log.d("NativePlayer", "NativePlayerActivity.onCreate: url=$url startMs=$startMs")
         val title = intent.getStringExtra(EXTRA_TITLE) ?: ""
         val playMethod = intent.getStringExtra(EXTRA_PLAY_METHOD) ?: "Transcode"
@@ -2407,7 +2411,15 @@ class NativePlayerActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        player?.play()
+        if (!startPaused) {
+            player?.play()
+            return
+        }
+        // Paused only now, while it still loads: Android sends the headset's play key to the session that
+        // last asked to play. Opened on pause, this one would leave the key to the music player.
+        startPaused = false
+        player?.pause()
+        setPlayPauseIcon(false)
     }
 
     override fun onDestroy() {

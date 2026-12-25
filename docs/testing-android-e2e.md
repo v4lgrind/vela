@@ -62,7 +62,7 @@ l'appareil en ligne, en en-US (langue de l'app comprise) et avec l'accès au ser
 | Shard | Contenu | Durée locale |
 |---|---|---|
 | 1 | connexion, navigation, réglages, paroles | ~18 min |
-| 2 | lecteur vidéo natif, langue de l'app | ~19 min |
+| 2 | lecteur vidéo natif (pause gardée comprise), langue de l'app | ~19 min |
 | 3 | musique, téléchargement, hors ligne, serveur injoignable, pochettes sans réponse | ~20 min |
 | tv | interface Android TV à la télécommande, sur un émulateur TV (image `android-tv`, API 36) | ~2 min |
 | tablet | lecteur vidéo natif sur une tablette (`pixel_tablet`) : lecture, reprise | |

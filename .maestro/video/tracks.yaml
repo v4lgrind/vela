@@ -15,15 +15,33 @@ name: Choix de la piste audio et des sous-titres dans le lecteur natif
     file: ../_subflows/assert-playing.yaml
     env:
       EXPECT_ITEM: "E2E Movie"
+# Libellé « fr (1ch) » en lecture directe, « FRA (mono) » en conversion par le
+# serveur (émulateur Android 17 : aucun décodeur vidéo matériel).
 # La piste par défaut est la française : on passe à l'anglaise. Lecture en
 # pause pendant les choix (sinon le film avance beaucoup pendant les taps).
 - pressKey: "Remote Media Play Pause"
 - runFlow: ../_subflows/player-controls.yaml
 - tapOn: "Audio track"
 - assertVisible:
-    text: "fr \\(.*"
+    text: "(?i)fra? \\(.*"
     selected: true
-- tapOn: "en \\(.*"
+- evalScript: ${output.conversion = false}
+- runFlow:
+    when:
+      visible: "(?i)fra \\(.*"
+    commands:
+      - evalScript: ${output.conversion = true}
+- tapOn: "(?i)eng? \\(.*"
+# En conversion, changer de piste audio relance le flux, donc la lecture.
+- runFlow:
+    when:
+      true: ${output.conversion}
+    commands:
+      - runFlow:
+          file: ../_subflows/assert-playing.yaml
+          env:
+            EXPECT_ITEM: "E2E Movie"
+      - pressKey: "Remote Media Play Pause"
 - runFlow: ../_subflows/player-controls.yaml
 - tapOn: "Subtitles"
 - tapOn: "(?i).*fr.*"
@@ -31,7 +49,7 @@ name: Choix de la piste audio et des sous-titres dans le lecteur natif
 - runFlow: ../_subflows/player-controls.yaml
 - tapOn: "Audio track"
 - assertVisible:
-    text: "en \\(.*"
+    text: "(?i)eng? \\(.*"
     selected: true
 - back
 - runFlow: ../_subflows/player-controls.yaml

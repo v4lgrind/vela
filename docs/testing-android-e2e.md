@@ -69,6 +69,8 @@ l'appareil en ligne, en en-US (langue de l'app comprise) et avec l'accès au ser
 
 En CI, les shards 1, 2, 3 et tablet passent chacun sous Android 16 (API 36) et Android 17 (API 37.2) ; tv sous Android 16
 seulement (pas d'image `android-tv` en API 37).
+L'image API 37.2 n'a aucun décodeur vidéo matériel : Vela y demande toujours une conversion au serveur. La lecture
+directe n'est donc testée que sous Android 16.
 
 ## Tests des scripts
 

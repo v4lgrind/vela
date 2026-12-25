@@ -66,7 +66,9 @@ l'appareil en ligne, en en-US (langue de l'app comprise) et avec l'accès au ser
 | 3 | musique, téléchargement, hors ligne, serveur injoignable, pochettes sans réponse | ~20 min |
 | tv | interface Android TV à la télécommande, sur un émulateur TV (image `android-tv`, API 36) | ~2 min |
 | tablet | lecteur vidéo natif sur une tablette (`pixel_tablet`) : lecture, reprise | |
-| android17 | lecteurs vidéo et audio natifs sur un téléphone Android 17 (API 37.2 ; les autres shards sont en API 36) | |
+
+En CI, les shards 1, 2, 3 et tablet passent chacun sous Android 16 (API 36) et Android 17 (API 37.2) ; tv sous Android 16
+seulement (pas d'image `android-tv` en API 37).
 
 ## Tests des scripts
 
@@ -75,7 +77,7 @@ l'appareil en ligne, en en-US (langue de l'app comprise) et avec l'accès au ser
 
 ## Lire un échec en CI
 
-Le job `e2e (shard N)` envoie l'artefact `e2e-shard-N` : captures et log
+Le job `e2e (shard N, API X)` envoie l'artefact `e2e-shard-N-apiX` : captures et log
 Maestro de chaque étape, logcat de l'appareil, logs du conteneur Jellyfin.
 
 ## Ajouter un scénario

@@ -20,5 +20,6 @@
 ## Then
 - Released in 1.9.1 (2026-12-25).
 - Reproduced on Android 17 emulators (API 37.0 and 37.2): 1.9.0 crashes, the fix plays. API 36 and 36.1 never crash.
-- Android E2E in CI: phone (shards 1, 2, 3) and tablet now run on both API 36 and 37.2. No `android-tv` image exists for
+- Android E2E in CI: phone (shards 1, 2, 3) and tablet now run on both API 36 and 37.0 (the 37.2 image has no hardware video
+  decoder, so no direct play). No `android-tv` image exists for
   API 37, so the TV shard stays on API 36.

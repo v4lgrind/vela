@@ -178,5 +178,7 @@ if run_shard 1; then status=0; else
   echo "== retrying shard $SHARD"
   if run_shard 2; then status=0; else status=1; fi
 fi
+# Lecture directe ou conversion : dépend des décodeurs de l'image de l'émulateur.
+echo "== video play methods: $(grep -oE 'buildPlayer: .*playMethod=[A-Za-z]+' "$OUT/logcat-$SHARD.txt" | grep -oE '[A-Za-z]+$' | sort | uniq -c | xargs)"
 echo "== shard $SHARD: $([ $status = 0 ] && echo passed || echo FAILED) in $((SECONDS - started))s"
 exit $status

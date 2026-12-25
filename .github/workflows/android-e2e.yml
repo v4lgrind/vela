@@ -38,17 +38,18 @@ jobs:
       fail-fast: false
       matrix:
         # Téléphone et tablette sous Android 16 et 17 : certains crashs n'existent
-        # que sur une version. Pas d'image android-tv pour Android 17.
+        # que sur une version. Pas d'image android-tv pour Android 17. 37.0 et non
+        # 37.2 : cette image n'a plus de décodeur vidéo matériel (lecture directe).
         include:
           - { shard: 1, api: '36', target: google_apis, profile: pixel_6 }
           - { shard: 2, api: '36', target: google_apis, profile: pixel_6 }
           - { shard: 3, api: '36', target: google_apis, profile: pixel_6 }
           - { shard: tablet, api: '36', target: google_apis, profile: pixel_tablet }
           - { shard: tv, api: '36', target: android-tv, profile: tv_1080p }
-          - { shard: 1, api: '37.2', target: google_apis, profile: pixel_6 }
-          - { shard: 2, api: '37.2', target: google_apis, profile: pixel_6 }
-          - { shard: 3, api: '37.2', target: google_apis, profile: pixel_6 }
-          - { shard: tablet, api: '37.2', target: google_apis, profile: pixel_tablet }
+          - { shard: 1, api: '37.0', target: google_apis, profile: pixel_6 }
+          - { shard: 2, api: '37.0', target: google_apis, profile: pixel_6 }
+          - { shard: 3, api: '37.0', target: google_apis, profile: pixel_6 }
+          - { shard: tablet, api: '37.0', target: google_apis, profile: pixel_tablet }
 
     steps:
       - uses: actions/checkout@v4

@@ -20,6 +20,8 @@ export interface NativeVideoStartOptions {
     /** Headers every request of the stream needs (Jellyfin Authorization, Plex X-Plex-*). */
     headers: Record<string, string>;
     startPositionMs?: number;
+    /** Opens on pause: the viewer had paused before a restart (audio track, subtitle, quality). */
+    startPaused?: boolean;
     title?: string;
     /** A TV channel: no seek bar, closes when the app leaves the screen. */
     isLive?: boolean;

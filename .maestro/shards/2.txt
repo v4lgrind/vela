@@ -4,6 +4,7 @@ video/watched.yaml
 video/resume.yaml
 video/series-next.yaml
 video/tracks.yaml
+video/restart-paused.yaml
 !app-locale fr-FR
 nav/app-language-fr.yaml
 !app-locale none

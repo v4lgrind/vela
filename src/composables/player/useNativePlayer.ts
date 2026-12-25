@@ -52,6 +52,8 @@ export function useNativePlayer(
     const preferencesStore = usePreferencesStore();
 
     let nativeSwitchingQuality = false; // suppress 'stopped' → router.back() during native quality switch
+    let isPaused = false; // as last reported by the native player
+    let startPaused = false; // a restart keeps the pause
 
     // Remember the transcode context of the current native session so restarts
     // (audio crash, quality switch, subtitle burn-in) preserve it instead of
@@ -76,6 +78,7 @@ export function useNativePlayer(
             return;
         }
         restartInProgress.value = true;
+        startPaused = isPaused;
         debugLog(`[AudioCrash] restartWithAudio: resumeSeconds=${resumeSeconds} jellyfinAudioIndex=${jellyfinAudioIndex} transcodeAudio=${transcodeAudio} title="${title}"`);
         nativeSwitchingQuality = true;
         isLoading.value = true;
@@ -95,6 +98,7 @@ export function useNativePlayer(
             isLoading.value = false;
         } finally {
             nativeSwitchingQuality = false;
+            startPaused = false;
             restartInProgress.value = false;
         }
     }
@@ -110,6 +114,7 @@ export function useNativePlayer(
     ) {
         if (restartInProgress.value) return;
         restartInProgress.value = true;
+        startPaused = isPaused;
         nativeSwitchingQuality = true;
         isLoading.value = true;
 
@@ -137,6 +142,7 @@ export function useNativePlayer(
             isLoading.value = false;
         } finally {
             nativeSwitchingQuality = false;
+            startPaused = false;
             restartInProgress.value = false;
         }
     }
@@ -273,7 +279,8 @@ export function useNativePlayer(
             // Register event listeners before starting
             await NativeVideo.addListener('progress', (data) => {
                 // Reported to the server as playing / paused (it stayed "paused" before).
-                isPlaying.value = data.isPaused !== true;
+                isPaused = data.isPaused === true;
+                isPlaying.value = !isPaused;
                 currentTime.value = (data.positionMs + finalResumeOffsetMs) / 1000;
                 lastGoodPositionSec = currentTime.value;
                 duration.value = data.durationMs / 1000;
@@ -513,6 +520,7 @@ export function useNativePlayer(
                 url: hlsUrl.value,
                 headers: requestHeaders.value,
                 startPositionMs: finalStartPositionMs,
+                startPaused,
                 title: title || version.value?.name || '',
                 isLive: isLive.value,
                 canChangeChannel: zapping.canZap.value,
@@ -555,6 +563,7 @@ export function useNativePlayer(
     async function switchQualityNative(bitrate: number) {
         if (bitrate === selectedBitrate.value || isSwitching.value) return;
         isSwitching.value = true;
+        startPaused = isPaused; // before the stop: the closing player reports a pause
         isLoading.value = true;
 
         const previousBitrate = selectedBitrate.value;
@@ -600,6 +609,7 @@ export function useNativePlayer(
             isLoading.value = false;
         } finally {
             nativeSwitchingQuality = false;
+            startPaused = false;
             isSwitching.value = false;
         }
     }

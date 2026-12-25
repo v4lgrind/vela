@@ -16,6 +16,7 @@ vi.mock('@/plugins/NativeVideoPlugin', () => ({
     start: native.start,
     stop: native.stop,
     updateStreamInfo: native.updateStreamInfo,
+    updateQualityPresets: vi.fn(async () => undefined),
     nativeLog: vi.fn(async () => undefined),
     addListener: vi.fn(async (event: string, handler: Handler) => { native.handlers[event] = handler; }),
     removeAllListeners: vi.fn(async () => { native.handlers = {}; }),
@@ -133,5 +134,43 @@ describe('native player on a TV channel', () => {
     expect(native.start).not.toHaveBeenCalled();
     expect(native.handlers).toEqual({});
     expect(releases).toEqual(['ls1']);
+  });
+});
+
+describe('restarting the native player on a film', () => {
+  async function openFilm() {
+    const { session, player } = openPlayer();
+    session.item.value = { id: 'm1', kind: 'movie', title: 'Film' } as MediaItem;
+    await player.initNativePlayer(undefined, undefined, 'Film');
+  }
+  const progress = (isPaused: boolean) => native.handlers.progress({ positionMs: 20_000, durationMs: 90_000, isPaused });
+  const restarts: Record<string, () => unknown> = {
+    audio: () => native.handlers.audioSwitchJellyfin({ jellyfinIndex: 3 }),
+    subtitle: () => native.handlers.subtitleSelected({ groupIndex: -1, label: '', burnInSubtitleIndex: 4 }),
+    quality: () => {
+      // The closing player pauses itself, then says it stopped.
+      native.stop.mockImplementationOnce(async () => {
+        native.handlers.progress?.({ positionMs: 20_000, durationMs: 90_000, isPaused: true });
+        native.handlers.stopped?.({ positionMs: 20_000, durationMs: 90_000 });
+        return undefined;
+      });
+      return native.handlers.qualitySelected({ bitrate: 1_000_000 });
+    },
+  };
+
+  it.each(Object.keys(restarts))('stays paused after a change of %s', async (kind) => {
+    await openFilm();
+    progress(true);
+    await restarts[kind]();
+    await vi.waitFor(() => expect(native.start).toHaveBeenCalledTimes(2));
+    expect(native.start).toHaveBeenLastCalledWith(expect.objectContaining({ startPaused: true }));
+  });
+
+  it.each(Object.keys(restarts))('keeps playing after a change of %s', async (kind) => {
+    await openFilm();
+    progress(false);
+    await restarts[kind]();
+    await vi.waitFor(() => expect(native.start).toHaveBeenCalledTimes(2));
+    expect(native.start).toHaveBeenLastCalledWith(expect.objectContaining({ startPaused: false }));
   });
 });

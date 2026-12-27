@@ -124,5 +124,6 @@ export interface MediaBackend {
   userData: UserDataPort;
   playback: PlaybackPort;
   downloads: DownloadPort;
+  /** Makes the server drop this token, where it can. */
   signOut(): Promise<void>;
 }

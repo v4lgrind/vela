@@ -329,7 +329,9 @@
     "themeAuto": "Auto",
     "themeLight": "Clair",
     "themeDark": "Sombre",
-    "themeHint": "« Auto » suit le mode d’affichage d’Android.",
+    "themeHint": "« Auto » suit le mode d’affichage de votre appareil.",
+    "appLanguage": "Langue de Vela",
+    "appLanguageAuto": "Comme l’appareil",
     "languages": "Langues",
     "languagesHint": "S’applique aux nouveaux éléments. Les choix par élément restent prioritaires.",
     "audioLanguage": "Langue audio",
@@ -395,6 +397,7 @@
     "urlProtocol": "L'adresse du serveur doit commencer par http:// ou https://",
     "urlInvalid": "Saisissez une adresse de serveur valide (ex. http://192.168.1.10:8096)",
     "unreachable": "Serveur injoignable. Vérifiez l’adresse et votre connexion.",
+    "unreachableHttps": "Serveur injoignable. Depuis cette page sécurisée, seuls les serveurs en https sont accessibles : vérifiez l’adresse et utilisez celle en https.",
     "serverType": "Type de serveur",
     "kind": {
       "jellyfin": "Jellyfin",

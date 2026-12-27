@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-This is **Vela**, a media client for **Jellyfin and Plex** servers, built with **Vue 3 + Capacitor v8**, targeting **Android (phones, tablets, Android TV in beta), Windows and Linux** (the browser build is a dev-only tool). Each server kind is a backend behind the common model of `src/domain/` (`src/backends/jellyfin/`, `src/backends/plex/`). It uses ExoPlayer (Media3) for native video playback on Android, the web player (`<video>` and HLS.js) on desktop and in the dev-server preview, Electron for the desktop apps, Pinia for state management, Reka UI for headless components, and Tailwind CSS v4 for styling.
+This is **Vela**, a media client for **Jellyfin and Plex** servers, built with **Vue 3 + Capacitor v8**, targeting **Android (phones, tablets, Android TV in beta), Windows, Linux and the browser** (self-hosted web client, `Dockerfile.web`, `docs/web-client.md`). Each server kind is a backend behind the common model of `src/domain/` (`src/backends/jellyfin/`, `src/backends/plex/`). It uses ExoPlayer (Media3) for native video playback on Android, the web player (`<video>` and HLS.js) on desktop and in the browser, Electron for the desktop apps, Pinia for state management, Reka UI for headless components, and Tailwind CSS v4 for styling.
 
 ## Key Conventions
 

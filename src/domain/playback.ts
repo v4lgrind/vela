@@ -14,6 +14,14 @@ export interface DeviceCapabilities {
   isKnown: boolean;
 }
 
+/** What this browser says it plays, codecs named as Jellyfin does. */
+export interface BrowserSupport {
+  videoCodecs: string[];
+  audioCodecs: string[];
+  /** 10-bit H.264: Safari has no decoder for it. */
+  h264High10: boolean;
+}
+
 export interface SubtitleChoice {
   streamId: string;
   mode: 'external' | 'burn-in';
@@ -32,8 +40,10 @@ export interface PlaybackRequest {
   /** Bits per second; undefined = no cap. */
   maxBitrate?: number;
   maxSize?: { width: number; height: number };
-  /** Undefined on the web preview: the backend uses its browser profile. */
+  /** Undefined on web and desktop: the backend uses its browser profile. */
   device?: DeviceCapabilities;
+  /** Web client only: narrows the browser profile, written for the desktop app's Chromium. */
+  browser?: BrowserSupport;
   constraints: PlaybackConstraints;
   /**
    * The player needs a server-built stream that applies its track choices

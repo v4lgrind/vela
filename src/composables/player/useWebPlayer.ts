@@ -16,6 +16,11 @@ import type { PlayerControls } from './usePlayerControls';
 // this by supplying a custom fragment loader (fLoader) that strips StartTimeTicks
 // from each segment URL before the XHR is opened. This mirrors the request filter
 // the original Shaka player registered for the same reason.
+const withoutStartTime = (url: string) => url
+    .replace(/([?&])StartTimeTicks=\d+/g, (_: string, sep: string) => sep === '?' ? '?' : '')
+    .replace('?&', '?')
+    .replace(/[?&]$/, '');
+
 function makeJellyfinFragmentLoader() {
     const DefaultLoader = (Hls as any).DefaultConfig.loader;
     return class JellyfinFragmentLoader {
@@ -27,17 +32,14 @@ function makeJellyfinFragmentLoader() {
         abort() { this.inner.abort(); }
         getResponseHeader(name: string) { return this.inner.getResponseHeader(name); }
         load(context: any, config: any, callbacks: any) {
-            context.url = context.url
-                .replace(/([?&])StartTimeTicks=\d+/g, (_: string, sep: string) => sep === '?' ? '?' : '')
-                .replace('?&', '?')
-                .replace(/[?&]$/, '');
+            context.url = withoutStartTime(context.url);
             this.inner.load(context, config, callbacks);
         }
     };
 }
 
 /**
- * Web (dev-server preview) playback path: drives the <video> element with
+ * Web and desktop playback path: drives the <video> element with
  * HLS.js or DirectPlay, handles blob-based subtitle tracks, fullscreen, and
  * audio/quality switching with rollback on failure.
  */
@@ -62,6 +64,10 @@ export function useWebPlayer(
     const preferencesStore = usePreferencesStore();
 
     let hls: Hls | null = null;
+    /** The browser refused the raw file: every later stream is a server one. */
+    let directPlayFailed = false;
+    /** Where the current file was asked to start: the position to keep when it fails before that. */
+    let startPosition = 0;
 
     // Active track — blob: URL so the browser never hits the cross-origin <track> restriction
     const activeTrackBlobUrl = ref<string | null>(null);
@@ -294,26 +300,32 @@ export function useWebPlayer(
                 }
             });
         } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-            // Native HLS cannot attach headers to <video> manifest/segment requests.
-            video.src = plan.value?.url === url ? plan.value.mediaElementUrl : url;
-            video.play().catch(() => { });
-            startProgressReporting();
+            // iPhones before iOS 17.1. The browser builds the segment addresses itself: see makeJellyfinFragmentLoader.
+            playInElement(video, withoutStartTime(elementUrl(url)), startSeconds);
         } else {
             error.value = i18n.global.t('player.errors.hlsUnsupported');
             isLoading.value = false;
         }
     }
 
-    /**
-     * Start DirectPlay on the raw file URL (hlsUrl). When resuming, the seek runs
-     * after metadata loads to avoid a brief flash from position 0.
-     */
+    /** A media element cannot send headers: its address carries the token. */
+    const elementUrl = (url: string) => (plan.value?.url === url ? plan.value.mediaElementUrl : url);
+
     function startDirectPlay(video: HTMLVideoElement, startSeconds?: number) {
-        video.src = hlsUrl.value;
-        if (startSeconds && startSeconds > 0) {
+        playInElement(video, elementUrl(hlsUrl.value), startSeconds);
+    }
+
+    /**
+     * Hands the address to the browser. When resuming, the seek runs after
+     * metadata loads to avoid a brief flash from position 0.
+     */
+    function playInElement(video: HTMLVideoElement, url: string, startSeconds?: number) {
+        startPosition = isLive.value ? 0 : startSeconds ?? 0;
+        video.src = url;
+        if (startPosition > 0) {
             const seekOnce = () => {
                 video.removeEventListener('loadedmetadata', seekOnce);
-                video.currentTime = startSeconds;
+                video.currentTime = startPosition;
                 video.play().catch(() => { });
                 startProgressReporting();
                 applySubtitleTracks();
@@ -324,6 +336,21 @@ export function useWebPlayer(
             startProgressReporting();
             applySubtitleTracks();
         }
+    }
+
+    /** The browser refused the stream. HLS.js reports its own errors. */
+    async function onVideoError() {
+        const video = videoEl.value;
+        if (!video?.getAttribute('src') || hls || isSwitching.value) return;
+        logger.error('[video] error:', video.error?.code, video.error?.message);
+        stopProgressReporting();
+        if (isOfflinePlayback.value || directPlayFailed || playMethod.value !== 'DirectPlay') {
+            error.value = i18n.global.t('player.errors.generic');
+            isLoading.value = false;
+            return;
+        }
+        directPlayFailed = true;
+        await initPlayer(video.currentTime || startPosition, selectedAudioIndex.value ?? undefined, activeBurnInSubtitleIndex.value ?? undefined);
     }
 
     async function restartWithSubtitle(index: number | null) {
@@ -404,7 +431,7 @@ export function useWebPlayer(
                 native: false,
                 startSeconds: resumeSeconds,
                 audioIndex: preferredAudioIndex,
-                forceTranscode: isResuming || burnInSubtitleIndex !== undefined,
+                forceTranscode: isResuming || burnInSubtitleIndex !== undefined || directPlayFailed,
                 burnInSubtitleIndex,
             });
             applyPlan(next);
@@ -457,7 +484,7 @@ export function useWebPlayer(
                 native: false,
                 startSeconds: movieTime,
                 audioIndex: previousIndex ?? undefined,
-                forceTranscode: activeBurnInSubtitleIndex.value !== null,
+                forceTranscode: activeBurnInSubtitleIndex.value !== null || directPlayFailed,
                 burnInSubtitleIndex: activeBurnInSubtitleIndex.value ?? undefined,
             }));
 
@@ -555,7 +582,7 @@ export function useWebPlayer(
                 native: false,
                 startSeconds: movieTime,
                 audioIndex: selectedAudioIndex.value ?? undefined,
-                forceTranscode: isForced,
+                forceTranscode: isForced || directPlayFailed,
                 burnInSubtitleIndex: activeBurnInSubtitleIndex.value ?? undefined,
                 preferStream: isForced,
             });
@@ -614,6 +641,7 @@ export function useWebPlayer(
         onTimeUpdate,
         onLoadedMetadata,
         onEnded,
+        onVideoError,
         onFullscreenChange,
         // Controls
         togglePlayPause,

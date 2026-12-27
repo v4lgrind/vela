@@ -10,9 +10,12 @@ export function resolveLocale(lang: string | undefined): AppLocale {
   return lang?.toLowerCase().startsWith('fr') ? 'fr' : 'en';
 }
 
+/** Language picked in Settings on web and desktop; Android keeps its own (followAppLocale). */
+export const LOCALE_CHOICE_KEY = 'vela-locale';
+
 export const i18n = createI18n({
   legacy: false,
-  locale: resolveLocale(typeof navigator !== 'undefined' ? navigator.language : undefined),
+  locale: resolveLocale(localStorage.getItem(LOCALE_CHOICE_KEY) || navigator.language),
   fallbackLocale: 'en',
   messages: { en, fr },
 });

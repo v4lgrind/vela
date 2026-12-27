@@ -2,12 +2,13 @@ import { markRaw } from 'vue';
 import { defineStore } from 'pinia';
 
 import { authenticatorFor, createBackend, decodeStoredItem, decodeStoredLibrary } from '@/backends/registry';
-import { getClientDeviceInfo } from '@/composables/usePlatform';
+import { getClientDeviceInfo, usePlatform } from '@/composables/usePlatform';
 import { AuthError, isServerBlocked } from '@/domain';
 import type {
   AuthStep, Authenticator, ClientIdentity, DeviceCodeSession, MediaBackend, ServerConnection, ServerKind,
 } from '@/domain';
 import { findServer } from '@/utils/findServer';
+import { logger } from '@/utils/logger';
 import { readLegacyPreference, readToken, writeToken } from '@/services/tokenStorage';
 
 import { migrateLegacySession } from './sessionMigration';
@@ -258,10 +259,18 @@ export const useSessionStore = defineStore('session', {
       return Promise.race([answer, new Promise<boolean>((resolve) => { setTimeout(() => resolve(false), RECONNECT_WAIT_MS); })]);
     },
 
-    /** Leaves the account in the saved list (its token too), like the old logout. */
-    signOut() {
+    /**
+     * Leaves the account in the saved list (its token too), like the old logout.
+     * A browser may be shared: there, the account goes and the server drops the token.
+     */
+    async signOut(): Promise<void> {
+      const { active, backend } = this;
       this.activeKey = null;
       this.token = null;
+      if (!active || !usePlatform().isHostedWeb) return;
+      // Not awaited: the browser forgets the account even when the server does not answer.
+      backend?.signOut().catch((error) => logger.warn('[Session] The server kept the token:', error));
+      await this.forget(active.tokenKey);
     },
 
     async forget(tokenKey: string): Promise<void> {
@@ -269,7 +278,10 @@ export const useSessionStore = defineStore('session', {
       await writeToken(tokenKey, null);
       this.connections = this.connections.filter((c) => c.tokenKey !== tokenKey);
       if (accountKey && !this.connections.some((c) => c.accountKey === accountKey)) await writeToken(accountKey, null);
-      if (this.activeKey === tokenKey) this.signOut();
+      if (this.activeKey === tokenKey) {
+        this.activeKey = null;
+        this.token = null;
+      }
     },
   },
 });

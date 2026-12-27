@@ -58,3 +58,15 @@ jobs:
             test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+  web-image:
+    name: web image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and open the page
+        run: |
+          docker build -f Dockerfile.web -t vela-web .
+          docker run -d --name web -p 8080:8080 vela-web
+          curl --fail --silent --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8080/ | grep '<div id="app">'

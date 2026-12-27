@@ -44,6 +44,15 @@
         <p class="settings-label">{{ t('settings.languages') }}</p>
         <p class="settings-sub">{{ t('settings.languagesHint') }}</p>
         <div class="settings-card divide-y divide-border-default">
+          <!-- Android has its own per-app language setting -->
+          <label v-if="!isAndroid" class="settings-row">
+            <span class="flex-1 text-body text-text-heading">{{ t('settings.appLanguage') }}</span>
+            <select v-model="appLanguage" class="settings-select" @change="AppLocale.setChoice({ locale: appLanguage })">
+              <option value="">{{ t('settings.appLanguageAuto') }}</option>
+              <option v-for="lang in APP_LANGUAGES" :key="lang.code" :value="lang.code">{{ lang.name }}</option>
+            </select>
+            <ChevronRight class="size-[17px] text-text-muted shrink-0" />
+          </label>
           <label class="settings-row">
             <span class="flex-1 text-body text-text-heading">{{ t('settings.audioLanguage') }}</span>
             <select v-model="preferencesStore.preferredAudioLanguage" class="settings-select">
@@ -112,8 +121,8 @@
         </div>
       </section>
 
-      <!-- Connectivity -->
-      <section class="mb-7">
+      <!-- Connectivity: offline mode only shows downloads -->
+      <section v-if="hasDownloads" class="mb-7">
         <p class="settings-label">{{ t('settings.connectivity') }}</p>
         <div class="settings-card">
           <label class="flex min-h-12 items-center gap-3 px-4 py-3.5">
@@ -149,13 +158,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { AppPage, ListRow, PageHeader } from '@/components/layout';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ChevronRight, LogOut, Server, Palette, MonitorPlay, Music, Users, AudioLines } from 'lucide-vue-next';
+import { usePlatform } from '@/composables/usePlatform';
+import { AppLocale } from '@/plugins/AppLocalePlugin';
 import { usePreferencesStore } from '@/store/preferences-store';
 import { useAppUpdateStore } from '@/store/app-update-store';
 import AppUpdateSettings from '@/components/update/AppUpdateSettings.vue';
@@ -167,6 +178,12 @@ const router = useRouter();
 const session = useSessionStore();
 const preferencesStore = usePreferencesStore();
 const updateStore = useAppUpdateStore();
+const { isAndroid, hasDownloads } = usePlatform();
+
+/** Each in its own language: readable whatever the current one. */
+const APP_LANGUAGES = [{ code: 'en', name: 'English' }, { code: 'fr', name: 'Français' }];
+const appLanguage = ref('');
+if (!isAndroid) void AppLocale.getChoice().then(({ locale }) => { appLanguage.value = locale; });
 
 const themeOptions = [
   { value: 'system' as const, label: 'settings.themeAuto' },
@@ -176,8 +193,8 @@ const themeOptions = [
 
 const currentServerName = computed(() => session.active?.serverName ?? '');
 
-function signOut() {
-  session.signOut();
+async function signOut() {
+  await session.signOut();
   router.push({ name: 'login' });
 }
 </script>

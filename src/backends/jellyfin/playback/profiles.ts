@@ -1,4 +1,4 @@
-import type { DeviceCapabilities } from '@/domain';
+import type { BrowserSupport, DeviceCapabilities } from '@/domain';
 import { CODEC_MIME, isAudioCodecSupported } from '@/domain';
 
 /**
@@ -677,5 +677,28 @@ export function withAacTranscodeAudio<T extends { TranscodingProfiles?: CodecLis
   return {
     ...profile,
     TranscodingProfiles: profile.TranscodingProfiles?.map((p) => (p.Type === 'Video' ? { ...p, AudioCodec: 'aac' } : p)),
+  };
+}
+
+/**
+ * Narrow the browser profile, written for the desktop app's Chromium, to what this browser plays.
+ * MKV files go through HLS: no browser but Chromium opens them, and the video is copied, not converted.
+ */
+export function withBrowserCodecs(profile: typeof deviceProfile.DeviceProfile, browser: BrowserSupport) {
+  const keep = (list: string | undefined, played: string[]) => (list ?? '').split(',').filter((codec) => played.includes(codec)).join(',');
+  return {
+    ...profile,
+    DirectPlayProfiles: profile.DirectPlayProfiles
+      .map((p) => (p.Type === 'Video'
+        ? { ...p, Container: p.Container.replace('mkv,', ''), VideoCodec: keep(p.VideoCodec, browser.videoCodecs), AudioCodec: keep(p.AudioCodec, browser.audioCodecs) }
+        : p))
+      .filter((p) => p.VideoCodec !== '' && p.AudioCodec !== ''),
+    // Only H.264 is safe in MPEG-TS segments; the other codecs are copied in fMP4.
+    TranscodingProfiles: profile.TranscodingProfiles.map((p) => (p.Type === 'Video'
+      ? { ...p, VideoCodec: (p.Container === 'mp4' && keep(p.VideoCodec, browser.videoCodecs)) || 'h264' }
+      : p)),
+    CodecProfiles: profile.CodecProfiles.map((p) => (p.Codec === 'h264' && !browser.h264High10
+      ? { ...p, Conditions: p.Conditions.map((c) => ({ ...c, Value: c.Value.replace('|high 10', '') })) }
+      : p)),
   };
 }

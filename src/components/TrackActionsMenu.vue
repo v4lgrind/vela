@@ -25,7 +25,7 @@
           @select="emit('addToQueue')">
           <ListPlus class="size-4" /> {{ t('audio.addToQueue') }}
         </DropdownMenuItem>
-        <template v-if="track">
+        <template v-if="track && hasDownloads">
           <DropdownMenuItem v-if="isDownloaded" class="flex items-center gap-2.5 min-h-11 rounded-lg px-3 py-2.5 text-sm text-text-primary outline-none data-highlighted:bg-white/10 cursor-pointer" @select="removeDownload">
             <Trash2 class="size-4" /> {{ t('audio.removeDownload') }}
           </DropdownMenuItem>
@@ -51,6 +51,7 @@ import { useToast } from '@/composables/useToast';
 import { cn } from '@/lib/utils';
 import { downloadService } from '@/services/downloadService';
 import { useDownloadStore } from '@/store/download-store';
+import { usePlatform } from '@/composables/usePlatform';
 import { useOfflineStore } from '@/store/offline-store';
 import type { Track } from '@/domain';
 import { trackTarget } from '@/utils/musicActions';
@@ -66,6 +67,7 @@ const menuTarget = computed(() => props.target ?? (props.track ? trackTarget(pro
 const extraActions = computed(() => (menuTarget.value ? actionsFor(menuTarget.value, { queueActions: false }) : []));
 const trackId = computed(() => props.track?.id ?? '');
 const trackName = computed(() => props.track?.title ?? '');
+const { hasDownloads } = usePlatform();
 const downloadStore = useDownloadStore();
 const offlineStore = useOfflineStore();
 const toast = useToast();

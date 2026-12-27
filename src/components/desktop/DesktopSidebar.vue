@@ -63,6 +63,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useDesktopLayout } from '@/composables/useDesktopLayout';
 import { useNavLibraries } from '@/composables/useNavLibraries';
 import { useNavSection, type NavSection } from '@/composables/useNavSection';
+import { usePlatform } from '@/composables/usePlatform';
 import { SIDEBAR_ICONS, SIDEBAR_WIDE } from '@/utils/shellLayout';
 
 const { t } = useI18n();
@@ -71,6 +72,7 @@ const router = useRouter();
 const section = useNavSection();
 const { sidebarWide, toggleSidebar } = useDesktopLayout();
 const libraries = useNavLibraries();
+const { hasDownloads } = usePlatform();
 const logoUrl = `${import.meta.env.BASE_URL}favicon.svg`;
 const isMac = /Mac/i.test(navigator.userAgent);
 
@@ -83,7 +85,7 @@ const SECTIONS: { section: NavSection; route: string; label: string; icon: Compo
 
 /** Inside a library grid, the library is the active entry, not the "Library" section. */
 const inLibrary = computed(() => route.name === 'libraryItem');
-const items = computed(() => SECTIONS.map((s) => ({ ...s, active: !inLibrary.value && section.value === s.section })));
+const items = computed(() => SECTIONS.filter((s) => hasDownloads || s.section !== 'downloads').map((s) => ({ ...s, active: !inLibrary.value && section.value === s.section })));
 
 function linkClass(active: boolean): string[] {
   return [

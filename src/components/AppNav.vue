@@ -43,19 +43,21 @@ import { Download, Home, LibraryBig, Search, Settings } from "lucide-vue-next";
 import { useI18n } from "vue-i18n";
 
 import { useNavSection, type NavSection } from "@/composables/useNavSection";
+import { usePlatform } from "@/composables/usePlatform";
 import { useWideLayout } from "@/composables/useWideLayout";
 
 const { t } = useI18n();
 const section = useNavSection();
 const wide = useWideLayout();
 
-const tabs: { section: NavSection; label: string; route: string; icon: typeof Home }[] = [
+const TABS: { section: NavSection; label: string; route: string; icon: typeof Home }[] = [
   { section: "home", label: "nav.home", route: "libraries", icon: Home },
   { section: "library", label: "nav.library", route: "libraryList", icon: LibraryBig },
   { section: "search", label: "nav.search", route: "search", icon: Search },
   { section: "downloads", label: "nav.downloads", route: "offline", icon: Download },
   { section: "settings", label: "nav.settings", route: "settings", icon: Settings },
 ];
+const tabs = usePlatform().hasDownloads ? TABS : TABS.filter((tab) => tab.section !== "downloads");
 
 // Float above the gesture bar; --sab is the measured inset, env() is the web fallback.
 const barStyle = { bottom: "calc(4px + var(--sab, env(safe-area-inset-bottom, 0px)))" };

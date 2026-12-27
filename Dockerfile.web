@@ -1,0 +1,19 @@
+# The web client: static files served by nginx. See docs/web-client.md.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+# No install scripts: they only fetch Electron.
+RUN npm ci --ignore-scripts
+COPY index.html vite.config.ts tsconfig.json tsconfig.node.json ./
+COPY public public
+COPY src src
+RUN npm run build:skip-types
+
+# The official image: nginxinc/nginx-unprivileged gets nginx security fixes weeks later.
+FROM nginx:stable-alpine
+RUN apk upgrade --no-cache
+COPY docker/web/nginx.conf /etc/nginx/nginx.conf
+COPY --from=build /app/dist /usr/share/nginx/html
+USER nginx
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s CMD wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1

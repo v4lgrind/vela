@@ -8,7 +8,7 @@
 <p align="center">
   <b>A calm home for your films, series and music.</b><br>
   An offline-ready media player for your own <b>Jellyfin</b> or <b>Plex</b> server,
-  on Android, Windows and Linux.
+  on Android, Windows, Linux and in your browser.
 </p>
 
 <p align="center">
@@ -64,7 +64,7 @@
 - 📡 On Android: Google Cast, AirPlay for music, 🚗 Android Auto
 - 👥 Several servers and accounts side by side, Plex Home profiles
 - 📺 Android TV (beta): movies and series with the remote only
-- 🌍 English and French, following your device language
+- 🌍 English and French, following your device language or your choice
 
 ## Install
 
@@ -79,6 +79,19 @@ Vela checks for new versions by itself and offers to install them
 (`Vela-<version>-linux-x86_64.AppImage`, make it executable then run it) and
 Android TV (same APK, see below). Phones and tablets come first; Windows and Linux
 have their own layout.
+
+### In a browser
+
+Host the web client next to your server, then open `http://<address>:8080` in Chrome,
+Edge, Firefox or Safari, on a computer, a phone or an iPad:
+
+```bash
+docker run -d --name vela -p 8080:8080 --restart unless-stopped ghcr.io/v4lgrind/vela:latest
+```
+
+No downloads there, and the server converts the videos your browser cannot play.
+A page in `https://` only reaches servers in `https://`:
+[more about hosting](docs/web-client.md).
 
 ### Android TV (beta)
 

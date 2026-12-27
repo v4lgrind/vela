@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-6">
     <OfflineBanner />
 
-    <EmptyState v-if="!resume.length && !musicRows.length" :icon="Download" :title="t('offline.noDownloads')" />
+    <EmptyState v-if="hasDownloads && !resume.length && !musicRows.length" :icon="Download" :title="t('offline.noDownloads')" />
 
     <Section v-if="resume.length" :title="t('home.continueWatching')">
       <MediaRail>
@@ -67,6 +67,7 @@ import { formatRemaining } from '@/i18n/format';
 import type { DownloadedMedia, WatchProgress } from '@/services/offlineDatabase';
 import { useAudioPlayerStore } from '@/store/audio-player-store';
 import { useLibrariesStore } from '@/store/libraries-store';
+import { usePlatform } from '@/composables/usePlatform';
 import { useOfflineStore } from '@/store/offline-store';
 import { shuffleAround } from '@/utils/audioQueue';
 import { trackToAudioTrack } from '@/utils/audioTrack';
@@ -79,6 +80,7 @@ const router = useRouter();
 const librariesStore = useLibrariesStore();
 librariesStore.importLegacy();
 const offlineStore = useOfflineStore();
+const { hasDownloads } = usePlatform();
 const audioStore = useAudioPlayerStore();
 const { artworkUrl, preload } = useOfflineArtwork();
 

@@ -7,6 +7,8 @@ import { QUALITY_PRESETS } from '@/constants';
 import { usePreferencesStore } from '@/store/preferences-store';
 import { useSessionStore } from '@/store/session-store';
 import type { AudioTrack, SubtitleTrack } from '@/types/player';
+import { usePlatform } from '@/composables/usePlatform';
+import { browserSupport } from '@/utils/browserSupport';
 import { deviceCapabilities } from '@/utils/codecDetection';
 import { debugLog } from '@/utils/debugLog';
 import { languageMatches } from '@/utils/language';
@@ -204,6 +206,7 @@ export function usePlayerSession(videoEl: Ref<HTMLVideoElement | null>) {
             subtitle: options.burnInSubtitleIndex === undefined ? null : { streamId: String(options.burnInSubtitleIndex), mode: 'burn-in' },
             maxBitrate: effectiveBitrate.value || undefined,
             device: options.native ? await deviceCapabilities() : undefined,
+            browser: usePlatform().platform === 'web' ? browserSupport() : undefined,
             constraints: {
                 allowDirectPlay: !options.forceTranscode,
                 allowAudioCopy: !options.transcodeAudio,

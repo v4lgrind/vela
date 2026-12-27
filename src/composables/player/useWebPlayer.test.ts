@@ -43,7 +43,7 @@ async function play(item: object) {
   await player.initPlayer();
   session.duration.value = 600;
   video.currentTime = 90;
-  return { video, player };
+  return { video, player, session };
 }
 
 beforeEach(() => {
@@ -74,5 +74,34 @@ describe('web player on a TV channel', () => {
       expect(video.currentTime).toBe(position);
     }
     expect((negotiate.mock.calls[1][0] as PlaybackRequest).isLive).toBe(true);
+  });
+});
+
+describe('a file the browser refuses', () => {
+  const direct = { method: 'direct-play', url: 'http://s/file.mp4', mediaElementUrl: 'http://s/file.mp4?token=t', startOffsetMs: 0, sessionId: 's', headers: {}, externalSubtitles: [], version: { id: 'v', video: [], audio: [], subtitles: [] } };
+  const movie = { id: 'm1', kind: 'movie', title: 'Film' };
+
+  it('plays the raw file with the token in its address', async () => {
+    negotiate.mockResolvedValue(direct);
+    const { video } = await play(movie);
+    expect(video.src).toBe('http://s/file.mp4?token=t');
+  });
+
+  it('is asked again converted, once, from the same position', async () => {
+    negotiate.mockResolvedValueOnce(direct);
+    const { player } = await play(movie);
+    await player.onVideoError();
+    expect(negotiate).toHaveBeenCalledTimes(2);
+    expect(negotiate.mock.calls[1][0]).toMatchObject({ startMs: 90_000, constraints: { allowDirectPlay: false } });
+  });
+
+  it('shows an error when the converted stream fails too', async () => {
+    negotiate.mockResolvedValue(direct);
+    const { player, session } = await play(movie);
+    await player.onVideoError();
+    await player.onVideoError();
+    expect(negotiate).toHaveBeenCalledTimes(2);
+    expect(session.error.value).toBeTruthy();
+    expect(session.isLoading.value).toBe(false);
   });
 });

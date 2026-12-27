@@ -200,13 +200,43 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  publish:
+  # The web client: ghcr.io/<owner>/vela (docs/web-client.md). Pushed once
+  # everything else has passed; `latest` never points to a prerelease.
+  web:
     needs:
       - prepare
       - android
       - android-e2e
       - tests
       - desktop
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3   # arm64: apk upgrade runs in the image
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.web
+          platforms: linux/amd64,linux/arm64
+          push: true
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          tags: |
+            ghcr.io/${{ github.repository }}:${{ needs.prepare.outputs.version }}
+            ${{ !inputs.prerelease && format('ghcr.io/{0}:latest', github.repository) || '' }}
+
+  publish:
+    needs:
+      - prepare
+      - web
     runs-on: ubuntu-latest
 
     steps:

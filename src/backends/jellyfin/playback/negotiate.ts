@@ -1,12 +1,12 @@
 import type { MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client/models/media-source-info';
 
 import { displayBoundsFor, recommendedTranscodeBitrate } from '@/domain';
-import type { DeviceCapabilities, ExternalSubtitle, PlayMethod, PlaybackPlan, PlaybackRequest } from '@/domain';
+import type { BrowserSupport, DeviceCapabilities, ExternalSubtitle, PlayMethod, PlaybackPlan, PlaybackRequest } from '@/domain';
 
 import type { JellyfinClient } from '../client';
 import { msToTicks, toMediaVersion } from '../mappers';
 
-import { deviceProfile, nativeAndroidDeviceProfile, withAacTranscodeAudio, withDeviceAudioCodecs, withDeviceVideoCodecs } from './profiles';
+import { deviceProfile, nativeAndroidDeviceProfile, withAacTranscodeAudio, withBrowserCodecs, withDeviceAudioCodecs, withDeviceVideoCodecs } from './profiles';
 import { buildPlaybackUrl, withMaxVideoSize, withPlaybackApiKey, withoutPlaybackApiKey } from './urls';
 
 /** Caps used when a native request arrives without capabilities (they could not be read). */
@@ -37,6 +37,7 @@ function legacyTerms(request: PlaybackRequest) {
     stripHevc: request.constraints.excludeVideoCodecs.includes('hevc'),
     selectedBitrate: request.maxBitrate ?? 0,
     device: isNative ? request.device ?? UNKNOWN_DEVICE : null,
+    browser: request.browser,
   };
 }
 
@@ -49,6 +50,10 @@ function nativeBase(device: DeviceCapabilities, isLive: boolean) {
   return { ...nativeAndroidDeviceProfile, DeviceProfile: isLive ? withDeviceVideoCodecs(profile, device) : profile };
 }
 
+function webBase(browser: BrowserSupport | undefined) {
+  return browser ? { ...deviceProfile, DeviceProfile: withBrowserCodecs(deviceProfile.DeviceProfile, browser) } : deviceProfile;
+}
+
 /**
  * The DeviceProfile edits that express the player's fallbacks:
  * - stripHevc (video decode failure): no HEVC transcode target;
@@ -56,7 +61,7 @@ function nativeBase(device: DeviceCapabilities, isLive: boolean) {
  * - forced transcode / quality cap / burn-in: no DirectPlay profiles, capped bitrate.
  */
 function deviceProfileFor(terms: Terms, bitrateCap: number, shouldForce: boolean) {
-  const base = terms.device ? nativeBase(terms.device, terms.isLive) : deviceProfile;
+  const base = terms.device ? nativeBase(terms.device, terms.isLive) : webBase(terms.browser);
   const patched = terms.stripHevc
     ? {
       ...base.DeviceProfile,

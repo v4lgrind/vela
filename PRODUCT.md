@@ -34,7 +34,7 @@ What sets Vela apart from the official Jellyfin app, Findroid and Streamyfin, al
 ## Operating Context
 
 - Phone in portrait with a bottom navigation bar; tablet in landscape with a left navigation rail (≥ 1024 px); edge-to-edge Android with system bars.
-- Video playback hands off to the native ExoPlayer activity; the web player (HLS.js) is used only in the dev preview and on desktop.
+- Video playback hands off to the native ExoPlayer activity; the web player (HLS.js) is used on desktop and in the self-hosted web client.
 - Home server reached over local HTTP (cleartext allowed) or remotely; Jellyfin 12 (SDK 1.x). Auth uses `Authorization: MediaBrowser`; media URLs use `ApiKey`.
 - Primary sections: Home (resume, next up, recently added), Libraries, Library items (filters, sort, A–Z index), Item detail, Person, Search, Downloads / Offline library, Settings, Logs, Player.
 - The UI is in French and English, following the device language.

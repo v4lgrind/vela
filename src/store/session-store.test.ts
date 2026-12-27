@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import * as platform from '@/composables/usePlatform';
 import type { ServerConnection } from '@/domain';
 import { readToken, writeToken } from '@/services/tokenStorage';
 
@@ -89,6 +90,18 @@ describe('session store', () => {
     expect(session.connections).toHaveLength(1);
     expect(await session.switchTo('jellyfin:srv-1:u1')).toBe(true);
     expect(session.token).toBe('tok');
+  });
+
+  it('signs out for good in a browser: no account left, token dropped by the server', async () => {
+    vi.spyOn(platform, 'usePlatform').mockReturnValue({ ...platform.usePlatform(), isHostedWeb: true });
+    const request = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('server down'));
+    const session = useSessionStore();
+    await session.settle({ step: 'connected', connection: connection(), token: 'tok' });
+    await session.signOut();
+    expect(session.connections).toEqual([]);
+    expect(await readToken('jellyfin:srv-1:u1')).toBeNull();
+    expect(String(request.mock.calls[0][0])).toBe('https://jf.home/Sessions/Logout');
+    vi.restoreAllMocks();
   });
 
   it('forgets an account and its token', async () => {

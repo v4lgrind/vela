@@ -51,7 +51,7 @@
             <video v-if="!isNative" ref="videoEl" class="w-full h-full bg-black object-contain" preload="metadata" playsinline
                 :poster="posterUrl" @loadstart="onLoadStart" @canplay="onCanPlay"
                 @waiting="onWaiting" @playing="onPlaying" @pause="onPause" @timeupdate="onTimeUpdate"
-                @loadedmetadata="onLoadedMetadata" @ended="onEnded"
+                @loadedmetadata="onLoadedMetadata" @ended="onEnded" @error="onVideoError"
                 @click="handleVideoTap"
                 @touchstart.passive="handleTouchStart">
                 <track
@@ -360,7 +360,7 @@ const { infoModalOpen, liveTranscodingInfo, closeInfoModal } = streamInfo;
 const webPlayer = useWebPlayer(session, controls, videoEl, isNative);
 const {
     activeTrackBlobUrl, activeTrackLang, activeTrackLabel, isFullscreen,
-    onLoadStart, onCanPlay, onWaiting, onPlaying, onPause, onTimeUpdate, onLoadedMetadata, onEnded,
+    onLoadStart, onCanPlay, onWaiting, onPlaying, onPause, onTimeUpdate, onLoadedMetadata, onEnded, onVideoError,
     onFullscreenChange, togglePlayPause, seek, toggleFullscreen, leaveFullscreen,
     switchSubtitle, adjustSubtitleSize, switchAudio, switchQuality,
 } = webPlayer;

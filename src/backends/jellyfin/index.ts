@@ -54,6 +54,6 @@ export function createJellyfinBackend(connection: ServerConnection, token: strin
       streamInfo: (plan) => fetchStreamInfo(client, plan),
     },
     downloads: { plan: async (request) => planDownload(client, request, await catalog.item(request.itemId)) },
-    signOut: async () => undefined,
+    signOut: () => client.send('POST', '/Sessions/Logout'),
   };
 }

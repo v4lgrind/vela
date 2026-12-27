@@ -1269,10 +1269,11 @@ const fileSizeHuman = computed(() => formatBytes(firstSource.value?.sizeBytes));
 
 // ── Downloads ────────────────────────────────────────────────────────────────
 
+const { hasDownloads } = usePlatform();
 const DOWNLOADABLE_KINDS = new Set<MediaItem['kind']>(['movie', 'episode', 'track', 'album']);
 
 function canDownload(media: MediaItem | null): boolean {
-    return !!media && !media.isRecording && DOWNLOADABLE_KINDS.has(media.kind) && (session.backend?.capabilities.downloads ?? false);
+    return !!media && hasDownloads && !media.isRecording && DOWNLOADABLE_KINDS.has(media.kind) && (session.backend?.capabilities.downloads ?? false);
 }
 
 // A server can't serve an album as one file: an album download is its tracks.

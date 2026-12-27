@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { DeviceCapabilities } from '@/domain';
 
-import { deviceProfile, withAacTranscodeAudio, withDeviceAudioCodecs } from './profiles';
+import { deviceProfile, withAacTranscodeAudio, withBrowserCodecs, withDeviceAudioCodecs } from './profiles';
 
 const device: DeviceCapabilities = {
   hardwareVideoCodecs: [], softwareVideoCodecs: [],
@@ -82,5 +82,38 @@ describe('desktop (web) deviceProfile', () => {
       Type: 'VideoAudio',
       Conditions: [{ Condition: 'LessThanEqual', Property: 'AudioChannels', Value: '2', IsRequired: false }],
     });
+  });
+});
+
+describe('withBrowserCodecs', () => {
+  const profileOf = (videoCodecs: string[], audioCodecs = ['aac', 'mp3']) =>
+    withBrowserCodecs(deviceProfile.DeviceProfile, { videoCodecs, audioCodecs, h264High10: false });
+  const video = (list: object[]) => (list as { Container?: string; Type?: string; VideoCodec?: string; AudioCodec?: string }[]).filter((p) => p.Type === 'Video');
+
+  it('announces only what this browser plays, and never an MKV file', () => {
+    const direct = video(profileOf(['h264']).DirectPlayProfiles);
+    expect(direct.length).toBeGreaterThan(0);
+    for (const p of direct) {
+      expect(p.VideoCodec).toBe('h264');
+      expect(p.AudioCodec).toBe('aac,mp3');
+      expect(p.Container).not.toContain('mkv');
+    }
+  });
+
+  it('copies HEVC in fMP4 only, H.264 in either', () => {
+    const targets = video(profileOf(['h264', 'hevc']).TranscodingProfiles);
+    expect(targets.map((p) => [p.Container, p.VideoCodec])).toEqual([['ts', 'h264'], ['mp4', 'h264,hevc']]);
+  });
+
+  it('keeps an H.264 target when the browser reports nothing', () => {
+    const profile = profileOf([], []);
+    expect(video(profile.DirectPlayProfiles)).toEqual([]);
+    for (const p of video(profile.TranscodingProfiles)) expect(p.VideoCodec).toBe('h264');
+  });
+
+  it('leaves 10-bit H.264 to the server unless the browser plays it', () => {
+    const h264 = (high10: boolean) => JSON.stringify(withBrowserCodecs(deviceProfile.DeviceProfile, { videoCodecs: ['h264'], audioCodecs: ['aac'], h264High10: high10 }).CodecProfiles);
+    expect(h264(false)).not.toContain('high 10');
+    expect(h264(true)).toContain('high 10');
   });
 });

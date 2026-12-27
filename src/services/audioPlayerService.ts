@@ -23,6 +23,7 @@ import { useToast } from '@/composables/useToast';
 import { WebAudioEngine } from './audio/webAudioEngine';
 import type { AudioEngine, EngineState, QueueItem } from './audio/types';
 import { autoLibraryConfig } from '@/utils/autoLibraryConfig';
+import { playableAudioContainers, playsHlsNatively } from '@/utils/browserSupport';
 import { debugLog } from '@/utils/debugLog';
 import { logger } from '@/utils/logger';
 import { isServerBlocked } from '@/domain';
@@ -40,7 +41,8 @@ const DEFAULT_MUSIC_BITRATE = 140_000_000;
 const LIBRARY_SHUFFLE_BATCH = 300;
 const ARTWORK_SIZE = { width: 512, height: 512 };
 /** Containers (and container|codec pairs) each output plays without a transcode. */
-const DEVICE_CONTAINERS = ['opus', 'webm|opus', 'mp3', 'aac', 'm4a|aac', 'm4a|alac', 'm4b|aac', 'flac', 'webma', 'webm|webma', 'wav', 'ogg'];
+const ALL_CONTAINERS = ['opus', 'webm|opus', 'mp3', 'aac', 'm4a|aac', 'm4a|alac', 'm4b|aac', 'flac', 'webma', 'webm|webma', 'wav', 'ogg'];
+const DEVICE_CONTAINERS = isNative ? ALL_CONTAINERS : playableAudioContainers(ALL_CONTAINERS);
 const CAST_CONTAINERS = ['opus', 'webm|opus', 'mp3', 'aac', 'm4a|aac', 'm4b|aac', 'flac', 'webma', 'webm|webma', 'wav', 'ogg'];
 
 /** Failed tracks in a row before the player stops skipping. */
@@ -465,7 +467,8 @@ class AudioPlayerService implements AudioController {
       directContainers: this.engine === this.castEngine ? CAST_CONTAINERS : DEVICE_CONTAINERS,
       // ExoPlayer picks the extractor from the URL, so it can't follow a
       // redirect to an HLS playlist; ask for a progressive transcode instead.
-      transcode: isNative
+      // Same for a browser whose <audio> cannot open a playlist (Firefox).
+      transcode: isNative || !playsHlsNatively()
         ? { container: 'mp3', codec: 'mp3', protocol: 'http' }
         : { container: 'ts', codec: 'aac', protocol: 'hls' },
     }, streamRef);

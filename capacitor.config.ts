@@ -16,6 +16,10 @@ const config: CapacitorConfig = {
     },
     edgeToEdge: true,
   },
+  plugins: {
+    // MainActivity gives the page its margins; Capacitor's own shrink the page on a WebView before 140.
+    SystemBars: { insetsHandling: 'disable' },
+  },
 };
 
 export default config;

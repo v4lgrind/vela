@@ -1,9 +1,12 @@
 package cloud.valgrind.vela;
 
+import android.content.pm.PackageInfo;
 import android.content.res.Configuration;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.webkit.WebView;
 
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -28,11 +31,24 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(DeviceKindPlugin.class);
         registerPlugin(ServerDiscoveryPlugin.class);
         super.onCreate(savedInstanceState);
+        makeRoomForKeyboard();
         // The page sets its own width on a television (see usePlatform.ts); a WebView ignores it otherwise.
         if (DeviceKindPluginKt.isTelevision(this)) {
             getBridge().getWebView().getSettings().setUseWideViewPort(true);
             getBridge().getWebView().getSettings().setLoadWithOverviewMode(true);
         }
+    }
+
+    /** Android 15+ draws the app behind the keyboard; a WebView before 140 does not move its page for it. */
+    private void makeRoomForKeyboard() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return;
+        PackageInfo webView = WebView.getCurrentWebViewPackage();
+        if (webView == null || Integer.parseInt(webView.versionName.split("\\.")[0]) >= 140) return;
+        View page = (View) getBridge().getWebView().getParent();
+        ViewCompat.setOnApplyWindowInsetsListener(page, (view, insets) -> {
+            view.setPadding(0, 0, 0, insets.getInsets(WindowInsetsCompat.Type.ime()).bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
     }
 
     @Override

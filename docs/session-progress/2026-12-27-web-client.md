@@ -18,7 +18,9 @@ Firefox and Safari, computer and mobile.
 - *Sign out* kept the token in the browser: the hosted build now erases the account and Jellyfin drops the token.
 - Base image: nginx had critical CVEs in `nginx-unprivileged`; the official image is used, without root. Trivy: 0.
 - `vue-i18n` updated. No HTML injection sink in the code; injected scripts and embedding are blocked (checked in Chrome).
-- Capacitor updated to 8.7.2 (critical advisory GHSA-rvm3-566m-v7fv in the Android app; builds locally, played by the Android CI).
+- Capacitor updated to 8.7.2 (critical advisory GHSA-rvm3-566m-v7fv in the Android app; checked on the Android 16 emulator).
+  Its new system bar margins shrank the app between two white bars on a WebView before 140: turned off
+  (`capacitor.config.ts`), `MainActivity` keeps the margins and makes room for the keyboard.
 
 ## Checked
 

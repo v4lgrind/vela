@@ -2,6 +2,7 @@ import type { Capabilities, ClientIdentity, MediaBackend, ServerConnection } fro
 
 import { createJellyfinCatalog } from './catalog';
 import { planDownload } from './downloads';
+import { createAccountPreferences } from './preferences';
 import { pushOfflineProgress } from './userData';
 import { JellyfinClient } from './client';
 import { jellyfinImageUrl } from './mappers';
@@ -45,6 +46,7 @@ export function createJellyfinBackend(connection: ServerConnection, token: strin
       setFavorite: (id, favorite) => client.send(favorite ? 'POST' : 'DELETE', `/UserFavoriteItems/${id}`, { userId: client.userId }),
       pushOfflineProgress: (progress) => pushOfflineProgress(client, progress),
     },
+    preferences: createAccountPreferences(client),
     playback: {
       negotiate: (request) => negotiate(client, request),
       reporter: (plan, itemId) => createReporter(client, plan, itemId),

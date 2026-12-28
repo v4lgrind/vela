@@ -27,3 +27,22 @@ test('settings are kept after a restart', async ({ page, user }) => {
   await expect(page.getByLabel('Max resolution')).toHaveValue(resolution);
   expect(await leveling.isChecked()).toBe(!was);
 });
+
+test('settings follow the account to another device, not to another person', async ({ page, user, otherUser, browser, contextOptions }) => {
+  await signIn(page, user);
+  await page.getByRole('link', { name: 'Settings' }).tap();
+  const saved = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().includes('/DisplayPreferences/') && r.request().postData()!.includes('fra'));
+  await page.getByRole('radio', { name: 'Light' }).tap();
+  await page.getByLabel('Audio language').selectOption({ label: 'French' });
+  await saved;
+
+  for (const [person, language, theme] of [[user, 'fra', 'Light'], [otherUser, '', 'Dark']] as const) {
+    const context = await browser.newContext(contextOptions);
+    const device = await context.newPage();
+    await signIn(device, person);
+    await device.getByRole('link', { name: 'Settings' }).tap();
+    await expect(device.getByLabel('Audio language')).toHaveValue(language);
+    await expect(device.getByRole('radio', { name: theme })).toBeChecked();
+    await context.close();
+  }
+});

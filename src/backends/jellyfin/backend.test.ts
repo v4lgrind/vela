@@ -305,3 +305,20 @@ describe('Jellyfin backend: live TV', () => {
     expect(sent()).toContain('POST /LiveStreams/Close');
   });
 });
+
+describe('Jellyfin backend: account preferences', () => {
+  it('saves them for this user, under the name of Vela', async () => {
+    await backend().preferences!.save({ subtitleSize: 1.5 });
+    expect(requests[0]).toMatchObject({ method: 'POST', path: '/DisplayPreferences/vela', body: { CustomPrefs: { vela: '{"subtitleSize":1.5}' } } });
+    expect(Object.fromEntries(requests[0].params)).toEqual({ userId: 'u1', client: 'vela' });
+  });
+
+  it.each([
+    ['saved', { vela: '{"subtitleSize":1.5}', tvhome: null }, { subtitleSize: 1.5 }],
+    ['never saved', { chromecastVersion: 'stable' }, null],
+    ['unreadable', { vela: '{oops' }, null],
+  ])('reads them back (%s)', async (_case, CustomPrefs, expected) => {
+    responses['/DisplayPreferences/vela'] = { body: { CustomPrefs } };
+    expect(await backend().preferences!.load()).toEqual(expected);
+  });
+});

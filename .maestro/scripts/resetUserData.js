@@ -24,4 +24,10 @@ items.forEach(function (item) {
   // Efface aussi la date de lecture, sinon la série reste dans « À suivre ».
   http.delete(JF_URL + '/UserPlayedItems/' + item.Id + '?userId=' + JF_USER_ID, { headers: headers });
 });
+// Les réglages enregistrés dans le compte (thème, langues…) : l'app repart des siens.
+const prefs = http.post(JF_URL + '/DisplayPreferences/vela?client=vela&userId=' + JF_USER_ID, {
+  headers: { Authorization: headers.Authorization, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ CustomPrefs: {} }),
+});
+if (!prefs.ok) throw new Error('reset preferences: HTTP ' + prefs.status);
 console.log('resetUserData: ' + items.length + ' items, ' + (devices.length - 1) + ' app devices removed');

@@ -2,8 +2,13 @@
 
 Vela in a browser: static files served by nginx, published as
 `ghcr.io/v4lgrind/vela` at each release (`Dockerfile.web`, `docker/web/nginx.conf`).
-The container keeps nothing: accounts and settings stay in the browser, which
-talks to the Jellyfin or Plex server directly.
+The container keeps nothing: the browser keeps the account and talks to the
+Jellyfin or Plex server directly.
+
+Settings (theme, audio and subtitle languages, subtitle size, library order and
+view, next episode, loudness) are saved in the user's Jellyfin account, so they
+follow them on the web, Android and desktop. Quality, offline mode and sidebar
+depend on the device and stay on it. With Plex, all settings stay on the device.
 
 ## Host it
 

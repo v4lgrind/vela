@@ -51,6 +51,7 @@ import { useAudioPlayerStore } from "@/store/audio-player-store";
 import { useOfflineStore } from "@/store/offline-store";
 import { usePreferencesStore } from "@/store/preferences-store";
 import { useAppUpdateStore } from "@/store/app-update-store";
+import { useAccountPreferences } from "@/composables/useAccountPreferences";
 import { useDpadNavigation } from "@/composables/useDpadNavigation";
 import { usePlatform } from "@/composables/usePlatform";
 import { useBottomNavVisible } from "@/composables/useBottomNav";
@@ -74,6 +75,7 @@ const audioStore = useAudioPlayerStore();
 const offlineStore = useOfflineStore();
 const preferencesStore = usePreferencesStore();
 useDpadNavigation();
+useAccountPreferences();
 const { isNative, isDesktop, isTv } = usePlatform();
 const isAuthenticated = computed(() => session.isAuthenticated);
 

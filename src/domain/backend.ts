@@ -88,6 +88,13 @@ export interface UserDataPort {
   pushOfflineProgress(progress: OfflineProgress): Promise<'pushed' | 'kept'>;
 }
 
+/** Settings of Vela kept in the user's account on the server: the same on all their devices. */
+export interface AccountPreferencesPort {
+  /** Null when this account never saved any. */
+  load(): Promise<Record<string, unknown> | null>;
+  save(values: Record<string, unknown>): Promise<void>;
+}
+
 export interface PlaybackPort {
   negotiate(request: PlaybackRequest): Promise<PlaybackPlan>;
   reporter(plan: PlaybackPlan, itemId: ItemId): PlaybackReporter;
@@ -122,6 +129,8 @@ export interface MediaBackend {
   /** Absent when Vela does not support this server's live TV. */
   live?: LivePort;
   userData: UserDataPort;
+  /** Absent when the server has no place for them: settings then stay on the device. */
+  preferences?: AccountPreferencesPort;
   playback: PlaybackPort;
   downloads: DownloadPort;
   /** Makes the server drop this token, where it can. */
